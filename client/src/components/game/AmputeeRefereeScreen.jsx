@@ -9,6 +9,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../../hooks/useCamera';
 import { useMultiPose } from '../../hooks/useMultiPose';
 import { useBallDetection } from '../../hooks/useBallDetection';
+import { useCrutchDetection } from '../../hooks/useCrutchDetection';
+import { createCrutchFusion } from '../../engine/game/crutchFusion';
 import { useWhistle } from '../../hooks/useWhistle';
 import { apiUrl, authFetch } from '../../utils/api';
 import { db } from '../../services/firebase';
@@ -53,7 +55,8 @@ function poseToPlayer(lm) {
     const h = { x: hp.reduce((a, p) => a + p.x, 0) / hp.length, y: hp.reduce((a, p) => a + p.y, 0) / hp.length };
     lying = Math.abs(h.x - s.x) > Math.abs(h.y - s.y) * 1.2 || (groundY - h.y) < Math.abs(h.y - s.y) * 0.45;
   }
-  return { foot: { x: foot.x, y: foot.y }, tips, lying, torso: hp.length && sh.length ? { x: (sh[0].x + hp[0].x) / 2, y: (sh[0].y + hp[0].y) / 2 } : null };
+  const wrists = [lm[15], lm[16]].filter(vis).map(w => ({ x: w.x, y: w.y }));
+  return { foot: { x: foot.x, y: foot.y }, tips, wrists, lying, torso: hp.length && sh.length ? { x: (sh[0].x + hp[0].x) / 2, y: (sh[0].y + hp[0].y) / 2 } : null };
 }
 
 function sampleColor(video, nx, ny, ctxRef) {
@@ -106,6 +109,10 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const { allPoses, startLoop: startPose, stopLoop: stopPose } = useMultiPose(canvasRef);
   const { getBallData, startLoop: startBall, stopLoop: stopBall } = useBallDetection('football');
   const { shortWhistle, longWhistle, goalHorn } = useWhistle();
+  // the crutch detector (the owner's own model) confirms WHO is on crutches; the pose gives the tips between detections
+  const crutch = useCrutchDetection();
+  const fusionRef = useRef(createCrutchFusion());
+  const [crutchInfo, setCrutchInfo] = useState(null);       // { ms } — the detector is running (shown live)
 
   const [step, setStep] = useState('setup');             // setup → calibrate → colors → live → report
   const [teams, setTeams] = useState({ A: 'קבוצה א׳', B: 'קבוצה ב׳' });
@@ -130,7 +137,19 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const Hinv = useMemo(() => (H ? invert3(H) : null), [H]);
 
   // the camera + the models
-  useEffect(() => { startCam(); return () => { stopPose(); stopBall(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { startCam(); return () => { stopPose(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // the crutch model is big (~35 MB): it starts whenever it has loaded, the referee does not wait for it
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!camOn || !v || !crutch.ready) return;
+    const go = () => crutch.startLoop(v);
+    if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
+  }, [camOn, crutch.ready]);                                                                        // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!crutch.ready) return undefined;
+    const id = setInterval(() => setCrutchInfo(crutch.isRunning() ? { ms: crutch.lastMs() } : null), 2000);
+    return () => clearInterval(id);
+  }, [crutch.ready]);                                                                               // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const v = videoRef.current;
     if (!camOn || !v) return;
@@ -182,18 +201,21 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     if (step !== 'live' || !H || !refRef.current || !running) return;
     const v = videoRef.current;
     const players = [];
-    for (const pose of allPoses) {
-      const p = poseToPlayer(pose.landmarks);
-      if (!p) continue;
+    const raw = allPoses.map(pose => poseToPlayer(pose.landmarks)).filter(Boolean);
+    // the crutch tips: the detector's confirmed crutches + the pose's estimate (none for a player never seen on
+    // crutches — the goalkeeper, the referee); the detector not loaded → the pose estimate for all, as before
+    const fused = fusionRef.current.update(raw.map(p => ({ foot: p.foot, wrists: p.wrists, poseTips: p.tips })),
+      crutch.getCrutches(), crutch.isRunning(), performance.now());
+    raw.forEach((p, i) => {
       const foot = toPitch(H, p.foot.x, p.foot.y);
-      if (!foot) continue;
+      if (!foot) return;
       let team = null;
       if (p.torso && colors.A && colors.B) {
         const c = sampleColor(v, p.torso.x, p.torso.y, colorCtx);
         if (c) team = colorDist(c, colors.A) < colorDist(c, colors.B) ? 'A' : 'B';
       }
-      players.push({ foot, crutchTips: p.tips.map(t => toPitch(H, t.x, t.y)).filter(Boolean), lying: p.lying, team });
-    }
+      players.push({ foot, crutchTips: fused[i].tips.map(t => toPitch(H, t.x, t.y)).filter(Boolean), lying: p.lying, team });
+    });
     const b = getBallData();
     const ball = b?.detected ? toPitch(H, b.x, b.y + b.h / 2) : null;
     const now = performance.now() - t0.current;
@@ -396,6 +418,13 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
             ))}
           </div>
           {msg && <div className="text-sm bg-amber-50 text-amber-900 rounded-lg px-3 py-2">{msg}</div>}
+          {step === 'live' && (
+            <div className="text-xs text-gray-500">
+              {crutchInfo
+                ? (isHe ? `🦯 זיהוי קביים פעיל (${crutchInfo.ms ? Math.round(crutchInfo.ms) : '…'} מ״ש לפריים)` : `🦯 Crutch detector on (${crutchInfo.ms ? Math.round(crutchInfo.ms) : '…'} ms / frame)`)
+                : (isHe ? '🦯 זיהוי קביים נטען… (בינתיים הערכה לפי תנוחת הגוף)' : '🦯 Crutch detector loading… (the pose estimate meanwhile)')}
+            </div>
+          )}
           {step === 'live' && halfOver && <div className="text-sm bg-amber-50 text-amber-900 rounded-lg px-3 py-2">{'⏱️'} {isHe ? `${WAFF.halfMin} דקות — סוף המחצית? (לחץ "סיום מחצית" כשתחליט)` : 'Time — end of the half?'}</div>}
         </>
       )}
