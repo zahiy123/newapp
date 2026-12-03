@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { decodeYoloBall } from '../engine/detection/yoloBall';
 // onnxruntime-web is dynamically imported to avoid WASM compile errors at module load
 
 // Ball diameter in cm by sport (for distance estimation)
@@ -23,7 +24,6 @@ const MODEL_PATHS = [
 
 const INPUT_SIZE = 640;
 const CONFIDENCE_THRESHOLD = 0.4;
-const NMS_IOU_THRESHOLD = 0.5;
 
 // Module-level flag: once WASM/ONNX runtime fails, don't retry
 let runtimeBroken = false;
@@ -154,120 +154,15 @@ export function useBallDetection(sport = 'football') {
     return new ortModule.Tensor('float32', float32, [1, 3, INPUT_SIZE, INPUT_SIZE]);
   }, []);
 
-  // NMS: Non-Maximum Suppression
-  function nms(boxes, scores, iouThreshold) {
-    const indices = Array.from({ length: scores.length }, (_, i) => i);
-    indices.sort((a, b) => scores[b] - scores[a]);
-
-    const kept = [];
-    const suppressed = new Set();
-
-    for (const i of indices) {
-      if (suppressed.has(i)) continue;
-      kept.push(i);
-
-      for (const j of indices) {
-        if (suppressed.has(j) || j === i) continue;
-        const iou = computeIoU(boxes[i], boxes[j]);
-        if (iou > iouThreshold) suppressed.add(j);
-      }
-    }
-    return kept;
-  }
-
-  function computeIoU(a, b) {
-    const x1 = Math.max(a.x - a.w / 2, b.x - b.w / 2);
-    const y1 = Math.max(a.y - a.h / 2, b.y - b.h / 2);
-    const x2 = Math.min(a.x + a.w / 2, b.x + b.w / 2);
-    const y2 = Math.min(a.y + a.h / 2, b.y + b.h / 2);
-    const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
-    const areaA = a.w * a.h;
-    const areaB = b.w * b.h;
-    return inter / (areaA + areaB - inter + 1e-6);
-  }
-
-  // Post-process YOLOv8 output
+  // the ball from the YOLO output — engine/detection/yoloBall.js (the ball CLASS only, and no double
+  // normalisation: the two bugs found on the owner's games, 2026-12-01)
   const postprocess = useCallback((output) => {
-    const data = output.data;
-    const dims = output.dims;
-
-    let numDetections, numValues;
-    let transposed = false;
-
-    if (dims.length === 3) {
-      if (dims[1] < dims[2]) {
-        numValues = dims[1];
-        numDetections = dims[2];
-        transposed = true;
-      } else {
-        numDetections = dims[1];
-        numValues = dims[2];
-      }
-    } else {
-      return null;
-    }
-
-    const boxes = [];
-    const scores = [];
-
-    for (let i = 0; i < numDetections; i++) {
-      let x, y, w, h, conf;
-
-      if (transposed) {
-        x = data[0 * numDetections + i];
-        y = data[1 * numDetections + i];
-        w = data[2 * numDetections + i];
-        h = data[3 * numDetections + i];
-        if (numValues === 5) {
-          conf = data[4 * numDetections + i];
-        } else {
-          conf = 0;
-          for (let c = 4; c < numValues; c++) {
-            conf = Math.max(conf, data[c * numDetections + i]);
-          }
-        }
-      } else {
-        const offset = i * numValues;
-        x = data[offset];
-        y = data[offset + 1];
-        w = data[offset + 2];
-        h = data[offset + 3];
-        if (numValues === 5) {
-          conf = data[offset + 4];
-        } else {
-          conf = 0;
-          for (let c = 4; c < numValues; c++) {
-            conf = Math.max(conf, data[offset + c]);
-          }
-        }
-      }
-
-      if (conf > CONFIDENCE_THRESHOLD) {
-        boxes.push({ x: x / INPUT_SIZE, y: y / INPUT_SIZE, w: w / INPUT_SIZE, h: h / INPUT_SIZE });
-        scores.push(conf);
-      }
-    }
-
-    if (boxes.length === 0) return null;
-
-    const kept = nms(boxes, scores, NMS_IOU_THRESHOLD);
-    if (kept.length === 0) return null;
-
-    const best = kept[0];
-    const box = boxes[best];
+    const box = decodeYoloBall(output.data, output.dims, INPUT_SIZE, CONFIDENCE_THRESHOLD);
+    if (!box) return null;
     const ballDiameter = BALL_DIAMETERS[sportRef.current] || BALL_DIAMETERS.default;
     const bboxHeightPx = box.h * INPUT_SIZE;
     const distanceEstimate = bboxHeightPx > 5 ? (ballDiameter * FOCAL_LENGTH) / bboxHeightPx : null;
-
-    return {
-      detected: true,
-      x: box.x,
-      y: box.y,
-      w: box.w,
-      h: box.h,
-      confidence: scores[best],
-      distanceEstimate,
-    };
+    return { detected: true, x: box.x, y: box.y, w: box.w, h: box.h, confidence: box.score, distanceEstimate };
   }, []);
 
   // Run detection on a single frame

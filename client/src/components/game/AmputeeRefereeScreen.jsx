@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../../hooks/useCamera';
 import { useMultiPose } from '../../hooks/useMultiPose';
-import { useBallDetection } from '../../hooks/useBallDetection';
+import { useBallTracker } from '../../hooks/useBallTracker';
 import { useCrutchDetection } from '../../hooks/useCrutchDetection';
 import { createCrutchFusion } from '../../engine/game/crutchFusion';
 import { useWhistle } from '../../hooks/useWhistle';
@@ -107,7 +107,10 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const overlayRef = useRef(null);
   const { videoRef, active: camOn, start: startCam, stop: stopCam } = useCamera();
   const { allPoses, startLoop: startPose, stopLoop: stopPose } = useMultiPose(canvasRef);
-  const { getBallData, startLoop: startBall, stopLoop: stopBall } = useBallDetection('football');
+  // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
+  const ballTracker = useBallTracker({ windowFrac: 0.6 });
+  const { getBallData, stopLoop: stopBall } = ballTracker;
+  const [ballInfo, setBallInfo] = useState(null);           // { ms, fps, mode, backend } — shown live
   const { shortWhistle, longWhistle, goalHorn } = useWhistle();
   // the crutch detector (the owner's own model) confirms WHO is on crutches; the pose gives the tips between detections
   const crutch = useCrutchDetection();
@@ -145,6 +148,28 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const go = () => crutch.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
   }, [camOn, crutch.ready]);                                                                        // eslint-disable-line react-hooks/exhaustive-deps
+  // the ball model (~30 MB) starts whenever it has loaded
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!camOn || !v || !ballTracker.ready) return;
+    const go = () => ballTracker.startLoop(v);
+    if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
+  }, [camOn, ballTracker.ready]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
+  // the PITCH FILTER: a "ball" counts only on the calibrated pitch (+ 3 m: a ball just out for a kick-in / corner)
+  // — never in the trees, the sky or the stands. Before the calibration: no filter.
+  useEffect(() => {
+    if (!H) { ballTracker.setValidator(null); return; }
+    const M = 3;
+    ballTracker.setValidator((x, y) => {
+      const q = toPitch(H, x, y);
+      return !!q && q.x >= -M && q.x <= AMPUTEE_PITCH.length + M && q.y >= -M && q.y <= AMPUTEE_PITCH.width + M;
+    });
+  }, [H]);                                                                                          // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!ballTracker.ready) return undefined;
+    const id = setInterval(() => setBallInfo(ballTracker.getStats()), 1000);
+    return () => clearInterval(id);
+  }, [ballTracker.ready]);                                                                          // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!crutch.ready) return undefined;
     const id = setInterval(() => setCrutchInfo(crutch.isRunning() ? { ms: crutch.lastMs() } : null), 2000);
@@ -153,7 +178,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   useEffect(() => {
     const v = videoRef.current;
     if (!camOn || !v) return;
-    const go = () => { t0.current = performance.now(); startPose(v); startBall(v, 3); };
+    const go = () => { t0.current = performance.now(); startPose(v); };
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
   }, [camOn]);                                                                                      // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -418,6 +443,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
             ))}
           </div>
           {msg && <div className="text-sm bg-amber-50 text-amber-900 rounded-lg px-3 py-2">{msg}</div>}
+          {step !== 'setup' && (
+            <div className="text-xs text-gray-500">
+              {ballInfo
+                ? (isHe
+                  ? `⚽ כדור: ${ballInfo.mode === 'track' ? 'עוקב (חלון סביב הכדור)' : 'מחפש בכל התמונה'} · ${ballInfo.ms ? Math.round(ballInfo.ms) : '…'} מ״ש לזיהוי · ${ballInfo.fps.toFixed(1)} זיהויים בשנייה · ${ballInfo.backend === 'webgpu' ? 'WebGPU' : 'מעבד'}`
+                  : `⚽ Ball: ${ballInfo.mode} · ${ballInfo.ms ? Math.round(ballInfo.ms) : '…'} ms · ${ballInfo.fps.toFixed(1)} / s · ${ballInfo.backend}`)
+                : (isHe ? '⚽ מודל הכדור נטען…' : '⚽ Ball model loading…')}
+            </div>
+          )}
           {step === 'live' && (
             <div className="text-xs text-gray-500">
               {crutchInfo

@@ -1,0 +1,113 @@
+import { useRef, useState, useCallback, useEffect } from 'react';
+import { rfdetrInput, decodeRfdetr } from '../engine/detection/rfdetrDecode';
+import { createBallTracker } from '../engine/detection/ballTracker';
+
+// THE BALL for the assistant referee (owner 2026-12-03) — the RF-DETR ball model (Apache 2.0) trained on the
+// owner's own labelled game frames + his broadcast ball set, at 640 (the ball in a wide shot is ~9 px).
+// The fair test on a game it never saw (game 3, threshold 0.6): ~90 % of its balls are real, ~2 of 3 balls found
+// (the old soccer YOLO: ~1 of 8). It runs in its OWN loop (one frame at a time, WebGPU or WASM, never blocking the
+// pose) through the smart tracker (engine/detection/ballTracker.js): the whole frame until the ball is found, then
+// a window around where the ball should be; the referee's pitch filter drops every "ball" off the pitch.
+// getBallData() keeps the old hook's shape ({ detected, x, y, w, h, confidence }) so the referee code is unchanged.
+const MODEL_PATH = '/models/ball_rfdetr_q.onnx';
+const SIZE = 640;
+const THRESHOLD = 0.6;
+
+let ortModule = null;
+
+export function useBallTracker({ windowFrac = 0.6 } = {}) {
+  const sessionRef = useRef(null);
+  const canvasRef = useRef(null);
+  const trackerRef = useRef(createBallTracker({ windowFrac, threshold: THRESHOLD }));
+  const validRef = useRef(null);             // the pitch filter: (x, yGround) → boolean (set by the referee)
+  const runningRef = useRef(false);
+  const timerRef = useRef(null);
+  const statsRef = useRef({ ms: null, runs: 0, since: 0, mode: 'search', backend: null });
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        if (!ortModule) {
+          ortModule = await import('onnxruntime-web');
+          ortModule.env.logLevel = 'error';
+        }
+        const probe = await fetch(MODEL_PATH, { method: 'HEAD' });
+        if (!probe.ok || (probe.headers.get('content-type') || '').includes('text/html')) return;
+        let session = null; let backend = null;
+        for (const ep of ['webgpu', 'wasm']) {
+          try { session = await ortModule.InferenceSession.create(MODEL_PATH, { executionProviders: [ep] }); backend = ep; break; } catch { /* the next backend */ }
+        }
+        if (!session) return;
+        if (cancelled) { session.release(); return; }
+        canvasRef.current = document.createElement('canvas');
+        canvasRef.current.width = SIZE; canvasRef.current.height = SIZE;
+        sessionRef.current = session;
+        statsRef.current.backend = backend;
+        console.log(`[Ball] ready: ${MODEL_PATH} (${backend})`);
+        setReady(true);
+      } catch (e) {
+        console.warn('[Ball] no ball model on this device', e?.message || e);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const runOnce = useCallback(async (video) => {
+    const session = sessionRef.current; const canvas = canvasRef.current;
+    if (!session || !canvas || !video || video.readyState < 2 || !video.videoWidth) return;
+    const t = performance.now();
+    const region = trackerRef.current.nextRegion(t);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const vw = video.videoWidth; const vh = video.videoHeight;
+    // the region of the video → the model's square input (the whole frame is squeezed exactly like in training)
+    ctx.drawImage(video, region.x * vw, region.y * vh, region.w * vw, region.h * vh, 0, 0, SIZE, SIZE);
+    const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
+    const t0 = performance.now();
+    const res = await session.run({ [session.inputNames[0]]: new ortModule.Tensor('float32', rfdetrInput(data, SIZE), [1, 3, SIZE, SIZE]) });
+    const s = statsRef.current;
+    s.ms = performance.now() - t0; s.runs += 1;
+    const dets = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1, threshold: THRESHOLD })
+      .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score }));
+    trackerRef.current.update(region, dets, performance.now(), validRef.current);
+    s.mode = trackerRef.current.mode();
+  }, []);
+
+  const startLoop = useCallback((video) => {
+    if (!sessionRef.current || runningRef.current) return;
+    runningRef.current = true;
+    statsRef.current.runs = 0; statsRef.current.since = performance.now();
+    trackerRef.current.reset();
+    const tick = async () => {
+      if (!runningRef.current) return;
+      try { await runOnce(video); } catch { /* a dropped frame */ }
+      if (runningRef.current) timerRef.current = setTimeout(tick, 0);    // the next frame right away — one at a time
+    };
+    tick();
+  }, [runOnce]);
+
+  const stopLoop = useCallback(() => {
+    runningRef.current = false;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    trackerRef.current.reset();
+  }, []);
+
+  useEffect(() => () => { runningRef.current = false; if (timerRef.current) clearTimeout(timerRef.current); sessionRef.current?.release(); }, []);
+
+  /** The ball now, in the old hook's shape (x, y = the box centre, normalized). */
+  const getBallData = useCallback(() => {
+    const b = trackerRef.current.current(performance.now());
+    return b ? { detected: true, x: b.x, y: b.y, w: b.w, h: b.h, confidence: b.score, age: b.age } : { detected: false };
+  }, []);
+  /** The pitch filter: fn(x, yGround) → true when the point is on (or just off) the calibrated pitch. */
+  const setValidator = useCallback((fn) => { validRef.current = fn; }, []);
+  /** For the live diagnostics: ms per run, runs per second, the mode, the backend. */
+  const getStats = useCallback(() => {
+    const s = statsRef.current;
+    const secs = (performance.now() - s.since) / 1000;
+    return { ms: s.ms, fps: secs > 0 ? s.runs / secs : 0, mode: s.mode, backend: s.backend };
+  }, []);
+
+  return { ready, startLoop, stopLoop, getBallData, setValidator, getStats };
+}

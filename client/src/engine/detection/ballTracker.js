@@ -1,0 +1,104 @@
+// ============================================================
+// ballTracker — the SMART ball tracking for the assistant referee (owner 2026-12-03, "option 1")
+//
+// PURE (tested). It decides WHERE the next detection looks and turns the detections into one ball:
+//   • SEARCH: the whole frame — until a ball is found
+//   • TRACK : a window (a fraction of the frame) around where the ball should be NOW — its last position moved by
+//             its velocity — the model sees the ball bigger and nothing far away (fewer false balls); a miss widens
+//             the window; after `maxMisses` misses → back to SEARCH
+//   • a candidate must pass `isValid(x, yGround)` — the referee's pitch filter (inside the calibrated pitch + a
+//     margin): a "ball" in the trees, the sky or the stands is dropped before it is ever tracked
+//   • in TRACK the candidate nearest the prediction wins (gated), in SEARCH the most confident one
+// All coordinates are the FRAME's normalized 0–1 (x, y = the box centre). Regions: { x, y, w, h, mode }.
+// ============================================================
+
+const DEFAULTS = {
+  windowFrac: 0.5,       // the tracking window = this fraction of the frame's width and height
+  growPerMiss: 0.25,     // each miss widens the window by this fraction
+  maxMisses: 3,          // then back to SEARCH (the whole frame)
+  threshold: 0.5,        // the model's score
+  gate: 0.12,            // in TRACK, a candidate farther than this (normalized) from the prediction is not "the ball"
+  staleMs: 600,          // the last ball is still reported this long after it was seen
+  maxSpeed: 2.5e-3,      // normalized frame-widths per ms (a kicked ball crosses a wide shot in ~0.4 s)
+};
+
+export function createBallTracker(opts = {}) {
+  const T = { ...DEFAULTS, ...opts };
+  let mode = 'search';
+  let last = null;            // { x, y, w, h, score, t }
+  let vel = { x: 0, y: 0 };   // per ms
+  let misses = 0;
+
+  const predict = (t) => {
+    if (!last) return null;
+    const dt = Math.min(Math.max(0, t - last.t), 1000);
+    return { x: last.x + vel.x * dt, y: last.y + vel.y * dt };
+  };
+  const clampRegion = (cx, cy, w, h) => {
+    w = Math.min(1, w); h = Math.min(1, h);
+    return { x: Math.min(Math.max(0, cx - w / 2), 1 - w), y: Math.min(Math.max(0, cy - h / 2), 1 - h), w, h };
+  };
+
+  return {
+    /** Where the next detection should look (at time t, ms). */
+    nextRegion(t) {
+      if (mode === 'track' && last) {
+        const p = predict(t);
+        const f = Math.min(1, T.windowFrac * (1 + T.growPerMiss * misses));
+        if (f < 1) return { ...clampRegion(p.x, p.y, f, f), mode: 'track' };
+      }
+      return { x: 0, y: 0, w: 1, h: 1, mode: 'search' };
+    },
+
+    /**
+     * The detections of one run on `region` (each { x, y, w, h, score } in the REGION's 0–1 coordinates) →
+     * the ball (frame coordinates) or null. isValid(x, yGround) = the pitch filter (optional).
+     */
+    update(region, dets, t, isValid) {
+      const cands = (dets || [])
+        .filter(d => d.score >= T.threshold)
+        .map(d => ({ x: region.x + d.x * region.w, y: region.y + d.y * region.h, w: d.w * region.w, h: d.h * region.h, score: d.score }))
+        .filter(c => !isValid || isValid(c.x, c.y + c.h / 2));
+      let pick = null;
+      const p = mode === 'track' ? predict(t) : null;
+      if (p) {
+        const gate = T.gate * (1 + T.growPerMiss * misses);
+        let best = Infinity;
+        for (const c of cands) {
+          const d = Math.hypot(c.x - p.x, c.y - p.y);
+          if (d <= gate && d < best) { best = d; pick = c; }
+        }
+      } else {
+        for (const c of cands) if (!pick || c.score > pick.score) pick = c;
+      }
+      if (pick) {
+        if (last && t > last.t) {
+          const dt = t - last.t;
+          let vx = (pick.x - last.x) / dt; let vy = (pick.y - last.y) / dt;
+          const sp = Math.hypot(vx, vy);
+          if (sp > T.maxSpeed) { vx *= T.maxSpeed / sp; vy *= T.maxSpeed / sp; }
+          vel = { x: 0.5 * vel.x + 0.5 * vx, y: 0.5 * vel.y + 0.5 * vy };
+        } else {
+          vel = { x: 0, y: 0 };
+        }
+        last = { ...pick, t };
+        mode = 'track'; misses = 0;
+        return { ...pick };
+      }
+      if (mode === 'track') {
+        misses += 1;
+        if (misses > T.maxMisses) { mode = 'search'; misses = 0; vel = { x: 0, y: 0 }; }
+      }
+      return null;
+    },
+
+    /** The ball to report now: the last one seen within staleMs → { x, y, w, h, score, age } | null. */
+    current(t) {
+      if (!last || t - last.t > T.staleMs) return null;
+      return { x: last.x, y: last.y, w: last.w, h: last.h, score: last.score, age: t - last.t };
+    },
+
+    mode: () => mode,
+    reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; },
+  };
+}
