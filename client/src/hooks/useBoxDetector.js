@@ -1,15 +1,17 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { rfdetrInput, decodeRfdetr } from '../engine/detection/rfdetrDecode';
-import { createDetectorSession, runExclusive } from './detectorSession';
+import { createDetectorSession, runExclusive, queueLoad } from './detectorSession';
 
 // ONE RF-DETR BOX DETECTOR on the whole frame, in its OWN loop (one frame at a time, through the shared run queue
 // of detectorSession.js — never two inferences at once, never blocking the page). WebGPU only (detectorSession.js);
 // no WebGPU → `unsupported`. getBoxes() → [{ x, y, w, h, score, t }] (the box centre + size, 0–1 of the frame).
-//   path      — the model file (8-bit weights)
+//   model     — the model file's name under MODEL_BASE (8-bit weights; local, kept on the device)
 //   size      — its square input
 //   classId   — the class to keep (the logit column: 0 for a one-class model, 1 = 'person' in the COCO model)
 //   threshold — the score
-export function useBoxDetector({ path, size, classId = 0, threshold = 0.5, minIntervalMs = 0, name = 'Detector' }) {
+//   priority  — 'normal' | 'low': the ADAPTIVE CADENCE — when runs wait for their turn (a weak GPU), a normal
+//               detector pauses ~1× the wait between its runs, a low one ~3× (the ball, its own loop, keeps its rate)
+export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minIntervalMs = 0, priority = 'normal', name = 'Detector' }) {
   const sessionRef = useRef(null);
   const ortRef = useRef(null);
   const canvasRef = useRef(null);
@@ -23,7 +25,7 @@ export function useBoxDetector({ path, size, classId = 0, threshold = 0.5, minIn
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const got = await createDetectorSession(path);
+      const got = await createDetectorSession(model);
       if (!got || cancelled) { got?.session?.release(); return; }
       if (got.unsupported) { setUnsupported(true); return; }
       ortRef.current = got.ort;
@@ -34,7 +36,7 @@ export function useBoxDetector({ path, size, classId = 0, threshold = 0.5, minIn
       setReady(true);
     })();
     return () => { cancelled = true; };
-  }, [path, size, name]);
+  }, [model, size, name]);
 
   const detectOnce = useCallback(async (video) => {
     const session = sessionRef.current; const canvas = canvasRef.current; const ort = ortRef.current;
@@ -57,10 +59,11 @@ export function useBoxDetector({ path, size, classId = 0, threshold = 0.5, minIn
       if (!runningRef.current) return;
       const t0 = performance.now();
       try { await detectOnce(video); } catch { /* a dropped frame */ }
-      if (runningRef.current) timerRef.current = setTimeout(tick, Math.max(0, minIntervalMs - (performance.now() - t0)));
+      const back = queueLoad().waitMs * (priority === 'low' ? 3 : 1);           // the adaptive cadence
+      if (runningRef.current) timerRef.current = setTimeout(tick, Math.max(0, Math.max(minIntervalMs, back) - (performance.now() - t0)));
     };
     tick();
-  }, [detectOnce, minIntervalMs]);
+  }, [detectOnce, minIntervalMs, priority]);
 
   const stopLoop = useCallback(() => {
     runningRef.current = false;

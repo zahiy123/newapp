@@ -82,14 +82,16 @@ async function callClaude(system, content, maxTokens = 4096, retries = 2) {
   }
 }
 
-export async function callClaudeVision(system, contentBlocks, maxTokens = 4096, retries = 2) {
+// opts.model: another model (e.g. the VAR on Sonnet 5 — fast); opts.extra: more request fields
+export async function callClaudeVision(system, contentBlocks, maxTokens = 4096, retries = 2, opts = {}) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const message = await client.messages.create({
-        model: 'claude-sonnet-4-5-20250929',
+        model: opts.model || 'claude-sonnet-4-5-20250929',
         max_tokens: maxTokens,
         system,
-        messages: [{ role: 'user', content: contentBlocks }]
+        messages: [{ role: 'user', content: contentBlocks }],
+        ...(opts.extra || {}),
       });
       return message.content[0].text;
     } catch (err) {

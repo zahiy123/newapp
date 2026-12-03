@@ -155,11 +155,13 @@ router.post('/analyze-game-frames', async (req, res) => {
 router.post('/analyze-var', async (req, res) => {
   try {
     const { frame, sport, triggerReason, teamContext, incident, offence } = req.body;
-    if (!frame) {
+    // a short SEQUENCE for the fast plays (up to 8 frames, each a small JPEG) — or one frame
+    const frames = Array.isArray(req.body.frames) ? req.body.frames.filter(f => typeof f === 'string' && f.length > 500 && f.length < 300000).slice(-8) : [];
+    if (!frame && !frames.length) {
       return res.status(400).json({ error: 'No frame provided' });
     }
-    console.log(`VAR analysis: sport=${sport}, reason="${triggerReason}"`);
-    const result = await analyzeVARFrame({ frame, sport, triggerReason, teamContext, incident: incident || null, offence: offence || null });
+    console.log(`VAR analysis: sport=${sport}, reason="${triggerReason}", frames=${frames.length || 1}`);
+    const result = await analyzeVARFrame({ frame, frames, sport, triggerReason, teamContext, incident: incident || null, offence: offence || null });
     console.log(`VAR result: isFoul=${result.isFoul}, reason="${result.reason}"`);
     res.json(result);
   } catch (error) {

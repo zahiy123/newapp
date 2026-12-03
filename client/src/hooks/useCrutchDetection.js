@@ -6,6 +6,6 @@ import { useBoxDetector } from './useBoxDetector';
 // about half the crutches per frame. WebGPU only (~70 ms a frame on the owner's laptop — detectorSession.js).
 // The referee joins each crutch to the player it overlaps (engine/game/playerBoxes.js).
 export function useCrutchDetection() {
-  const d = useBoxDetector({ path: '/models/crutch_rfdetr_gpu.onnx', size: 384, classId: 0, threshold: 0.5, name: 'Crutch' });
+  const d = useBoxDetector({ model: 'crutch_rfdetr_gpu.onnx', size: 384, classId: 0, threshold: 0.5, name: 'Crutch', priority: 'low' });
   return { ...d, getCrutches: d.getBoxes };
 }

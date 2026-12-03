@@ -133,6 +133,9 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     for (const tr of tracks.values()) {
       const d = Math.min(...pts.map(q => dist(tr.foot, q)));
       if (d < footD) { footD = d; foot = tr; }
+      // the GOALKEEPER has no crutches (an arm amputee) — his hand on the ball in his area is legal: a "crutch tip"
+      // attributed to him (a neighbour's crutch box) never makes a crutch hand-pass
+      if (roleOf(tr) === 'gk') continue;
       for (const q of pts) {
         const tn = tipNear(tr, q);
         if (tn && tn.d < T.crutchReach && (!crutch || tn.d < crutch.tn.d)) crutch = { tr, tn };
@@ -192,7 +195,8 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     update(frame) {
       const t = frame.t;
       const out = [];
-      associate(t, frame.players || []);
+      // the REFEREE is never a player: no track, no touch, no offence, no kick-in / corner attribution
+      associate(t, (frame.players || []).filter(p => p?.role !== 'ref'));
       if (frame.ball) {
         ball.hist.push({ t, x: frame.ball.x, y: frame.ball.y });
         while (ball.hist.length && t - ball.hist[0].t > 2500) ball.hist.shift();

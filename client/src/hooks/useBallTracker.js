@@ -11,7 +11,7 @@ import { createDetectorSession, runExclusive } from './detectorSession';
 // a window around where the ball should be; the referee's pitch filter drops every "ball" off the pitch.
 // getBallData() keeps the old hook's shape ({ detected, x, y, w, h, confidence }) so the referee code is unchanged.
 // the 8-bit-weights file through the WebGPU build of onnxruntime (detectorSession.js) — no WebGPU → it does not run
-const GPU_PATH = '/models/ball_rfdetr_gpu.onnx';
+const MODEL = 'ball_rfdetr_gpu.onnx';      // under MODEL_BASE (detectorSession.js) — local, kept on the device
 const SIZE = 640;
 const THRESHOLD = 0.6;
 
@@ -32,7 +32,7 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
     let cancelled = false;
     (async () => {
       try {
-        const got = await createDetectorSession(GPU_PATH);
+        const got = await createDetectorSession(MODEL);
         if (!got) return;
         if (got.unsupported) { if (!cancelled) setUnsupported(true); return; }
         ortModule = got.ort;

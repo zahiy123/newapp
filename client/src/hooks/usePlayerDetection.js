@@ -5,6 +5,6 @@ import { useBoxDetector } from './useBoxDetector';
 // finds 9–15 people a frame (MediaPipe pose: almost none), ~70 ms a frame on WebGPU. It replaces MediaPipe in the
 // assistant referee: the players' ground points, who is down, the shirt colours (engine/game/playerBoxes.js).
 export function usePlayerDetection() {
-  const d = useBoxDetector({ path: '/models/person_rfdetr_gpu.onnx', size: 384, classId: 1, threshold: 0.35, name: 'Players' });
+  const d = useBoxDetector({ model: 'person_rfdetr_gpu.onnx', size: 384, classId: 1, threshold: 0.35, name: 'Players', priority: 'normal' });
   return { ...d, getPlayers: d.getBoxes };
 }

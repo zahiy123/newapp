@@ -131,12 +131,57 @@ function formatTimestamp(seconds) {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
+// the VAR's question per incident the assistant referee flagged (Stage 5) — the RIGHT question for each
+export const VAR_QUESTIONS = {
+  goal: 'Did the WHOLE ball cross the goal line between the posts and under the crossbar? If the frames cannot show it, say so.',
+  crutch_handball: 'Was the crutch used INTENTIONALLY to control / direct / block the ball (an offence), or was it incidental contact with a still crutch (not an offence)? A goalkeeper (no crutches) handling in his own area is legal.',
+  slide_tackle: 'Is this an outfield player SLIDING into a tackle (not permitted), or a fall / a loss of balance (routine)?',
+  crutch_strike: 'Did a crutch strike or trip an opponent (a foul), or was it normal crutch placement?',
+  gk_outside: 'Is the goalkeeper actively playing OUTSIDE the goal area (an offence), or an inadvertent step out?',
+  fallen_play: 'Is a player who is DOWN on the ground playing the ball (an indirect free kick)?',
+  kick_in: 'Did the WHOLE ball cross the touch line, and who touched it last?',
+  corner: 'Did the WHOLE ball cross the goal line outside the posts, and who touched it last (the defenders → a corner)?',
+  goal_kick: 'Did the WHOLE ball cross the goal line outside the posts, last touched by an attacker (a goal kick)?',
+  manual: 'The referee asks for a review of this quick play: what happened — a foul (which), an intentional crutch hand-pass, the ball out (where, who touched it last), a goal, or nothing? Give the most likely referee decision.',
+};
+
 /**
- * VAR single-frame analysis — cheap, focused query.
- * Called only when local trigger detects suspected foul.
- * @returns {{ isFoul: boolean, reason: string }}
+ * The VAR content: ONE frame, or a short SEQUENCE (the fast plays — up to 8 frames, oldest first, ~0.3 s apart)
+ * with the question for the flagged incident. PURE (tested).
  */
-export async function analyzeVARFrame({ frame, sport, triggerReason, teamContext, incident = null, offence = null }) {
+export function buildVarContent({ frame, frames, sportLabel, triggerReason, teamInfo = '', incident = null, offence = null }) {
+  const imgs = (Array.isArray(frames) && frames.length ? frames : [frame]).filter(Boolean).slice(-8);
+  const question = VAR_QUESTIONS[offence] || VAR_QUESTIONS[incident] || '';
+  const blocks = [];
+  imgs.forEach((img, i) => {
+    if (imgs.length > 1) blocks.push({ type: 'text', text: `Frame ${i + 1} of ${imgs.length}${i === imgs.length - 1 ? ' (the moment it was flagged)' : ''}:` });
+    blocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } });
+  });
+  blocks.push({
+    type: 'text',
+    text: `This is a ${sportLabel} match on a neighborhood field.
+${imgs.length > 1 ? `These ${imgs.length} frames are a SHORT SEQUENCE around the play (about 0.3 s apart, oldest first) — judge the MOVEMENT across them, not one frame.
+` : ''}A local detection system flagged: "${triggerReason}".
+${teamInfo}
+
+${question ? `THE QUESTION: ${question}
+` : ''}Remember: falls and physical contact are ROUTINE in this sport.
+Determine if this is truly an illegal foul / the decision, or clean / normal play.
+
+Return ONLY valid JSON (no markdown, no explanation):
+{"isFoul": true/false, "reason": "הסבר קצר בעברית"}`,
+  });
+  return { blocks, count: imgs.length };
+}
+
+// the VAR answers fast plays → Sonnet 5 (fast, effort low); the older model only when Sonnet 5 is not available
+const VAR_MODELS = [{ model: 'claude-sonnet-5', extra: { output_config: { effort: 'low' } } }, { model: 'claude-sonnet-4-5-20250929' }];
+
+/**
+ * VAR analysis — one frame or a short sequence (the fast plays). Called on a flagged incident or by the referee.
+ * @returns {{ isFoul: boolean, reason: string, frames: number }}
+ */
+export async function analyzeVARFrame({ frame, frames, sport, triggerReason, teamContext, incident = null, offence = null }) {
   const sportKey = sport || 'football';
   const sportLabel = {
     football: 'football (soccer)',
@@ -146,52 +191,28 @@ export async function analyzeVARFrame({ frame, sport, triggerReason, teamContext
   }[sportKey] || sportKey;
 
   const system = VAR_PROMPTS[sportKey] || VAR_PROMPTS.football;
-
-  // the incident the assistant referee flagged (Stage 5): ask the VAR the RIGHT question for it
-  const QUESTIONS = {
-    goal: 'Did the WHOLE ball cross the goal line between the posts and under the crossbar? If the frame cannot show it, say so.',
-    crutch_handball: 'Was the crutch used INTENTIONALLY to control / direct / block the ball (an offence), or was it incidental contact with a still crutch (not an offence)?',
-    slide_tackle: 'Is this an outfield player SLIDING into a tackle (not permitted), or a fall / a loss of balance (routine)?',
-    crutch_strike: 'Did a crutch strike or trip an opponent (a foul), or was it normal crutch placement?',
-    gk_outside: 'Is the goalkeeper actively playing OUTSIDE the goal area (an offence), or an inadvertent step out?',
-    fallen_play: 'Is a player who is DOWN on the ground playing the ball (an indirect free kick)?',
-  };
-  const question = QUESTIONS[offence] || QUESTIONS[incident] || '';
   const teamInfo = teamContext
     ? `Team context: Player A is on team ${teamContext.playerA}, Player B is on team ${teamContext.playerB}.`
     : '';
-
-  const contentBlocks = [
-    {
-      type: 'image',
-      source: { type: 'base64', media_type: 'image/jpeg', data: frame },
-    },
-    {
-      type: 'text',
-      text: `This is a ${sportLabel} match on a neighborhood field.
-A local detection system flagged a suspected incident: "${triggerReason}".
-${teamInfo}
-
-${question ? `THE QUESTION: ${question}\n` : ''}Analyze this frame carefully. Remember: falls and physical contact are ROUTINE in this sport.
-Determine if this is truly an illegal foul or just clean/normal play.
-
-Return ONLY valid JSON (no markdown, no explanation):
-{"isFoul": true/false, "reason": "הסבר קצר בעברית"}`,
-    },
-  ];
+  const { blocks: contentBlocks, count } = buildVarContent({ frame, frames, sportLabel, triggerReason, teamInfo, incident, offence });
 
   try {
-    const text = await callClaudeVision(system, contentBlocks, 256);
+    let text = null;
+    for (const m of VAR_MODELS) {
+      try { text = await callClaudeVision(system, contentBlocks, 300, 1, m); break; } catch (e) {
+        if (!(e?.status === 404 || e?.status === 400) || m === VAR_MODELS[VAR_MODELS.length - 1]) throw e;
+      }
+    }
     const parsed = extractJSON(text);
     if (parsed && typeof parsed.isFoul === 'boolean') {
-      return parsed;
+      return { ...parsed, frames: count };
     }
     // Fallback: try to extract JSON from text
     const match = text.match(/\{[\s\S]*\}/);
     if (match) {
       try {
         const obj = JSON.parse(match[0]);
-        if (typeof obj.isFoul === 'boolean') return obj;
+        if (typeof obj.isFoul === 'boolean') return { ...obj, frames: count };
       } catch {}
     }
     console.log('VAR analysis: could not parse response:', text.substring(0, 200));

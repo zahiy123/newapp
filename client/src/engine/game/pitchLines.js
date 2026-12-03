@@ -1,0 +1,150 @@
+// ============================================================
+// pitchLines — the PITCH STAYS ANCHORED when the camera moves (owner 2026-12-03)
+//
+// PURE (tested). A few times a second, on a small copy of the frame:
+//   1. lineMask         — the white line pixels: bright, colourless, brighter than their surroundings (the grass)
+//   2. distanceTransform — every pixel's distance to the nearest line pixel
+//   3. refineCorners    — the 4 calibration points (where the pitch's 4 reference points are in the image) are nudged,
+//      a small step at a time, until the pitch's own lines (the touch / goal lines, the halfway line, the goal areas
+//      — drawn through the homography) lie on the white lines of the frame. A pan / a zoom / a slow tilt is followed;
+//      the step is bounded, so it never jumps onto other markings far away.
+// The screen accepts a refinement only when it fits (a small mean distance, enough of the lines in view); a bad fit
+// = "the pitch is lost — calibrate again".
+// ============================================================
+
+import { AMPUTEE_PITCH, homography, toPitch } from './pitch';
+
+/**
+ * RGBA (w × h) → 1 where a pitch-line pixel: bright, colourless, brighter than its surroundings — and ON THE GRASS
+ * (most of its neighbourhood is grass green): the sky's edge, the trees, the banners, the scoreboard are not lines
+ * (the owner's game frames, 2026-12-03).
+ */
+export function lineMask(rgba, w, h, { minV = 130, maxSpread = 70, contrast = 14, r = 3, minGrass = 0.45 } = {}) {
+  const n = w * h;
+  const lum = new Float32Array(n); const grass = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const R = rgba[i * 4]; const G = rgba[i * 4 + 1]; const B = rgba[i * 4 + 2];
+    lum[i] = (R + G + B) / 3;
+    grass[i] = G > R * 1.05 && G > B * 1.05 && G > 40 ? 1 : 0;
+  }
+  // integral images: the local mean brightness, the local share of grass
+  const W1 = w + 1; const IL = new Float64Array(W1 * (h + 1)); const IG = new Float64Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let rl = 0; let rg = 0;
+    for (let x = 0; x < w; x++) {
+      rl += lum[y * w + x]; rg += grass[y * w + x];
+      IL[(y + 1) * W1 + x + 1] = IL[y * W1 + x + 1] + rl; IG[(y + 1) * W1 + x + 1] = IG[y * W1 + x + 1] + rg;
+    }
+  }
+  const box = (I, x0, y0, x1, y1) => I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0];
+  const mask = new Uint8Array(n);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r); const y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const R = rgba[i * 4]; const G = rgba[i * 4 + 1]; const B = rgba[i * 4 + 2];
+      const mx = Math.max(R, G, B); const mn = Math.min(R, G, B);
+      if (mx < minV || mx - mn > maxSpread) continue;
+      const x0 = Math.max(0, x - r); const x1 = Math.min(w, x + r + 1);
+      const area = (x1 - x0) * (y1 - y0);
+      if (box(IG, x0, y0, x1, y1) / area < minGrass) continue;          // not on the grass
+      if (lum[i] - box(IL, x0, y0, x1, y1) / area > contrast) mask[i] = 1;
+    }
+  }
+  return mask;
+}
+
+/** Clear the mask inside boxes (the players: a white shirt / sock is not a pitch line). boxes: { x, y, w, h } centre, 0–1. */
+export function clearBoxes(mask, w, h, boxes) {
+  for (const b of boxes || []) {
+    const x0 = Math.max(0, Math.floor((b.x - b.w * 0.6) * w)); const x1 = Math.min(w, Math.ceil((b.x + b.w * 0.6) * w));
+    const y0 = Math.max(0, Math.floor((b.y - b.h * 0.55) * h)); const y1 = Math.min(h, Math.ceil((b.y + b.h * 0.55) * h));
+    for (let y = y0; y < y1; y++) mask.fill(0, y * w + x0, y * w + x1);
+  }
+  return mask;
+}
+
+/** A mask → each pixel's distance (px) to the nearest set pixel (a two-pass 3-4 chamfer). */
+export function distanceTransform(mask, w, h) {
+  const INF = 1e9; const d = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) d[i] = mask[i] ? 0 : INF;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; let v = d[i];
+    if (x > 0) v = Math.min(v, d[i - 1] + 3);
+    if (y > 0) { v = Math.min(v, d[i - w] + 3); if (x > 0) v = Math.min(v, d[i - w - 1] + 4); if (x < w - 1) v = Math.min(v, d[i - w + 1] + 4); }
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; let v = d[i];
+    if (x < w - 1) v = Math.min(v, d[i + 1] + 3);
+    if (y < h - 1) { v = Math.min(v, d[i + w] + 3); if (x < w - 1) v = Math.min(v, d[i + w + 1] + 4); if (x > 0) v = Math.min(v, d[i + w - 1] + 4); }
+    d[i] = v;
+  }
+  for (let i = 0; i < w * h; i++) d[i] /= 3;
+  return d;
+}
+
+/** The pitch's own lines as points (metres): the boundary, the halfway line, the centre circle, the two goal areas. */
+export function modelPoints(P = AMPUTEE_PITCH, step = 0.5) {
+  const L = P.length; const W = P.width; const gy0 = W / 2 - P.goalAreaWidth / 2; const gy1 = W / 2 + P.goalAreaWidth / 2;
+  const segs = [[[0, 0], [L, 0]], [[L, 0], [L, W]], [[L, W], [0, W]], [[0, W], [0, 0]], [[L / 2, 0], [L / 2, W]],
+    [[0, gy0], [P.goalAreaDepth, gy0]], [[P.goalAreaDepth, gy0], [P.goalAreaDepth, gy1]], [[P.goalAreaDepth, gy1], [0, gy1]],
+    [[L, gy0], [L - P.goalAreaDepth, gy0]], [[L - P.goalAreaDepth, gy0], [L - P.goalAreaDepth, gy1]], [[L - P.goalAreaDepth, gy1], [L, gy1]]];
+  const pts = [];
+  // the centre circle (WAFF: a 6 m radius) — a strong anchor in a wide shot
+  if (P.centreCircle) {
+    const n = Math.round((2 * Math.PI * P.centreCircle) / step);
+    for (let k = 0; k < n; k++) pts.push({ x: L / 2 + P.centreCircle * Math.cos((2 * Math.PI * k) / n), y: W / 2 + P.centreCircle * Math.sin((2 * Math.PI * k) / n) });
+  }
+  for (const [[x0, y0], [x1, y1]] of segs) {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let k = 0; k <= n; k++) pts.push({ x: x0 + (x1 - x0) * k / n, y: y0 + (y1 - y0) * k / n });
+  }
+  return pts;
+}
+
+const sampleDt = (dt, w, h, px, py) => {
+  const x = Math.min(Math.max(px, 0), w - 1.001); const y = Math.min(Math.max(py, 0), h - 1.001);
+  const x0 = Math.floor(x); const y0 = Math.floor(y); const fx = x - x0; const fy = y - y0; const i = y0 * w + x0;
+  return dt[i] * (1 - fx) * (1 - fy) + dt[i + 1] * fx * (1 - fy) + dt[i + w] * (1 - fx) * fy + dt[i + w + 1] * fx * fy;
+};
+
+/**
+ * How well the pitch drawn through `corners` (the 4 reference points in the image, 0–1) fits the lines:
+ * → { score (the mean distance in px, capped), coverage (the share of the pitch lines inside the frame) }.
+ */
+export function fitScore(corners, targets, pts, dt, w, h, cap = 6) {
+  const Hinv = homography(targets, corners);           // pitch → image
+  if (!Hinv) return { score: Infinity, coverage: 0 };
+  let sum = 0; let n = 0;
+  for (const p of pts) {
+    const q = toPitch(Hinv, p.x, p.y);
+    if (!q || q.x < 0 || q.x > 1 || q.y < 0 || q.y > 1) continue;
+    sum += Math.min(sampleDt(dt, w, h, q.x * w, q.y * h), cap); n += 1;
+  }
+  return n < 20 ? { score: Infinity, coverage: n / pts.length } : { score: sum / n, coverage: n / pts.length };
+}
+
+/**
+ * Nudge the 4 calibration points to fit the frame's lines (coordinate descent, bounded by maxMove of the frame).
+ * → { corners, score, coverage, before }.
+ */
+export function refineCorners(corners, targets, pts, dt, w, h, { step = 0.006, minStep = 0.0006, maxMove = 0.05, maxPasses = 40 } = {}) {
+  const start = corners.map(c => [...c]);
+  let cur = corners.map(c => [...c]);
+  const before = fitScore(cur, targets, pts, dt, w, h);
+  let best = before.score; let st = step;
+  for (let pass = 0; pass < maxPasses && st >= minStep; pass++) {
+    let improved = false;
+    for (let k = 0; k < 4; k++) for (let a = 0; a < 2; a++) for (const s of [st, -st]) {
+      const v = cur[k][a] + s;
+      if (Math.abs(v - start[k][a]) > maxMove) continue;
+      const cand = cur.map(c => [...c]); cand[k][a] = v;
+      const sc = fitScore(cand, targets, pts, dt, w, h).score;
+      if (sc < best - 1e-4) { best = sc; cur = cand; improved = true; }
+    }
+    if (!improved) st /= 2;
+  }
+  const after = fitScore(cur, targets, pts, dt, w, h);
+  return { corners: cur, score: after.score, coverage: after.coverage, before: before.score };
+}

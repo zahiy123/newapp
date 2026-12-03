@@ -4,6 +4,7 @@
 import { chromium } from 'playwright';
 
 const headed = process.argv.includes('--headed');
+const weakGpu = process.argv.includes('--weak-gpu');           // the low-power (integrated) GPU — a weaker device
 const VIDEO = 'C:\\rfdetr_work\\game1_12min.y4m';
 const browser = await chromium.launch({
   headless: !headed,
@@ -16,7 +17,7 @@ page.on('console', m => { const t = m.text(); if (/\[Ball\]|\[Crutch\]|error|Err
 page.on('pageerror', e => logs.push(`PAGEERROR: ${e.message.slice(0, 300)}`));
 const T0 = Date.now(); const ts = () => `${((Date.now() - T0) / 1000).toFixed(0)}s`;
 
-await page.goto('http://localhost:5288/harness/referee.html');
+await page.goto(`http://localhost:5288/harness/referee.html${weakGpu ? '?gpu=low' : ''}`);
 console.log(ts(), 'webgpu in this browser:', await page.evaluate(async () => !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null))));
 await page.getByText('המשך — כיול המגרש').click();
 await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.readyState >= 2 && v.videoWidth > 0; }, null, { timeout: 30000 });
@@ -30,11 +31,12 @@ const tap = async (nx, ny) => { const b = await box(); await page.mouse.click(b.
 for (const [x, y] of [[0.02, 0.5], [0.98, 0.5], [0.98, 0.98], [0.02, 0.98]]) await tap(x, y);
 console.log(ts(), 'calibrated; colours:');
 await tap(0.55, 0.55); await tap(0.45, 0.6);
+await page.getByText('אין שופט בתמונה — המשך').click();
 await page.getByText('כיול לפני השריקה', { exact: false }).waitFor({ timeout: 10000 });
 console.log(ts(), 'the pre-game lock is shown');
 const panel = () => page.evaluate(() => {
   const rows = [...document.querySelectorAll('.tabular-nums.text-xs')].map(e => `${e.parentElement.innerText.replace(/\s+/g, ' ')}`);
-  const lines = [...document.querySelectorAll('.text-xs.text-gray-500')].map(e => e.innerText).filter(t => /⚽|🦯/.test(t));
+  const lines = [...document.querySelectorAll('.text-xs')].map(e => e.innerText).filter(t => /⚽|🦯|🧭|📥/.test(t));
   return { rows, lines, hint: document.querySelector('.text-amber-800')?.innerText || '' };
 });
 let started = false;
@@ -52,5 +54,9 @@ for (let i = 0; i < 15; i++) {
   console.log(ts(), 'LIVE |', p.lines.join(' | '));
   if (i === 7) await page.screenshot({ path: 'C:\\rfdetr_work\\harness_live_1.png' });
 }
+await page.getByText('VAR — הילוך חוזר', { exact: false }).click();
+await page.waitForTimeout(3000);
+console.log(ts(), 'manual VAR card:', await page.evaluate(() => { const c = [...document.querySelectorAll('.rounded-xl.border-2')].find(e => e.innerText.includes('בדיקת VAR')); return c ? c.innerText.replace(/\s+/g, ' ').slice(0, 200) + ` | replay frames: ${c.querySelectorAll('img').length}` : 'NO CARD'; }));
+await page.screenshot({ path: 'C:/rfdetr_work/harness_var.png' });
 console.log('--- console (ball / crutch / errors):'); console.log(logs.slice(0, 30).join('\n') || '(none)');
 await browser.close();

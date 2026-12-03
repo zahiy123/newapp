@@ -127,6 +127,35 @@ describe('The assistant referee — the 8 points', () => {
     ref.confirm(gk);
     expect(ref.gkIncidents().A).toBe(1);
   });
+  it('the GOALKEEPER handling the ball in his own area is legal — the same play that is a penalty for a field player', () => {
+    // the INTENTIONAL hand-pass scene of test 7, but by B's keeper (in his area, a spurious crutch tip near him)
+    const ref = createAmputeeReferee();
+    const gk = (x, tip) => ({ foot: { x, y: 20.5 }, team: 'B', role: 'gk', crutchTips: tip ? [tip] : [] });
+    const steps = [];
+    for (let i = 0; i < 12; i++) steps.push({ ball: null, players: [gk(56)] });                 // he is the keeper
+    for (let i = 0; i < 4; i++) steps.push({ ball: { x: 44 + i * 2, y: 20 }, players: [gk(55, { x: 54.2, y: 20.3 })] });
+    steps.push({ ball: { x: 52, y: 20 }, players: [gk(55, { x: 53, y: 20.1 })] });
+    steps.push({ ball: { x: 52.6, y: 20.1 }, players: [gk(55, { x: 52.7, y: 20.1 })] });
+    for (let i = 0; i < 10; i++) steps.push({ ball: { x: 53.5 + i * 0.05, y: 20.4 }, players: [gk(54.2, { x: 53, y: 20.2 })] });
+    const s = sim(ref, steps);
+    expect(s.find(x => x.offence === 'crutch_handball')).toBeUndefined();
+    expect(s.find(x => x.kind === 'penalty')).toBeUndefined();
+  });
+  it('the REFEREE is never a player: no track, no last touch, the kick-in goes by the real last toucher', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    // A plays the ball toward the touch line; the referee stands right on the ball's path
+    for (let i = 0; i < 4; i++) steps.push({ ball: { x: 30, y: 30 + i * 0.3 }, players: [field(30, 30.5, 'A')] });
+    for (let i = 0; i < 8; i++) {
+      steps.push({ ball: { x: 30 + (i % 2) * 0.4, y: 32 + i * 1.5 }, players: [field(30, 30.5, 'A'), { foot: { x: 30, y: 36 }, team: 'B', role: 'ref', crutchTips: [] }] });
+    }
+    const s = sim(ref, steps);
+    expect(ref.rolesAndTeams().some(r => r.role === 'ref')).toBe(false);
+    expect(ref.rolesAndTeams()).toHaveLength(1);
+    const k = s.find(x => x.kind === 'kick_in');
+    if (k) expect(k.to).not.toBe('A');                                                     // never "the referee (B) touched it last"
+    expect(ref.lastTouch()?.team ?? 'A').toBe('A');
+  });
   it('6 — the roles: a player mostly in a goal area without crutches = the goalkeeper', () => {
     const ref = createAmputeeReferee();
     sim(ref, Array.from({ length: 12 }, () => ({ ball: null, players: [{ foot: { x: 3, y: 20 }, team: 'A', crutchTips: [] }, field(30, 10, 'B')] })));
