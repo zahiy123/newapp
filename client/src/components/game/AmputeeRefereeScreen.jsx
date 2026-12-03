@@ -11,6 +11,7 @@ import { useMultiPose } from '../../hooks/useMultiPose';
 import { useBallTracker } from '../../hooks/useBallTracker';
 import { useCrutchDetection } from '../../hooks/useCrutchDetection';
 import { createCrutchFusion } from '../../engine/game/crutchFusion';
+import { createReadiness } from '../../engine/game/readiness';
 import { useWhistle } from '../../hooks/useWhistle';
 import { apiUrl, authFetch } from '../../utils/api';
 import { db } from '../../services/firebase';
@@ -92,6 +93,14 @@ function invert3(H) {
   return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
 }
 
+// the lock: which model is still loading (the big crutch / ball files take a while the first time)
+function modelsHint(readiness, crutchReady, ballReady, isHe) {
+  if (readiness?.items?.models?.ok) return null;
+  const waiting = [!crutchReady && (isHe ? 'מודל הקביים' : 'the crutch model'), !ballReady && (isHe ? 'מודל הכדור' : 'the ball model')].filter(Boolean);
+  if (!waiting.length) return null;
+  return <div className="text-xs text-amber-800 bg-amber-50 rounded px-2 py-1">{isHe ? `עדיין נטען: ${waiting.join(', ')} (בפעם הראשונה זה לוקח זמן; אם הוא לא נטען במכשיר הזה — "התחל בכל זאת")` : `Still loading: ${waiting.join(', ')}`}</div>;
+}
+
 const KIND_TEXT = {
   goal: (s, t) => `⚽ גול ל${t[s.to]}?`,
   kick_in: (s, t) => `↔️ חוץ — בעיטה רגלית ל${s.to ? t[s.to] : '?'}`,
@@ -111,6 +120,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const ballTracker = useBallTracker({ windowFrac: 0.6 });
   const { getBallData, stopLoop: stopBall } = ballTracker;
   const [ballInfo, setBallInfo] = useState(null);           // { ms, fps, mode, backend } — shown live
+  // the PRE-GAME LOCK (owner 2026-12-03): after the colours, the refereeing starts only when players, crutches and
+  // the ball are seen in a stable run (each model loaded and running) — or when the referee presses "start anyway"
+  const readinessRef = useRef(createReadiness());
+  const [readiness, setReadiness] = useState(null);        // { items, ready }
+  const lastPoseAt = useRef(0); const poseCount = useRef(0);
   const { shortWhistle, longWhistle, goalHorn } = useWhistle();
   // the crutch detector (the owner's own model) confirms WHO is on crutches; the pose gives the tips between detections
   const crutch = useCrutchDetection();
@@ -221,6 +235,33 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     void players;
   }
 
+  // the pose model is running = its frames keep coming (the lock reads these refs — no extra work per frame)
+  useEffect(() => { lastPoseAt.current = performance.now(); poseCount.current = allPoses.length; }, [allPoses]);
+
+  // the lock: a sample every 0.5 s (no extra model runs — it only reads what the three loops already produce)
+  const startLive = () => { setStep('live'); setRunning(true); };
+  useEffect(() => {
+    if (step !== 'ready') return undefined;
+    const id = setInterval(() => {
+      const now = performance.now();
+      const bs = ballTracker.getStats();
+      const sample = {
+        models: {
+          pose: now - lastPoseAt.current < 1500,
+          crutch: crutch.isRunning() && crutch.lastMs() != null,
+          ball: bs.ms != null,                                   // (a ref-based stat: the model loaded AND has run)
+        },
+        players: poseCount.current,
+        crutches: crutch.getCrutches().filter(b => now - b.t < 1500).length,
+        ball: !!getBallData()?.detected,
+      };
+      const s = readinessRef.current.update(sample);
+      setReadiness(s);
+      if (s.ready) startLive();
+    }, 500);
+    return () => clearInterval(id);
+  }, [step]);                                                                                       // eslint-disable-line react-hooks/exhaustive-deps
+
   // EVERY POSE FRAME → the engine (pitch metres) → suggestions
   useEffect(() => {
     if (step !== 'live' || !H || !refRef.current || !running) return;
@@ -273,7 +314,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
       const c = sampleColor(v, nx, ny, colorCtx);
       if (!c) return;
       if (!colors.A) setColors({ ...colors, A: c });
-      else { setColors({ ...colors, B: c }); setStep('live'); }
+      else { setColors({ ...colors, B: c }); readinessRef.current.reset(); setReadiness(null); setStep('ready'); }
     }
   }
 
@@ -457,6 +498,29 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               {crutchInfo
                 ? (isHe ? `🦯 זיהוי קביים פעיל (${crutchInfo.ms ? Math.round(crutchInfo.ms) : '…'} מ״ש לפריים)` : `🦯 Crutch detector on (${crutchInfo.ms ? Math.round(crutchInfo.ms) : '…'} ms / frame)`)
                 : (isHe ? '🦯 זיהוי קביים נטען… (בינתיים הערכה לפי תנוחת הגוף)' : '🦯 Crutch detector loading… (the pose estimate meanwhile)')}
+            </div>
+          )}
+          {step === 'ready' && (
+            <div className="bg-white rounded-xl shadow p-3 space-y-2">
+              <div className="font-bold">{isHe ? '🔒 כיול לפני השריקה — מחכה שהמערכת תראה את המשחק' : '🔒 Pre-game lock — waiting to see the game'}</div>
+              <div className="text-xs text-gray-500">{isHe ? 'כל פריט צריך להיראות ברצף יציב (לא פריים בודד). כשהכול ירוק — השיפוט מתחיל לבד.' : 'Each item must be seen in a stable run. All green → the refereeing starts by itself.'}</div>
+              {[
+                ['models', isHe ? 'המודלים נטענו ורצים (שלד, קביים, כדור)' : 'Models loaded and running'],
+                ['players', isHe ? 'שחקנים (לפחות 2 בתמונה)' : 'Players (at least 2)'],
+                ['crutches', isHe ? 'קביים' : 'Crutches'],
+                ['ball', isHe ? 'כדור (בתוך המגרש)' : 'Ball (on the pitch)'],
+              ].map(([k, label]) => {
+                const it = readiness?.items?.[k];
+                return (
+                  <div key={k} className="flex items-center gap-2 text-sm">
+                    <span className={`w-3 h-3 rounded-full ${it?.ok ? 'bg-emerald-500' : it?.seen ? 'bg-amber-400' : 'bg-gray-300'}`} />
+                    <span className="flex-1">{label}</span>
+                    <span className="tabular-nums text-xs text-gray-500">{it ? `${it.seen}/${it.of}` : '…'}</span>
+                  </div>
+                );
+              })}
+              {modelsHint(readiness, crutch.ready, ballTracker.ready, isHe)}
+              <button onClick={startLive} className="w-full py-2 rounded-xl border-2 border-emerald-700 text-emerald-800 font-bold">{isHe ? '▶ התחל בכל זאת' : '▶ Start anyway'}</button>
             </div>
           )}
           {step === 'live' && halfOver && <div className="text-sm bg-amber-50 text-amber-900 rounded-lg px-3 py-2">{'⏱️'} {isHe ? `${WAFF.halfMin} דקות — סוף המחצית? (לחץ "סיום מחצית" כשתחליט)` : 'Time — end of the half?'}</div>}
