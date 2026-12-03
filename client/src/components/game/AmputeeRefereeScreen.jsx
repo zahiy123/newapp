@@ -94,8 +94,9 @@ function invert3(H) {
 }
 
 // the lock: which model is still loading (the big crutch / ball files take a while the first time)
-function modelsHint(readiness, crutchReady, ballReady, isHe) {
+function modelsHint(readiness, crutchReady, ballReady, isHe, noGpu) {
   if (readiness?.items?.models?.ok) return null;
+  if (noGpu) return <div className="text-xs text-amber-800 bg-amber-50 rounded px-2 py-1">{isHe ? 'אין WebGPU במכשיר הזה — מודלי הכדור והקביים לא ירוצו, לכן הכיול לא יושלם לבד: לחץ "התחל בכל זאת".' : 'No WebGPU — press "Start anyway".'}</div>;
   const waiting = [!crutchReady && (isHe ? 'מודל הקביים' : 'the crutch model'), !ballReady && (isHe ? 'מודל הכדור' : 'the ball model')].filter(Boolean);
   if (!waiting.length) return null;
   return <div className="text-xs text-amber-800 bg-amber-50 rounded px-2 py-1">{isHe ? `עדיין נטען: ${waiting.join(', ')} (בפעם הראשונה זה לוקח זמן; אם הוא לא נטען במכשיר הזה — "התחל בכל זאת")` : `Still loading: ${waiting.join(', ')}`}</div>;
@@ -155,6 +156,13 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
 
   // the camera + the models
   useEffect(() => { startCam(); return () => { stopPose(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // THE VIDEO ELEMENT appears only after the setup step — the camera opened on mount had no element to attach to
+  // (a black video: no pose, no ball, no crutches — found by the end-to-end harness, 2026-12-03). When the video
+  // element appears without the stream, the camera is reopened ONTO it (→ camOn → the pose / ball / crutch loops).
+  useEffect(() => {
+    const v = videoRef.current;
+    if (step !== 'setup' && v && !v.srcObject) { stopCam(); startCam(); }
+  }, [step]);                                                                                       // eslint-disable-line react-hooks/exhaustive-deps
   // the crutch model is big (~35 MB): it starts whenever it has loaded, the referee does not wait for it
   useEffect(() => {
     const v = videoRef.current;
@@ -490,7 +498,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
                 ? (isHe
                   ? `⚽ כדור: ${ballInfo.mode === 'track' ? 'עוקב (חלון סביב הכדור)' : 'מחפש בכל התמונה'} · ${ballInfo.ms ? Math.round(ballInfo.ms) : '…'} מ״ש לזיהוי · ${ballInfo.fps.toFixed(1)} זיהויים בשנייה · ${ballInfo.backend === 'webgpu' ? 'WebGPU' : 'מעבד'}`
                   : `⚽ Ball: ${ballInfo.mode} · ${ballInfo.ms ? Math.round(ballInfo.ms) : '…'} ms · ${ballInfo.fps.toFixed(1)} / s · ${ballInfo.backend}`)
-                : (isHe ? '⚽ מודל הכדור נטען…' : '⚽ Ball model loading…')}
+                : ballTracker.unsupported
+                  ? (isHe ? '⚽ זיהוי הכדור כבוי במכשיר הזה (אין WebGPU)' : '⚽ Ball detection off on this device (no WebGPU)')
+                  : (isHe ? '⚽ מודל הכדור נטען…' : '⚽ Ball model loading…')}
+            </div>
+          )}
+          {step !== 'setup' && (ballTracker.unsupported || crutch.unsupported) && (
+            <div className="text-xs bg-amber-50 text-amber-900 rounded-lg px-3 py-2">
+              {isHe ? '⚠️ אין במכשיר/דפדפן הזה האצה גרפית (WebGPU), לכן זיהוי הכדור והקביים כבוי — בלי זה המסך היה נתקע. השיפוט ממשיך לפי תנוחות השחקנים והכפתורים שלך. לשיפוט מלא: Chrome עדכני במחשב או באנדרואיד.' : '⚠️ No WebGPU here: the ball and crutch detectors are off (they would freeze the screen). The referee works on the pose + your buttons. Use a recent Chrome on a computer / Android.'}
             </div>
           )}
           {step === 'live' && (
@@ -519,7 +534,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
                   </div>
                 );
               })}
-              {modelsHint(readiness, crutch.ready, ballTracker.ready, isHe)}
+              {modelsHint(readiness, crutch.ready, ballTracker.ready, isHe, ballTracker.unsupported || crutch.unsupported)}
               <button onClick={startLive} className="w-full py-2 rounded-xl border-2 border-emerald-700 text-emerald-800 font-bold">{isHe ? '▶ התחל בכל זאת' : '▶ Start anyway'}</button>
             </div>
           )}

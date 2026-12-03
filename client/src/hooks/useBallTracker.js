@@ -1,15 +1,17 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { rfdetrInput, decodeRfdetr } from '../engine/detection/rfdetrDecode';
 import { createBallTracker } from '../engine/detection/ballTracker';
+import { createDetectorSession, runExclusive } from './detectorSession';
 
 // THE BALL for the assistant referee (owner 2026-12-03) — the RF-DETR ball model (Apache 2.0) trained on the
 // owner's own labelled game frames + his broadcast ball set, at 640 (the ball in a wide shot is ~9 px).
 // The fair test on a game it never saw (game 3, threshold 0.6): ~90 % of its balls are real, ~2 of 3 balls found
-// (the old soccer YOLO: ~1 of 8). It runs in its OWN loop (one frame at a time, WebGPU or WASM, never blocking the
+// (the old soccer YOLO: ~1 of 8). It runs in its OWN loop (one frame at a time, on WebGPU only — detectorSession.js — never blocking the
 // pose) through the smart tracker (engine/detection/ballTracker.js): the whole frame until the ball is found, then
 // a window around where the ball should be; the referee's pitch filter drops every "ball" off the pitch.
 // getBallData() keeps the old hook's shape ({ detected, x, y, w, h, confidence }) so the referee code is unchanged.
-const MODEL_PATH = '/models/ball_rfdetr_q.onnx';
+// the 8-bit-weights file through the WebGPU build of onnxruntime (detectorSession.js) — no WebGPU → it does not run
+const GPU_PATH = '/models/ball_rfdetr_gpu.onnx';
 const SIZE = 640;
 const THRESHOLD = 0.6;
 
@@ -24,28 +26,23 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
   const timerRef = useRef(null);
   const statsRef = useRef({ ms: null, runs: 0, since: 0, mode: 'search', backend: null });
   const [ready, setReady] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);   // no WebGPU on this device → the model does not run
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        if (!ortModule) {
-          ortModule = await import('onnxruntime-web');
-          ortModule.env.logLevel = 'error';
-        }
-        const probe = await fetch(MODEL_PATH, { method: 'HEAD' });
-        if (!probe.ok || (probe.headers.get('content-type') || '').includes('text/html')) return;
-        let session = null; let backend = null;
-        for (const ep of ['webgpu', 'wasm']) {
-          try { session = await ortModule.InferenceSession.create(MODEL_PATH, { executionProviders: [ep] }); backend = ep; break; } catch { /* the next backend */ }
-        }
-        if (!session) return;
+        const got = await createDetectorSession(GPU_PATH);
+        if (!got) return;
+        if (got.unsupported) { if (!cancelled) setUnsupported(true); return; }
+        ortModule = got.ort;
+        const { session, backend } = got;
         if (cancelled) { session.release(); return; }
         canvasRef.current = document.createElement('canvas');
         canvasRef.current.width = SIZE; canvasRef.current.height = SIZE;
         sessionRef.current = session;
         statsRef.current.backend = backend;
-        console.log(`[Ball] ready: ${MODEL_PATH} (${backend})`);
+        console.log(`[Ball] ready (${backend})`);
         setReady(true);
       } catch (e) {
         console.warn('[Ball] no ball model on this device', e?.message || e);
@@ -65,7 +62,8 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
     ctx.drawImage(video, region.x * vw, region.y * vh, region.w * vw, region.h * vh, 0, 0, SIZE, SIZE);
     const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
     const t0 = performance.now();
-    const res = await session.run({ [session.inputNames[0]]: new ortModule.Tensor('float32', rfdetrInput(data, SIZE), [1, 3, SIZE, SIZE]) });
+    const input = new ortModule.Tensor('float32', rfdetrInput(data, SIZE), [1, 3, SIZE, SIZE]);
+    const res = await runExclusive(() => session.run({ [session.inputNames[0]]: input }));
     const s = statsRef.current;
     s.ms = performance.now() - t0; s.runs += 1;
     const dets = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1, threshold: THRESHOLD })
@@ -109,5 +107,5 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
     return { ms: s.ms, fps: secs > 0 ? s.runs / secs : 0, mode: s.mode, backend: s.backend };
   }, []);
 
-  return { ready, startLoop, stopLoop, getBallData, setValidator, getStats };
+  return { ready, unsupported, startLoop, stopLoop, getBallData, setValidator, getStats };
 }
