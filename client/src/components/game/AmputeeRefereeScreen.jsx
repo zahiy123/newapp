@@ -7,10 +7,10 @@
 // when the referee confirms.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../../hooks/useCamera';
-import { useMultiPose } from '../../hooks/useMultiPose';
 import { useBallTracker } from '../../hooks/useBallTracker';
 import { useCrutchDetection } from '../../hooks/useCrutchDetection';
-import { createCrutchFusion } from '../../engine/game/crutchFusion';
+import { usePlayerDetection } from '../../hooks/usePlayerDetection';
+import { boxesToPlayers } from '../../engine/game/playerBoxes';
 import { createReadiness } from '../../engine/game/readiness';
 import { useWhistle } from '../../hooks/useWhistle';
 import { apiUrl, authFetch } from '../../utils/api';
@@ -22,7 +22,6 @@ import { createAmputeeReferee } from '../../engine/game/amputeeReferee';
 import { homography, toPitch, calibrationTargets, AMPUTEE_PITCH } from '../../engine/game/pitch';
 import { OFFENCES, RESTARTS, WAFF } from '../../engine/game/amputeeRules';
 
-const vis = (p) => p && (p.visibility === undefined || p.visibility > 0.5);
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // the video's displayed rect (object-contain) → a tap / an overlay point in the video's normalized coordinates
@@ -32,32 +31,6 @@ function videoBox(video) {
   const s = Math.min(r.width / vw, r.height / vh);
   const w = vw * s; const h = vh * s;
   return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, w, h };
-}
-
-// a pose → the referee's player: the ground point under the feet, the crutch tips (the forearm line extended to the
-// ground), down or not, the shirt colour sample
-function poseToPlayer(lm) {
-  const feet = [27, 28, 29, 30, 31, 32].map(i => lm[i]).filter(vis);
-  if (!feet.length) return null;
-  const foot = feet.reduce((a, b) => (b.y > a.y ? b : a));
-  const groundY = foot.y;
-  const tips = [];
-  for (const [e, w] of [[13, 15], [14, 16]]) {
-    const el = lm[e]; const wr = lm[w];
-    if (!vis(el) || !vis(wr)) continue;
-    const dx = wr.x - el.x; const dy = wr.y - el.y;
-    const k = dy > 0.005 ? Math.min(4, (groundY - wr.y) / dy) : 2.2;      // a forearm crutch ≈ 2.2 forearms long
-    if (k > 0) tips.push({ x: wr.x + dx * k, y: wr.y + dy * k });
-  }
-  const sh = [lm[11], lm[12]].filter(vis); const hp = [lm[23], lm[24]].filter(vis);
-  let lying = false;
-  if (sh.length && hp.length) {
-    const s = { x: sh.reduce((a, p) => a + p.x, 0) / sh.length, y: sh.reduce((a, p) => a + p.y, 0) / sh.length };
-    const h = { x: hp.reduce((a, p) => a + p.x, 0) / hp.length, y: hp.reduce((a, p) => a + p.y, 0) / hp.length };
-    lying = Math.abs(h.x - s.x) > Math.abs(h.y - s.y) * 1.2 || (groundY - h.y) < Math.abs(h.y - s.y) * 0.45;
-  }
-  const wrists = [lm[15], lm[16]].filter(vis).map(w => ({ x: w.x, y: w.y }));
-  return { foot: { x: foot.x, y: foot.y }, tips, wrists, lying, torso: hp.length && sh.length ? { x: (sh[0].x + hp[0].x) / 2, y: (sh[0].y + hp[0].y) / 2 } : null };
 }
 
 function sampleColor(video, nx, ny, ctxRef) {
@@ -113,23 +86,21 @@ const KIND_TEXT = {
 
 export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const { user } = useAuth();
-  const canvasRef = useRef(null);
   const overlayRef = useRef(null);
   const { videoRef, active: camOn, start: startCam, stop: stopCam } = useCamera();
-  const { allPoses, startLoop: startPose, stopLoop: stopPose } = useMultiPose(canvasRef);
+  // the PLAYERS: RF-DETR (COCO 'person', Apache 2.0) — MediaPipe pose found almost no player in a wide shot
+  const playersDet = usePlayerDetection();
   // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
   const ballTracker = useBallTracker({ windowFrac: 0.6 });
-  const { getBallData, stopLoop: stopBall } = ballTracker;
+  const { getBallData, stopLoop: stopBall, setValidator: setBallValidator } = ballTracker;
   const [ballInfo, setBallInfo] = useState(null);           // { ms, fps, mode, backend } — shown live
   // the PRE-GAME LOCK (owner 2026-12-03): after the colours, the refereeing starts only when players, crutches and
   // the ball are seen in a stable run (each model loaded and running) — or when the referee presses "start anyway"
   const readinessRef = useRef(createReadiness());
   const [readiness, setReadiness] = useState(null);        // { items, ready }
-  const lastPoseAt = useRef(0); const poseCount = useRef(0);
   const { shortWhistle, longWhistle, goalHorn } = useWhistle();
   // the crutch detector (the owner's own model) confirms WHO is on crutches; the pose gives the tips between detections
   const crutch = useCrutchDetection();
-  const fusionRef = useRef(createCrutchFusion());
   const [crutchInfo, setCrutchInfo] = useState(null);       // { ms } — the detector is running (shown live)
 
   const [step, setStep] = useState('setup');             // setup → calibrate → colors → live → report
@@ -149,13 +120,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const [msg, setMsg] = useState('');
   const refRef = useRef(null);
   const colorCtx = useRef(null);
-  const t0 = useRef(0);                                  // the engine's clock origin (set when the camera starts)
+  const t0 = useRef(0);
+  const clockRef = useRef(0);                                  // the engine's clock origin (set when the camera starts)
 
   const targets = useMemo(() => calibrationTargets(preset), [preset]);
   const Hinv = useMemo(() => (H ? invert3(H) : null), [H]);
 
   // the camera + the models
-  useEffect(() => { startCam(); return () => { stopPose(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { startCam(); return () => { playersDet.stopLoop(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // THE VIDEO ELEMENT appears only after the setup step — the camera opened on mount had no element to attach to
   // (a black video: no pose, no ball, no crutches — found by the end-to-end harness, 2026-12-03). When the video
   // element appears without the stream, the camera is reopened ONTO it (→ camOn → the pose / ball / crutch loops).
@@ -179,14 +151,23 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   }, [camOn, ballTracker.ready]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
   // the PITCH FILTER: a "ball" counts only on the calibrated pitch (+ 3 m: a ball just out for a kick-in / corner)
   // — never in the trees, the sky or the stands. Before the calibration: no filter.
-  useEffect(() => {
-    if (!H) { ballTracker.setValidator(null); return; }
+  const onPitch = useMemo(() => {
+    if (!H) return null;
     const M = 3;
-    ballTracker.setValidator((x, y) => {
+    return (x, y) => {
       const q = toPitch(H, x, y);
       return !!q && q.x >= -M && q.x <= AMPUTEE_PITCH.length + M && q.y >= -M && q.y <= AMPUTEE_PITCH.width + M;
-    });
-  }, [H]);                                                                                          // eslint-disable-line react-hooks/exhaustive-deps
+    };
+  }, [H]);
+  const onPitchRef = useRef(null);
+  useEffect(() => { onPitchRef.current = onPitch; setBallValidator(onPitch); }, [onPitch, setBallValidator]);
+  // the players now: the fresh person boxes (≤ 0.6 s) on the pitch + their crutches
+  const currentPlayers = () => {
+    const now = performance.now();
+    const persons = playersDet.getPlayers().filter(b => now - b.t < 600);
+    const crutches = crutch.getCrutches().filter(b => now - b.t < 600);
+    return boxesToPlayers(persons, crutches, onPitchRef.current);
+  };
   useEffect(() => {
     if (!ballTracker.ready) return undefined;
     const id = setInterval(() => setBallInfo(ballTracker.getStats()), 1000);
@@ -197,12 +178,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const id = setInterval(() => setCrutchInfo(crutch.isRunning() ? { ms: crutch.lastMs() } : null), 2000);
     return () => clearInterval(id);
   }, [crutch.ready]);                                                                               // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (camOn) t0.current = performance.now(); }, [camOn]);
+  // the player model starts whenever it has loaded
   useEffect(() => {
     const v = videoRef.current;
-    if (!camOn || !v) return;
-    const go = () => { t0.current = performance.now(); startPose(v); };
+    if (!camOn || !v || !playersDet.ready) return;
+    const go = () => playersDet.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
-  }, [camOn]);                                                                                      // eslint-disable-line react-hooks/exhaustive-deps
+  }, [camOn, playersDet.ready]);                                                                                      // eslint-disable-line react-hooks/exhaustive-deps
 
   // the referee engine, with the ends the referee chose
   useEffect(() => { refRef.current = createAmputeeReferee({ sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide]);
@@ -210,7 +193,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   // the clock (stoppages: the referee pauses it)
   useEffect(() => {
     if (!running) return undefined;
-    const id = setInterval(() => setClock(c => c + 1), 1000);
+    const id = setInterval(() => setClock(c => { clockRef.current = c + 1; return c + 1; }), 1000);
     return () => clearInterval(id);
   }, [running]);
   // the half's time is up → a long whistle (the referee ends the half — stoppage time is theirs)
@@ -243,9 +226,6 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     void players;
   }
 
-  // the pose model is running = its frames keep coming (the lock reads these refs — no extra work per frame)
-  useEffect(() => { lastPoseAt.current = performance.now(); poseCount.current = allPoses.length; }, [allPoses]);
-
   // the lock: a sample every 0.5 s (no extra model runs — it only reads what the three loops already produce)
   const startLive = () => { setStep('live'); setRunning(true); };
   useEffect(() => {
@@ -255,11 +235,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
       const bs = ballTracker.getStats();
       const sample = {
         models: {
-          pose: now - lastPoseAt.current < 1500,
+          pose: playersDet.isRunning() && playersDet.lastMs() != null,   // (the player model — 'pose' in readiness.js)
           crutch: crutch.isRunning() && crutch.lastMs() != null,
           ball: bs.ms != null,                                   // (a ref-based stat: the model loaded AND has run)
         },
-        players: poseCount.current,
+        players: currentPlayers().length,
         crutches: crutch.getCrutches().filter(b => now - b.t < 1500).length,
         ball: !!getBallData()?.detected,
       };
@@ -270,37 +250,35 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     return () => clearInterval(id);
   }, [step]);                                                                                       // eslint-disable-line react-hooks/exhaustive-deps
 
-  // EVERY POSE FRAME → the engine (pitch metres) → suggestions
+  // THE ENGINE, 10 times a second, from the latest detections (players, crutches, ball) → suggestions
   useEffect(() => {
-    if (step !== 'live' || !H || !refRef.current || !running) return;
-    const v = videoRef.current;
-    const players = [];
-    const raw = allPoses.map(pose => poseToPlayer(pose.landmarks)).filter(Boolean);
-    // the crutch tips: the detector's confirmed crutches + the pose's estimate (none for a player never seen on
-    // crutches — the goalkeeper, the referee); the detector not loaded → the pose estimate for all, as before
-    const fused = fusionRef.current.update(raw.map(p => ({ foot: p.foot, wrists: p.wrists, poseTips: p.tips })),
-      crutch.getCrutches(), crutch.isRunning(), performance.now());
-    raw.forEach((p, i) => {
-      const foot = toPitch(H, p.foot.x, p.foot.y);
-      if (!foot) return;
-      let team = null;
-      if (p.torso && colors.A && colors.B) {
-        const c = sampleColor(v, p.torso.x, p.torso.y, colorCtx);
-        if (c) team = colorDist(c, colors.A) < colorDist(c, colors.B) ? 'A' : 'B';
+    if (step !== 'live' || !H || !refRef.current || !running) return undefined;
+    const id = setInterval(() => {
+      const v = videoRef.current;
+      const players = [];
+      for (const p of currentPlayers()) {
+        const foot = toPitch(H, p.foot.x, p.foot.y);
+        if (!foot) continue;
+        let team = null;
+        if (colors.A && colors.B) {
+          const c = sampleColor(v, p.torso.x, p.torso.y, colorCtx);
+          if (c) team = colorDist(c, colors.A) < colorDist(c, colors.B) ? 'A' : 'B';
+        }
+        players.push({ foot, crutchTips: p.crutchTips.map(t => toPitch(H, t.x, t.y)).filter(Boolean), lying: p.lying, team });
       }
-      players.push({ foot, crutchTips: fused[i].tips.map(t => toPitch(H, t.x, t.y)).filter(Boolean), lying: p.lying, team });
-    });
-    const b = getBallData();
-    const ball = b?.detected ? toPitch(H, b.x, b.y + b.h / 2) : null;
-    const now = performance.now() - t0.current;
-    const fresh = refRef.current.update({ t: now, ball, players });
-    if (fresh.length) {
-      shortWhistle?.();
-      const snap = snapshot(v);
-      setSuggestions(prev => [...fresh.map(s => ({ ...s, frame: snap, clock })), ...prev].slice(0, 12));
-    }
-    drawOverlay(players, ball);
-  }, [allPoses]);                                                                                   // eslint-disable-line react-hooks/exhaustive-deps
+      const b = getBallData();
+      const ball = b?.detected ? toPitch(H, b.x, b.y + b.h / 2) : null;
+      const now = performance.now() - t0.current;
+      const fresh = refRef.current.update({ t: now, ball, players });
+      if (fresh.length) {
+        shortWhistle?.();
+        const snap = snapshot(v);
+        setSuggestions(prev => [...fresh.map(sg => ({ ...sg, frame: snap, clock: clockRef.current })), ...prev].slice(0, 12));
+      }
+      drawOverlay(players, ball);
+    }, 100);
+    return () => clearInterval(id);
+  }, [step, H, running, colors]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // the referee taps on the video: the calibration points / the team colours
@@ -484,7 +462,6 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
           )}
           <div className="relative bg-black rounded-xl overflow-hidden" style={{ aspectRatio: '16/9' }} onPointerDown={onTap}>
             <video ref={videoRef} className="w-full h-full object-contain" playsInline muted />
-            <canvas ref={canvasRef} className="absolute inset-0 w-full h-full object-contain opacity-60 pointer-events-none" />
             <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
             {tapHint && <div className="absolute top-2 inset-x-2 text-center"><span className="bg-black/75 text-white text-sm font-semibold rounded-lg px-3 py-1.5 inline-block">{tapHint}</span></div>}
             {step === 'calibrate' && markers.map((m, i) => (
@@ -520,7 +497,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               <div className="font-bold">{isHe ? '🔒 כיול לפני השריקה — מחכה שהמערכת תראה את המשחק' : '🔒 Pre-game lock — waiting to see the game'}</div>
               <div className="text-xs text-gray-500">{isHe ? 'כל פריט צריך להיראות ברצף יציב (לא פריים בודד). כשהכול ירוק — השיפוט מתחיל לבד.' : 'Each item must be seen in a stable run. All green → the refereeing starts by itself.'}</div>
               {[
-                ['models', isHe ? 'המודלים נטענו ורצים (שלד, קביים, כדור)' : 'Models loaded and running'],
+                ['models', isHe ? 'המודלים נטענו ורצים (שחקנים, קביים, כדור)' : 'Models loaded and running'],
                 ['players', isHe ? 'שחקנים (לפחות 2 בתמונה)' : 'Players (at least 2)'],
                 ['crutches', isHe ? 'קביים' : 'Crutches'],
                 ['ball', isHe ? 'כדור (בתוך המגרש)' : 'Ball (on the pitch)'],
