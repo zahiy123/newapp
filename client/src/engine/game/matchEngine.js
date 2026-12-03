@@ -37,7 +37,7 @@ export function createMatch(sport, opts = {}) {
   return {
     ...base, period: 1, periods: opts.periods || def.periods, periodMin: opts.periodMin || def.periodMin, players: opts.players || def.players,
     score: { A: 0, B: 0 },
-    ...(def.family === 'football' ? { cards: [], timeouts: {} } : {}),
+    ...(def.family === 'football' ? { cards: [], timeouts: {}, onField: { A: opts.players || def.players, B: opts.players || def.players } } : {}),
     ...(def.family === 'basketball' ? { personalFouls: {}, teamFouls: { A: 0, B: 0 }, fouledOut: [] } : {}),
   };
 }
@@ -86,7 +86,8 @@ function tennisPoint(m, team) {
  * Returns the new state; the event is logged (with the score after it) for the match report and the VAR review.
  */
 export function applyEvent(m, ev) {
-  if (!ev || m.finished) return m;
+  // a finished match takes no events — except the extra time of an amputee game (WAFF Law 6: 2 × 10)
+  if (!ev || (m.finished && !(ev.type === 'extra_time' && m.sport === 'footballAmputee'))) return m;
   const team = ev.team === 'B' ? 'B' : 'A';
   let next = m;
   switch (`${m.family}:${ev.type}`) {
@@ -98,7 +99,10 @@ export function applyEvent(m, ev) {
       const cards = [...m.cards, { team, player: ev.player || null, color }];
       // a second yellow = a red
       if (color === 'yellow' && prior >= 1) cards.push({ team, player: ev.player || null, color: 'red', secondYellow: true });
-      next = { ...m, cards }; break;
+      // every red = one player fewer (WAFF Law 10: a keeper sent off → he AND a nominated field player leave, the
+      // reserve keeper comes in — still one fewer)
+      const fewer = color === 'red' ? 1 : (cards.at(-1)?.secondYellow ? 1 : 0);
+      next = { ...m, cards, ...(m.onField ? { onField: { ...m.onField, [team]: Math.max(0, m.onField[team] - fewer) } } : {}) }; break;
     }
     // WAFF Law 6: one time-out per team per half (≤ 1 min); Law 3: at most 2 substitutes enter at a time
     case 'football:timeout': {
@@ -108,7 +112,13 @@ export function applyEvent(m, ev) {
     }
     case 'football:substitution':
       if (m.sport === 'footballAmputee' && Number(ev.count || 1) > 2) return { ...m, log: [...m.log, { ...ev, team, at: ev.at ?? Date.now(), rejected: 'max_two_at_once' }] };
+      // WAFF 3.6.3 — only at a stoppage of play, with the referee's permission
+      if (m.sport === 'footballAmputee' && ev.duringPlay) return { ...m, log: [...m.log, { ...ev, team, at: ev.at ?? Date.now(), rejected: 'only_at_stoppage' }] };
       break;
+    // WAFF Law 6 — extra time: 2 × 10 min (one time-out per team per period — the time-outs are keyed by period)
+    case 'football:extra_time':
+      if (m.sport !== 'footballAmputee' || m.period < m.periods) { next = m; break; }
+      next = { ...m, finished: false, winner: null, period: m.period + 1, periods: m.periods + 2, periodMin: 10 }; break;
     case 'basketball:score': {
       const v = [1, 2, 3].includes(Number(ev.value)) ? Number(ev.value) : 2;
       next = { ...m, score: { ...m.score, [team]: m.score[team] + v } }; break;

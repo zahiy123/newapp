@@ -14,7 +14,12 @@
 //   7 crutch hand-pass: the ball deflected by a CRUTCH tip — INTENTIONAL (the crutch moved to the ball, then the ball
 //     was controlled / trapped / directed by that player) vs incidental (a static crutch, the ball rolls on) — only
 //     the intentional one is suggested as an offence
-//   8 the other laws: the keeper actively playing outside the goal area (1st yellow / 2nd red), no offside, …
+//   8 the other laws: the keeper actively playing outside the goal area (1st yellow / 2nd red), no offside;
+//     (owner 2026-12-03, the WAFF laws re-read) KEEPER ENDANGERMENT — an opponent playing the ball while the keeper
+//     holds it on the ground (9.4 → an IFK for the defence); the keeper SLIDING FEET FIRST at an opponent (9.3.2 —
+//     his dive is allowed); a GOAL KICK over the centre line on the fly (7.3); an IFK for the attackers inside the
+//     goal area placed ON the goal-area line (7.5); the referee is never a player; the keeper never commits a
+//     crutch hand-pass (he has no crutches)
 // Every suggestion carries the decision of the WAFF laws (amputeeRules.decide) and a confidence.
 // ============================================================
 
@@ -34,6 +39,9 @@ export const T = {
   gkOutside: 0.5,           // m — the keeper's foot this far outside the goal area
   gkActive: 3,              // m — … with the ball this close (actively playing)
   gkHold: 500,              // ms
+  gkHoldBall: 400,          // ms — the ball still at the keeper's feet this long = he holds it (9.4)
+  gkHoldReach: 1.0,         // m
+  goalKickWindow: 4000,     // ms — a goal kick crossing the halfway line untouched within this = "on the fly" (7.3)
   outHoldFrames: 2,
 };
 
@@ -50,6 +58,8 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
   const cooldown = new Map();       // key → until (ms)
   const gkIncidents = { A: 0, B: 0 };
   const gkOut = new Map();          // trackId → since
+  let goalKick = null;              // { team, t } — a confirmed goal kick being taken (7.3)
+  let keeperHold = null;            // { trackId, since } — the keeper holding the ball on the ground (9.4)
   const state = { sides: { ...sides } };
 
   const teamOf = (tr) => vote(tr.teamVotes);
@@ -70,8 +80,16 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     const team = teamOf(tr);
     if (!team) return null;
     const own = defendedSide(state.sides, team);
-    const d = decide(offenceId, team, { inOwnGoalArea: inGoalArea(at, own, pitch, 0.3), inOpponentGoalArea: inGoalArea(at, defendedSide(state.sides, other(team)), pitch, 0.3), gkPriorOutside: offenceId === 'gk_outside' ? gkIncidents[team] : 0 });
-    return suggest({ t, kind: d.restart === 'PK' ? 'penalty' : 'offence', ...d, trackId: tr.id, location: { ...at }, confidence: Math.round(confidence * 100) / 100, note: note || null });
+    const d = decide(offenceId, team, { inOwnGoalArea: inGoalArea(at, own, pitch, 0.3), inOpponentGoalArea: inGoalArea(at, defendedSide(state.sides, other(team)), pitch, 0.3), gkPriorOutside: offenceId === 'gk_outside' ? gkIncidents[team] : 0, byKeeper: roleOf(tr) === 'gk' });
+    // where the restart is taken: 7.5 — ON the goal-area line in front of the offence; 7.3 — on the halfway line
+    let location = { ...at };
+    if (d.onAreaLine) {
+      const x = own === 'left' ? pitch.goalAreaDepth : pitch.length - pitch.goalAreaDepth;
+      const half = (pitch.goalAreaWidth || 10) / 2;
+      location = { x, y: Math.min(pitch.width / 2 + half, Math.max(pitch.width / 2 - half, at.y)) };
+    }
+    if (d.spot === 'halfway') location = { x: pitch.length / 2, y: at.y };
+    return suggest({ t, kind: d.restart === 'PK' ? 'penalty' : 'offence', ...d, trackId: tr.id, location, confidence: Math.round(confidence * 100) / 100, note: [note, d.lawNote].filter(Boolean).join(' · ') || null });
   };
 
   function associate(t, players) {
@@ -183,6 +201,8 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     gkIncidents: () => ({ ...gkIncidents }),
     /** Confirmed by the referee → counted (a rejected suggestion never counts). */
     confirm(s) { if (s?.offence === 'gk_outside') gkIncidents[s.against] = (gkIncidents[s.against] || 0) + 1; },
+    /** The referee confirmed a GOAL KICK for `team` — the next untouched flight over the halfway line is checked (7.3). */
+    goalKick(team, t) { goalKick = { team, t: t ?? null }; },
     /** The ball was put back in play (after an out / a goal) — the next exit can count again. */
     restart() { ball.out = false; ball.outN = 0; ball.hist = []; lastTouch = null; },
     lastTouch: () => lastTouch,
@@ -235,6 +255,38 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
           }
         }
       }
+      // 7.3 — a GOAL KICK over the centre line ON THE FLY: the ball crosses the halfway line before anyone touched it
+      if (goalKick && frame.ball) {
+        if (goalKick.t == null) goalKick.t = t;
+        const fromSide = defendedSide(state.sides, goalKick.team);
+        const crossed = fromSide === 'left' ? frame.ball.x > pitch.length / 2 : frame.ball.x < pitch.length / 2;
+        const touchedSince = lastTouch && lastTouch.t > goalKick.t + 150;
+        if (touchedSince || t - goalKick.t > T.goalKickWindow) goalKick = null;
+        else if (crossed) {
+          const kicker = [...tracks.values()].find(tr => teamOf(tr) === goalKick.team) || { id: 0, teamVotes: { [goalKick.team]: 1 }, roleVotes: {}, n: 0, inAreaN: 0, crutchN: 0 };
+          const sg = offence(t, 'goal_kick_over_centre', kicker, { x: pitch.length / 2, y: frame.ball.y }, 0.45, 'באוויר? הגובה לא נראה ממצלמה אחת — לבדוק / VAR');
+          if (sg) out.push(sg);
+          goalKick = null;
+        }
+      }
+      // 9.4 — KEEPER ENDANGERMENT: the keeper holds the ball on the ground (the ball still at his feet, in his area) and
+      // an OPPONENT plays it → an IFK for the defence
+      if (frame.ball) {
+        const still = ball.hist.length >= 2 && speedOf(ball.hist, 300) < 0.8;
+        const gk = [...tracks.values()].find(tr => roleOf(tr) === 'gk' && dist(tr.foot, frame.ball) < T.gkHoldReach
+          && inGoalArea(tr.foot, defendedSide(state.sides, teamOf(tr) || 'A'), pitch, 0.5));
+        // (the hold is remembered for 0.5 s — the touch is recognised a frame or two after the ball left his hands)
+        if (gk && still) { if (!keeperHold || keeperHold.trackId !== gk.id) keeperHold = { trackId: gk.id, since: t }; keeperHold.last = t; }
+        else if (keeperHold && t - (keeperHold.last ?? keeperHold.since) > 500) keeperHold = null;
+        const holding = keeperHold && (keeperHold.last ?? t) - keeperHold.since >= T.gkHoldBall;
+        const lt = lastTouch && lastTouch.t >= t - 150 ? lastTouch : null;
+        const keeper = keeperHold ? tracks.get(keeperHold.trackId) : null;
+        if (holding && lt && keeper && lt.trackId !== keeper.id && lt.team && lt.team !== teamOf(keeper) && cool(`endanger-${keeper.id}`, t, 4000)) {
+          const opp = tracks.get(lt.trackId);
+          if (opp) { const sg = offence(t, 'keeper_endangerment', opp, frame.ball, 0.6, 'השוער החזיק את הכדור על הקרקע'); if (sg) out.push(sg); }
+          keeperHold = null;
+        }
+      }
       resolvePending(t, out);
       const ballPt = frame.ball || null;
       for (const tr of tracks.values()) {
@@ -247,6 +299,12 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
           const nearBall = ballPt && dist(tr.foot, ballPt) < 1.8;
           const nearOpp = opp.some(o => dist(o.foot, tr.foot) < 1.5);
           if ((nearBall || nearOpp) && cool(`slide-${tr.id}`, t, 4000)) { const s = offence(t, 'slide_tackle', tr, tr.foot, nearOpp ? 0.75 : 0.6); if (s) out.push(s); }
+        }
+        // 9.3.2 — the KEEPER may dive; sliding FEET FIRST toward an OPPONENT (not the ball) is not permitted
+        if (role === 'gk' && tr.lying && speedOf(tr.hist) > T.slideSpeed) {
+          const nearOpp = opp.find(o => dist(o.foot, tr.foot) < 1.5);
+          const nearBall = ballPt && dist(tr.foot, ballPt) < 1.2;
+          if (nearOpp && !nearBall && cool(`gkslide-${tr.id}`, t, 4000)) { const s = offence(t, 'gk_feet_first_slide', tr, tr.foot, 0.5, 'צלילה אל הכדור מותרת — רק גלישה ברגליים אל יריב אסורה'); if (s) out.push(s); }
         }
         // 1 — a crutch swung into an opponent
         if (role !== 'gk') {

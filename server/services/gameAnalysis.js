@@ -7,6 +7,7 @@ Outfield players are leg amputees on forearm crutches (no prosthesis while playi
 CRUTCHES ARE PART OF THE ARMS: INTENTIONALLY controlling / directing / blocking the ball with a crutch (or a residual limb) = a handling offence (a direct free kick; by a defender inside his own goal area = a PENALTY). INCIDENTAL contact (the ball hits a still crutch, no control) is NOT an offence.
 SLIDE TACKLES ARE NOT PERMITTED (a direct free kick + a yellow) — the goalkeeper may dive. A player who fell and plays the ball = an indirect free kick. Striking / tripping an opponent with a crutch = a foul (violent → red).
 The goalkeeper ACTIVELY playing outside the goal area: 1st time a yellow + a direct free kick, 2nd time a red; an inadvertent step out (momentum, after releasing the ball) is not penalised.
+The goalkeeper may DIVE; sliding FEET FIRST toward an opponent is not permitted. KEEPER ENDANGERMENT: playing the ball while the keeper holds it on the ground = dangerous play (an indirect free kick for the defence). A residual limb (stump) controlling the ball = a handling offence (a red only for denying an obvious goal-scoring opportunity). A goal kick may not cross the centre line on the fly. Free kicks: the defenders 6 m away; the penalty from 8 m. Striking a referee = a red card.
 Losing balance on crutches, falls and shoulder contact are ROUTINE — never a foul by themselves.`,
 
   football: `You are a VAR referee for a football (soccer) match.
@@ -142,6 +143,10 @@ export const VAR_QUESTIONS = {
   kick_in: 'Did the WHOLE ball cross the touch line, and who touched it last?',
   corner: 'Did the WHOLE ball cross the goal line outside the posts, and who touched it last (the defenders → a corner)?',
   goal_kick: 'Did the WHOLE ball cross the goal line outside the posts, last touched by an attacker (a goal kick)?',
+  gk_feet_first_slide: 'Did the goalkeeper slide FEET FIRST toward an OPPONENT (not permitted), or dive at the ball with arms and legs extended (allowed)?',
+  keeper_endangerment: 'Did an opponent play / kick the ball while the goalkeeper had his hand on it on the ground (dangerous play), or was the ball loose?',
+  goal_kick_over_centre: 'Did the goal kick cross the centre line ON THE FLY (prohibited), or did it bounce / was it touched before the centre line?',
+  referee_strike: 'Did a player intentionally strike the referee or another official?',
   manual: 'The referee asks for a review of this quick play: what happened — a foul (which), an intentional crutch hand-pass, the ball out (where, who touched it last), a goal, or nothing? Give the most likely referee decision.',
 };
 

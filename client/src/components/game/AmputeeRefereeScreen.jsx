@@ -95,6 +95,9 @@ function snapshot(video, width = 480) {
   } catch { return null; }
 }
 
+// the wall clock (the time-out / half-time countdowns — called from the handlers and the countdown's interval)
+const wallClock = () => Date.now();
+
 function invert3(H) {
   const [a, b, c, d, e, f, g, h, i] = H;
   const A = e * i - f * h; const B = -(d * i - f * g); const C = d * h - e * g;
@@ -162,12 +165,17 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const [running, setRunning] = useState(false);
   const [picker, setPicker] = useState(null);               // the referee's manual offence picker
   const [msg, setMsg] = useState('');
+  const [breakTimer, setBreakTimer] = useState(null);   // { kind: 'timeout' | 'half', team?, until }
+  const [now, setNow] = useState(0);                     // (set by the countdown's own ticks)
   const refRef = useRef(null);
   const colorCtx = useRef(null);
   const t0 = useRef(0);
   const clockRef = useRef(0);                                  // the engine's clock origin (set when the camera starts)
 
-  const targets = useMemo(() => calibrationTargets(preset), [preset]);
+  // WAFF Law 1 — the pitch is 60 × 40 m ± 5 (the venue's own size, set at the setup)
+  const [dims, setDims] = useState({ length: 60, width: 40 });
+  const pitch = useMemo(() => ({ ...AMPUTEE_PITCH, length: dims.length, width: dims.width }), [dims]);
+  const targets = useMemo(() => calibrationTargets(preset, pitch), [preset, pitch]);
   const Hinv = useMemo(() => (H ? invert3(H) : null), [H]);
 
   // the camera + the models
@@ -200,9 +208,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const M = 3;
     return (x, y) => {
       const q = toPitch(H, x, y);
-      return !!q && q.x >= -M && q.x <= AMPUTEE_PITCH.length + M && q.y >= -M && q.y <= AMPUTEE_PITCH.width + M;
+      return !!q && q.x >= -M && q.x <= pitch.length + M && q.y >= -M && q.y <= pitch.width + M;
     };
-  }, [H]);
+  }, [H, pitch]);
   const onPitchRef = useRef(null);
   useEffect(() => { onPitchRef.current = onPitch; setBallValidator(onPitch); }, [onPitch, setBallValidator]);
   // the players now: the fresh person boxes (≤ 0.6 s) on the pitch + their crutches
@@ -238,7 +246,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   }, []);
 
   // the referee engine, with the ends the referee chose
-  useEffect(() => { refRef.current = createAmputeeReferee({ sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide]);
+  useEffect(() => { refRef.current = createAmputeeReferee({ pitch, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide, pitch]);
 
   // the clock (stoppages: the referee pauses it)
   useEffect(() => {
@@ -246,9 +254,18 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const id = setInterval(() => setClock(c => { clockRef.current = c + 1; return c + 1; }), 1000);
     return () => clearInterval(id);
   }, [running]);
+  // the time-out / half-time countdown (a whistle when it ends)
+  useEffect(() => {
+    if (!breakTimer) return undefined;
+    const id = setInterval(() => {
+      setNow(wallClock());
+      if (wallClock() >= breakTimer.until) { shortWhistle?.(); setBreakTimer(null); }
+    }, 500);
+    return () => clearInterval(id);
+  }, [breakTimer]);                                                                                 // eslint-disable-line react-hooks/exhaustive-deps
   // the half's time is up → a long whistle (the referee ends the half — stoppage time is theirs)
-  const halfOver = clock >= WAFF.halfMin * 60;
-  useEffect(() => { if (running && clock === WAFF.halfMin * 60) longWhistle?.(); }, [clock, running]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const halfOver = clock >= match.periodMin * 60;
+  useEffect(() => { if (running && clock === match.periodMin * 60) longWhistle?.(); }, [clock, running]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   function drawOverlay(players, ball, refs = []) {
     const cv = overlayRef.current; const v = videoRef.current;
@@ -258,7 +275,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
     const toScreen = (pt) => { const q = toPitch(Hinv, pt.x, pt.y); return q ? [box.left - host.left + q.x * box.w, box.top - host.top + q.y * box.h] : null; };
-    const P = AMPUTEE_PITCH; const W = P.width;
+    const P = pitch; const W = P.width;
     const line = (pts, color) => { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); pts.map(toScreen).forEach((p, i) => p && (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); };
     line([{ x: 0, y: 0 }, { x: P.length, y: 0 }, { x: P.length, y: W }, { x: 0, y: W }, { x: 0, y: 0 }], 'rgba(255,255,255,0.7)');
     line([{ x: P.length / 2, y: 0 }, { x: P.length / 2, y: W }], 'rgba(255,255,255,0.5)');
@@ -317,7 +334,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const boxes = ps.map(p => {
       const foot = H ? toPitch(H, p.foot.x, p.foot.y) : null;
       return { ...p.box, samples: img ? shirtSamples(img, 320, 180, p.box) : [], crutch: p.crutchTips.length > 0,
-        inArea: !!foot && (inGoalArea(foot, 'left', AMPUTEE_PITCH, 0.5) || inGoalArea(foot, 'right', AMPUTEE_PITCH, 0.5)) };
+        inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)) };
     });
     const who = trackerRef.current.update(boxes, colors.A && colors.B ? colors : {}, performance.now());
     return ps.map((p, i) => ({ ...p, ...who[i] }));
@@ -358,7 +375,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   // the frame are found and the 4 calibration points are nudged until the pitch's lines lie on them. A bad fit for
   // a while = the pitch is lost (the camera moved too much / looks away) → the referee calibrates again.
   const lineCanvas = useRef(null);
-  const modelPts = useMemo(() => modelPoints(), []);
+  const modelPts = useMemo(() => modelPoints(pitch), [pitch]);
   useEffect(() => {
     if (!H || !['colors', 'ready', 'live'].includes(step)) return undefined;
     let bad = 0;
@@ -434,6 +451,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     for (const ev of eventsOf(s)) m = applyEvent(m, { ...ev, source: 'suggested', clock: s.clock });
     setMatch(m);
     refRef.current?.confirm(s);
+    if (s.kind === 'goal_kick') refRef.current?.goalKick(s.to);
+    if (s.keeperSentOff) setMsg(isHe ? `🟥 השוער של ${teams[s.against]} הורחק: הוא ושחקן שדה נוסף לבחירת הקבוצה יוצאים, השוער המחליף נכנס (חוק 10)` : 'Keeper sent off: he and a nominated field player leave (Law 10)');
     if (['goal', 'kick_in', 'corner', 'goal_kick'].includes(s.kind)) refRef.current?.restart();
     if (s.kind === 'goal') goalHorn?.();
     setSuggestions(prev => prev.filter(x => x.id !== s.id));
@@ -470,10 +489,30 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const manual = (ev) => setMatch(m => applyEvent(m, { ...ev, source: 'referee', clock }));
   function endPeriod() {
     setRunning(false);
+    const wasLast = match.period >= match.periods;
     manual({ type: 'period_end' });
     refRef.current?.swapSides();
     setClock(0);
     longWhistle?.();
+    if (!wasLast) setBreakTimer({ kind: 'half', until: wallClock() + WAFF.halfTimeMaxMin * 60000 });   // ≤ 10 min (Law 6)
+  }
+  // WAFF Law 6 — extra time 2 × 10 (a time-out per team per period; the ends change)
+  function startExtraTime() {
+    manual({ type: 'extra_time' });
+    setClock(0);
+    shortWhistle?.();
+  }
+  // the time-out: ≤ 1 minute, a whistle at the end
+  function timeOut(t) {
+    const used = match.timeouts?.[`${match.period}:${t}`] >= 1;
+    manual({ type: 'timeout', team: t });
+    setRunning(false);
+    if (!used) setBreakTimer({ kind: 'timeout', team: t, until: wallClock() + WAFF.timeoutSec * 1000 });
+  }
+  // 3.6.3 — a substitution only at a stoppage (the clock stopped)
+  function substitution(t) {
+    manual({ type: 'substitution', team: t, count: 1, duringPlay: running });
+    if (running) setMsg(isHe ? 'חילוף רק בעצירת משחק (חוק 3.6.3) — עצור את השעון' : 'Substitutions only at a stoppage');
   }
 
   // ---------------- the report (+ the AI VAR on every flagged incident) ----------------
@@ -565,7 +604,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               </select>
             </label>
           </div>
-          <div className="text-xs text-gray-500">{isHe ? `חוקים: ${WAFF.players} מול ${WAFF.players} · 2×${WAFF.halfMin} דק׳ · אין נבדל · חוץ בבעיטה · קב = יד · אסור תיקול גלישה · השוער לא יוצא מהרחבה (10×8 מ׳) · פסק זמן אחד לקבוצה במחצית · עד 2 חילופים בבת אחת` : ''}</div>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <label htmlFor="ref-len">{isHe ? 'אורך המגרש (מ׳, 55–65)' : 'Pitch length (m, 55–65)'}
+              <input id="ref-len" type="number" min={WAFF.pitchRange.length[0]} max={WAFF.pitchRange.length[1]} value={dims.length} onChange={e => setDims({ ...dims, length: Math.min(WAFF.pitchRange.length[1], Math.max(WAFF.pitchRange.length[0], Number(e.target.value) || 60)) })} className="w-full border rounded-lg px-2 py-1.5" />
+            </label>
+            <label htmlFor="ref-wid">{isHe ? 'רוחב המגרש (מ׳, 35–45)' : 'Pitch width (m, 35–45)'}
+              <input id="ref-wid" type="number" min={WAFF.pitchRange.width[0]} max={WAFF.pitchRange.width[1]} value={dims.width} onChange={e => setDims({ ...dims, width: Math.min(WAFF.pitchRange.width[1], Math.max(WAFF.pitchRange.width[0], Number(e.target.value) || 40)) })} className="w-full border rounded-lg px-2 py-1.5" />
+            </label>
+          </div>
+          <div className="text-xs text-gray-500">{isHe ? `חוקים: ${WAFF.players} מול ${WAFF.players} · 2×${WAFF.halfMin} דק׳ · אין נבדל · חוץ בבעיטה · קב = יד · אסור תיקול גלישה · השוער לא יוצא מהרחבה (10×8 מ׳) · פסק זמן אחד לקבוצה במחצית (דקה) · עד 2 חילופים בבת אחת, רק בעצירה · בעיטה חופשית: 6 מ׳ · הארכה 2×10 · שוער שהורחק — יוצא גם שחקן שדה (חוק 10)` : ''}</div>
           <div className="flex gap-2">
             <button onClick={() => { setTaps([]); setMarkers([]); setStep('calibrate'); }} className="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-bold">{isHe ? 'המשך — כיול המגרש' : 'Next — calibrate'}</button>
             <button onClick={onExit} className="px-4 py-2.5 rounded-xl border">{isHe ? 'חזרה' : 'Back'}</button>
@@ -580,7 +627,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               <span className="font-bold">{teams.A}</span>
               <span className="text-2xl font-extrabold tabular-nums">{match.score.A} – {match.score.B}</span>
               <span className="font-bold">{teams.B}</span>
-              <span className="tabular-nums text-sm bg-white/10 rounded px-2">{isHe ? `מחצית ${match.period}` : `H${match.period}`} · {fmtClock(clock)}</span>
+              <span className="tabular-nums text-sm bg-white/10 rounded px-2">{isHe ? (match.period > 2 ? `הארכה ${match.period - 2}` : `מחצית ${match.period}`) : `H${match.period}`} · {fmtClock(clock)}</span>
+              {match.onField && (match.onField.A < WAFF.players || match.onField.B < WAFF.players) && <span className="tabular-nums text-xs bg-red-700 rounded px-2">{isHe ? `על המגרש ${match.onField.A}–${match.onField.B}` : `${match.onField.A}–${match.onField.B} on`}</span>}
               <button onClick={() => setRunning(r => !r)} className={`text-sm font-bold rounded px-3 py-1 ${running ? 'bg-amber-500' : 'bg-emerald-600'}`}>{running ? (isHe ? '⏸ עצירה' : '⏸') : (isHe ? '▶ משחק' : '▶')}</button>
             </div>
           )}
@@ -653,7 +701,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               <button onClick={startLive} className="w-full py-2 rounded-xl border-2 border-emerald-700 text-emerald-800 font-bold">{isHe ? '▶ התחל בכל זאת' : '▶ Start anyway'}</button>
             </div>
           )}
-          {step === 'live' && halfOver && <div className="text-sm bg-amber-50 text-amber-900 rounded-lg px-3 py-2">{'⏱️'} {isHe ? `${WAFF.halfMin} דקות — סוף המחצית? (לחץ "סיום מחצית" כשתחליט)` : 'Time — end of the half?'}</div>}
+          {breakTimer && (
+            <div className="text-sm bg-sky-50 text-sky-900 rounded-lg px-3 py-2 tabular-nums">{breakTimer.kind === 'timeout'
+              ? (isHe ? `⏸ פסק זמן ${teams[breakTimer.team]}: ${fmtClock(Math.max(0, (breakTimer.until - now) / 1000))} (עד דקה)` : `Time-out ${fmtClock(Math.max(0, (breakTimer.until - now) / 1000))}`)
+              : (isHe ? `☕ הפסקת מחצית: ${fmtClock(Math.max(0, (breakTimer.until - now) / 1000))} (עד 10 דק׳) — הקבוצות מחליפות צד` : `Half-time ${fmtClock(Math.max(0, (breakTimer.until - now) / 1000))}`)}
+              <button onClick={() => setBreakTimer(null)} className="mr-2 underline text-xs">{isHe ? 'סיום' : 'End'}</button>
+            </div>
+          )}
+          {step === 'live' && halfOver && <div className="text-sm bg-amber-50 text-amber-900 rounded-lg px-3 py-2">{'⏱️'} {isHe ? `${match.periodMin} דקות — סוף המחצית? (לחץ "סיום מחצית" כשתחליט)` : 'Time — end of the half?'}</div>}
         </>
       )}
 
@@ -671,6 +726,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
                         {s.restart && RESTARTS[s.restart] ? `${RESTARTS[s.restart].he}${s.card ? ` · ${s.card === 'red' ? '🟥 אדום' : '🟨 צהוב'}` : ''} · ` : ''}
                         {isHe ? `ביטחון ${Math.round((s.confidence || 0) * 100)}%` : `${Math.round((s.confidence || 0) * 100)}%`} · {fmtClock(s.clock || 0)}
                       </div>
+                      {s.onAreaLine && <div className="text-xs text-gray-700">{isHe ? '📍 הבעיטה מקו הרחבה, מול מקום העבירה (7.5)' : 'From the goal-area line (7.5)'}</div>}
+                      {s.spot === 'halfway' && <div className="text-xs text-gray-700">{isHe ? '📍 מקו האמצע (7.3 — החוק לא קובע חידוש; נהוג: עקיפה ליריבה)' : 'From the halfway line'}</div>}
+                      {s.fromGoalArea && <div className="text-xs text-gray-700">{isHe ? '📍 בעיטה ישירה מכל מקום ברחבה (9.1.3)' : 'DFK from anywhere in the goal area'}</div>}
                       {s.note && <div className="text-xs text-gray-700">{s.note}</div>}
                       {s.var && <div className="text-xs text-indigo-800">VAR{s.var.frames > 1 ? ` (${s.var.frames} פריימים${s.var.secs ? `, ${s.var.secs} ש׳` : ''})` : ''}: {s.var.isFoul === true ? 'עבירה' : s.var.isFoul === false ? 'לא עבירה' : ''} — {s.var.reason}</div>}
                     </div>
@@ -705,9 +763,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               <button onClick={() => setPicker({ team: 'B' })} className="px-3 py-1.5 rounded-lg border">{'🟨'} {isHe ? `עבירה של ${teams.B}` : `Foul ${teams.B}`}</button>
               {['A', 'B'].map(t => <button key={`ki${t}`} onClick={() => { manual({ type: 'kick_in', team: t }); refRef.current?.restart(); }} className="px-3 py-1.5 rounded-lg border">{'↔️'} {isHe ? `חוץ ל${teams[t]}` : `Kick-in ${teams[t]}`}</button>)}
               {['A', 'B'].map(t => <button key={`c${t}`} onClick={() => { manual({ type: 'corner', team: t }); refRef.current?.restart(); }} className="px-3 py-1.5 rounded-lg border">{'🚩'} {isHe ? `קרן ל${teams[t]}` : `Corner ${teams[t]}`}</button>)}
-              {['A', 'B'].map(t => <button key={`gk${t}`} onClick={() => { manual({ type: 'goal_kick', team: t }); refRef.current?.restart(); }} className="px-3 py-1.5 rounded-lg border">{'🥅'} {isHe ? `בעיטת שער ל${teams[t]}` : `Goal kick ${teams[t]}`}</button>)}
-              {['A', 'B'].map(t => <button key={`to${t}`} onClick={() => { manual({ type: 'timeout', team: t }); setRunning(false); }} className="px-3 py-1.5 rounded-lg border">{'⏸'} {isHe ? `פסק זמן ${teams[t]}` : `Time-out ${teams[t]}`}</button>)}
-              {['A', 'B'].map(t => <button key={`s${t}`} onClick={() => manual({ type: 'substitution', team: t, count: 1 })} className="px-3 py-1.5 rounded-lg border">{'🔁'} {isHe ? `חילוף ${teams[t]}` : `Sub ${teams[t]}`}</button>)}
+              {['A', 'B'].map(t => <button key={`gk${t}`} onClick={() => { manual({ type: 'goal_kick', team: t }); refRef.current?.restart(); refRef.current?.goalKick(t); }} className="px-3 py-1.5 rounded-lg border">{'🥅'} {isHe ? `בעיטת שער ל${teams[t]}` : `Goal kick ${teams[t]}`}</button>)}
+              {['A', 'B'].map(t => <button key={`to${t}`} onClick={() => timeOut(t)} className="px-3 py-1.5 rounded-lg border">{'⏸'} {isHe ? `פסק זמן ${teams[t]}` : `Time-out ${teams[t]}`}</button>)}
+              {['A', 'B'].map(t => <button key={`s${t}`} onClick={() => substitution(t)} className="px-3 py-1.5 rounded-lg border">{'🔁'} {isHe ? `חילוף ${teams[t]}` : `Sub ${teams[t]}`}</button>)}
               <button onClick={() => setMatch(m => undoLast(m))} className="px-3 py-1.5 rounded-lg border text-rose-700">{'↶'} {isHe ? 'בטל אחרון' : 'Undo'}</button>
             </div>
             {picker && (
@@ -735,7 +793,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               </div>
             )}
             <div className="flex gap-2">
-              <button onClick={endPeriod} className="flex-1 py-2 rounded-lg bg-gray-800 text-white font-bold text-sm">{isHe ? (match.period >= 2 ? 'סיום מחצית / הארכה' : 'סיום מחצית') : 'End of half'}</button>
+              {match.finished && match.period >= 2 && match.periods === 2
+                ? <button onClick={startExtraTime} className="flex-1 py-2 rounded-lg bg-amber-600 text-white font-bold text-sm">{isHe ? 'הארכה 2×10 (חוק 6)' : 'Extra time 2×10'}</button>
+                : <button onClick={endPeriod} className="flex-1 py-2 rounded-lg bg-gray-800 text-white font-bold text-sm">{isHe ? (match.period >= match.periods ? 'סיום מחצית אחרונה' : 'סיום מחצית') : 'End of half'}</button>}
               <button onClick={finish} className="flex-1 py-2 rounded-lg bg-emerald-700 text-white font-bold text-sm">{isHe ? 'סיום המשחק ודוח' : 'End + report'}</button>
             </div>
           </div>
@@ -745,7 +805,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
             {[...match.log].reverse().map((e, i) => (
               <div key={i} className="flex gap-2 border-b last:border-0 py-1">
                 <span className="tabular-nums text-gray-500 w-12">{e.clock != null ? fmtClock(e.clock) : ''}</span>
-                <span className="flex-1">{e.type === 'foul' ? `${OFFENCES[e.offence]?.he || 'עבירה'} (${e.restart === 'PK' ? 'פנדל' : RESTARTS[e.restart]?.he || ''})` : e.type === 'card' ? (e.color === 'red' ? '🟥' : '🟨') : { goal: '⚽ גול', kick_in: '↔️ חוץ', corner: '🚩 קרן', goal_kick: '🥅 בעיטת שער', penalty: '🔴 פנדל', timeout: '⏸ פסק זמן', substitution: '🔁 חילוף', period_end: '🔔 סוף מחצית' }[e.type] || e.type} · {teams[e.team]}{e.source === 'suggested' ? ' · 🤖' : ''}{e.rejected ? ` · ⛔ ${e.rejected === 'timeout_used' ? 'כבר נוצל פסק זמן במחצית' : 'עד 2 חילופים בבת אחת'}` : ''}</span>
+                <span className="flex-1">{e.type === 'foul' ? `${OFFENCES[e.offence]?.he || 'עבירה'} (${e.restart === 'PK' ? 'פנדל' : RESTARTS[e.restart]?.he || ''})` : e.type === 'card' ? (e.color === 'red' ? '🟥' : '🟨') : { goal: '⚽ גול', kick_in: '↔️ חוץ', corner: '🚩 קרן', goal_kick: '🥅 בעיטת שער', penalty: '🔴 פנדל', timeout: '⏸ פסק זמן', substitution: '🔁 חילוף', period_end: '🔔 סוף מחצית', extra_time: '⏱️ הארכה' }[e.type] || e.type} · {teams[e.team]}{e.source === 'suggested' ? ' · 🤖' : ''}{e.rejected ? ` · ⛔ ${{ timeout_used: 'כבר נוצל פסק זמן במחצית', max_two_at_once: 'עד 2 חילופים בבת אחת', only_at_stoppage: 'חילוף רק בעצירה' }[e.rejected] || e.rejected}` : ''}</span>
               </div>
             ))}
           </div>
