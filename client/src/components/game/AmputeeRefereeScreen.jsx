@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../../hooks/useCamera';
 import { useBallTracker } from '../../hooks/useBallTracker';
-import { loadProgress } from '../../hooks/detectorSession';
+import { loadProgress, nowMs, setMediaClock, gpuDiagnosis } from '../../hooks/detectorSession';
 import { useCrutchDetection } from '../../hooks/useCrutchDetection';
 import { usePlayerDetection } from '../../hooks/usePlayerDetection';
 import { boxesToPlayers } from '../../engine/game/playerBoxes';
@@ -107,10 +107,19 @@ function invert3(H) {
   return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
 }
 
+// WHY there is no WebGPU here, in the owner's words + what to do (gpuDiagnosis() codes)
+const GPU_REASON = {
+  forced_cpu: { he: 'הוכרח מסלול המעבד (?cpu=1 בכתובת)', fix: 'הסר ?cpu=1 מהכתובת כדי לחזור ל-WebGPU.' },
+  insecure: { he: 'הדף לא נפתח בחיבור מאובטח (https)', fix: 'פתח את האפליקציה בכתובת https.' },
+  no_api: { he: 'הדפדפן הזה לא תומך ב-WebGPU (למשל Firefox, Safari ישן או דפדפן מוטמע בתוך אפליקציה)', fix: 'פתח ב-Chrome או Edge עדכניים (במחשב או באנדרואיד), או Safari 26 ומעלה באייפון.' },
+  no_adapter: { he: 'הדפדפן תומך ב-WebGPU אבל לא קיבל כרטיס גרפי — ההאצה כבויה, הכרטיס חסום, מנהל ההתקן ישן או חיבור שולחן עבודה מרוחק', fix: 'ב-Chrome: הגדרות ← מערכת ← "השתמש בהאצת חומרה" — להפעיל ולהפעיל מחדש; לעדכן את מנהל ההתקן של הכרטיס הגרפי; לבדוק ב-chrome://gpu ש-WebGPU מסומן "Hardware accelerated".' },
+  error: { he: 'שגיאה בפתיחת הכרטיס הגרפי', fix: 'הפעל מחדש את הדפדפן; אם זה חוזר — עדכן את מנהל ההתקן של הכרטיס הגרפי.' },
+};
+
 // the lock: which model is still loading (the big crutch / ball files take a while the first time)
 function modelsHint(readiness, crutchReady, ballReady, isHe, noGpu) {
   if (readiness?.items?.models?.ok) return null;
-  if (noGpu) return <div className="text-xs text-amber-800 bg-amber-50 rounded px-2 py-1">{isHe ? 'אין WebGPU במכשיר הזה — מודלי הכדור והקביים לא ירוצו, לכן הכיול לא יושלם לבד: לחץ "התחל בכל זאת".' : 'No WebGPU — press "Start anyway".'}</div>;
+  if (noGpu) return <div className="text-xs text-amber-800 bg-amber-50 rounded px-2 py-1">{isHe ? 'מודלי הכדור והקביים לא נטענו במכשיר הזה (גם לא במסלול המעבד), לכן הכיול לא יושלם לבד: לחץ "התחל בכל זאת".' : 'The detectors did not load — press "Start anyway".'}</div>;
   const waiting = [!crutchReady && (isHe ? 'מודל הקביים' : 'the crutch model'), !ballReady && (isHe ? 'מודל הכדור' : 'the ball model')].filter(Boolean);
   if (!waiting.length) return null;
   return <div className="text-xs text-amber-800 bg-amber-50 rounded px-2 py-1">{isHe ? `עדיין נטען: ${waiting.join(', ')} (בפעם הראשונה זה לוקח זמן; אם הוא לא נטען במכשיר הזה — "התחל בכל זאת")` : `Still loading: ${waiting.join(', ')}`}</div>;
@@ -137,6 +146,33 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const [fileOn, setFileOn] = useState(false);
   const [vid, setVid] = useState({ t: 0, dur: 0, paused: true, rate: 1 });
   const srcOn = camOn || fileOn;
+  // WebGPU here? (why not, for the screen) — without it the detectors run on the CPU, slower
+  const [gpu, setGpu] = useState(null);
+  useEffect(() => { let on = true; gpuDiagnosis().then(d => { if (on) setGpu(d); }); return () => { on = false; }; }, []);
+  const cpuMode = gpu && !gpu.webgpu;
+  // a GAME VIDEO: the analysis follows the video's own time (paused = stopped, slow motion = slow), monotonic
+  useEffect(() => {
+    if (!fileUrl) { setMediaClock(null); return undefined; }
+    const st = { acc: performance.now(), last: null };
+    setMediaClock(() => {
+      const v = videoRef.current; if (!v) return st.acc;
+      const ct = v.currentTime;
+      if (st.last != null) { const d = ct - st.last; if (d > 0 && d < 2) st.acc += d * 1000; }   // a seek = no time
+      st.last = ct;
+      return st.acc;
+    });
+    return () => setMediaClock(null);
+  }, [fileUrl]);                                                                                    // eslint-disable-line react-hooks/exhaustive-deps
+  // the CPU fallback on a video: slow motion by default, so each game second gets enough detections
+  // (the <video> element is replaced between the steps — each new one gets the slow motion once; the user's own choice
+  // on the bar is kept)
+  const slowedRef = useRef(new WeakSet());
+  useEffect(() => {
+    const v = videoRef.current;
+    if (fileUrl && fileOn && cpuMode && v && !slowedRef.current.has(v)) { slowedRef.current.add(v); v.defaultPlaybackRate = 0.1; v.playbackRate = 0.1; }
+  });
+  // how long a detection stays "now": on the CPU a result is late (~0.5 s of video in slow motion)
+  const freshMs = cpuMode ? 2000 : 600;
   const finishRef = useRef(null);                        // the latest finish() — the video's end calls it
   // the PLAYERS: RF-DETR (COCO 'person', Apache 2.0) — MediaPipe pose found almost no player in a wide shot
   const playersDet = usePlayerDetection();
@@ -231,9 +267,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   useEffect(() => { onPitchRef.current = onPitch; setBallValidator(onPitch); }, [onPitch, setBallValidator]);
   // the players now: the fresh person boxes (≤ 0.6 s) on the pitch + their crutches
   const currentPlayers = () => {
-    const now = performance.now();
-    const persons = playersDet.getPlayers().filter(b => now - b.t < 600);
-    const crutches = crutch.getCrutches().filter(b => now - b.t < 600);
+    const now = nowMs();
+    const persons = playersDet.getPlayers().filter(b => now - b.t < freshMs);
+    const crutches = crutch.getCrutches().filter(b => now - b.t < freshMs);
     return boxesToPlayers(persons, crutches, onPitchRef.current);
   };
   useEffect(() => {
@@ -246,7 +282,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     const id = setInterval(() => setCrutchInfo(crutch.isRunning() ? { ms: crutch.lastMs() } : null), 2000);
     return () => clearInterval(id);
   }, [crutch.ready]);                                                                               // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (srcOn) t0.current = performance.now(); }, [srcOn]);
+  useEffect(() => { if (srcOn) t0.current = nowMs(); }, [srcOn]);
   // the player model starts whenever it has loaded
   useEffect(() => {
     const v = videoRef.current;
@@ -271,7 +307,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // the clock (stoppages: the referee pauses it)
   useEffect(() => {
     if (!running) return undefined;
-    const id = setInterval(() => setClock(c => { clockRef.current = c + 1; return c + 1; }), 1000);
+    let last = nowMs(); let acc = 0;
+    const id = setInterval(() => {
+      const n = nowMs(); acc += Math.max(0, n - last); last = n;
+      if (acc >= 1000) { const k = Math.floor(acc / 1000); acc -= k * 1000; setClock(c => { clockRef.current = c + k; return c + k; }); }
+    }, 200);
     return () => clearInterval(id);
   }, [running]);
   // the time-out / half-time countdown (a whistle when it ends)
@@ -319,7 +359,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   useEffect(() => {
     if (step !== 'ready') return undefined;
     const id = setInterval(() => {
-      const now = performance.now();
+      const now = nowMs();
       const bs = ballTracker.getStats();
       const sample = {
         models: {
@@ -356,7 +396,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       return { ...p.box, samples: img ? shirtSamples(img, 320, 180, p.box) : [], crutch: p.crutchTips.length > 0,
         inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)) };
     });
-    const who = trackerRef.current.update(boxes, colors.A && colors.B ? colors : {}, performance.now());
+    const who = trackerRef.current.update(boxes, colors.A && colors.B ? colors : {}, nowMs());
     return ps.map((p, i) => ({ ...p, ...who[i] }));
   };
 
@@ -378,7 +418,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       }
       const b = getBallData();
       const ball = b?.detected ? toPitch(H, b.x, b.y + b.h / 2) : null;
-      const now = performance.now() - t0.current;
+      const now = nowMs() - t0.current;
       const fresh = refRef.current.update({ t: now, ball, players });
       statsRef.current?.update({ t: now, ball, lastTouch: refRef.current.lastTouch(), players: players.length, period: periodRef.current });
       if (fresh.length) {
@@ -407,8 +447,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       if (!lineCanvas.current) { const c = document.createElement('canvas'); c.width = W; c.height = Hh; lineCanvas.current = c.getContext('2d', { willReadFrequently: true }); }
       let img;
       try { lineCanvas.current.drawImage(v, 0, 0, W, Hh); img = lineCanvas.current.getImageData(0, 0, W, Hh).data; } catch { return; }
-      const now = performance.now();
-      const mask = clearBoxes(lineMask(img, W, Hh), W, Hh, playersDet.getPlayers().filter(b => now - b.t < 800));
+      const now = nowMs();
+      const mask = clearBoxes(lineMask(img, W, Hh), W, Hh, playersDet.getPlayers().filter(b => now - b.t < freshMs + 200));
       const dt = distanceTransform(mask, W, Hh);
       const r = refineCorners(corners, targets, modelPts, dt, W, Hh, { maxMove: 0.03 });
       const good = r.score < 2 && r.coverage >= 0.12;
@@ -716,7 +756,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
               <input id="ref-seek" type="range" min={0} max={Math.max(1, Math.floor(vid.dur))} value={Math.floor(vid.t)} onChange={e => { const v = videoRef.current; if (v) v.currentTime = Number(e.target.value); }} className="flex-1" />
               <span className="tabular-nums text-xs text-gray-600">{fmtClock(vid.t)} / {fmtClock(vid.dur)}</span>
               <select id="ref-rate" value={vid.rate} onChange={e => { const v = videoRef.current; if (v) v.playbackRate = Number(e.target.value); }} className="text-xs border rounded px-1 py-0.5">
-                <option value={0.5}>0.5×</option><option value={1}>1×</option>
+                <option value={0.1}>0.1×</option><option value={0.25}>0.25×</option><option value={0.5}>0.5×</option><option value={1}>1×</option>
               </select>
             </div>
           )}
@@ -739,16 +779,24 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
             <div className="text-xs text-gray-500">
               {ballInfo
                 ? (isHe
-                  ? `⚽ כדור: ${ballInfo.mode === 'track' ? 'עוקב (חלון סביב הכדור)' : 'מחפש בכל התמונה'} · ${ballInfo.ms ? Math.round(ballInfo.ms) : '…'} מ״ש לזיהוי · ${ballInfo.fps.toFixed(1)} זיהויים בשנייה · ${ballInfo.backend === 'webgpu' ? 'WebGPU' : 'מעבד'}`
+                  ? `⚽ כדור: ${ballInfo.mode === 'track' ? 'עוקב (חלון סביב הכדור)' : 'מחפש בכל התמונה'} · ${ballInfo.ms ? Math.round(ballInfo.ms) : '…'} מ״ש לזיהוי · ${ballInfo.fps.toFixed(1)} זיהויים בשנייה · ${ballInfo.backend === 'webgpu' ? 'WebGPU' : 'מעבד (איטי)'}`
                   : `⚽ Ball: ${ballInfo.mode} · ${ballInfo.ms ? Math.round(ballInfo.ms) : '…'} ms · ${ballInfo.fps.toFixed(1)} / s · ${ballInfo.backend}`)
                 : ballTracker.unsupported
-                  ? (isHe ? '⚽ זיהוי הכדור כבוי במכשיר הזה (אין WebGPU)' : '⚽ Ball detection off on this device (no WebGPU)')
+                  ? (isHe ? '⚽ זיהוי הכדור כבוי — המודל לא נטען במכשיר הזה' : '⚽ Ball detection off — the model did not load')
                   : (isHe ? '⚽ מודל הכדור נטען…' : '⚽ Ball model loading…')}
             </div>
           )}
+          {step !== 'setup' && cpuMode && (
+            <div className="text-xs bg-amber-50 text-amber-900 rounded-lg px-3 py-2 space-y-1">
+              <div className="font-bold">{isHe ? '🐢 אין WebGPU — הזיהוי רץ על המעבד (איטי יותר)' : '🐢 No WebGPU — the detectors run on the CPU (slower)'}</div>
+              <div>{isHe ? `הסיבה: ${GPU_REASON[gpu.reason]?.he || gpu.reason}${gpu.detail ? ` (${gpu.detail})` : ''} · WebGL: ${gpu.webgl ? 'זמין' : 'לא זמין'}` : `Reason: ${gpu.reason} (${gpu.detail}) · WebGL: ${gpu.webgl || 'none'}`}</div>
+              <div>{isHe ? (fileUrl ? 'בסרטון: הניתוח עוקב אחרי זמן הסרטון, והסרטון מתנגן בהילוך איטי (0.1×) כדי שכל שנייה במשחק תקבל מספיק זיהויים — ההחלטות נשארות נכונות. אפשר לשנות מהירות בסרגל.' : 'במצלמה חיה: כזיהוי אחד ב-3–4 שניות — מספיק לבדוק שהזיהוי עובד, לא לשיפוט מהיר. לשיפוט מלא — סרטון (בהילוך איטי) או מכשיר עם WebGPU.') : ''}</div>
+              <div className="text-amber-800">{isHe ? `איך להפעיל WebGPU: ${GPU_REASON[gpu.reason]?.fix || ''}` : ''}</div>
+            </div>
+          )}
           {step !== 'setup' && (ballTracker.unsupported || crutch.unsupported) && (
-            <div className="text-xs bg-amber-50 text-amber-900 rounded-lg px-3 py-2">
-              {isHe ? '⚠️ אין במכשיר/דפדפן הזה האצה גרפית (WebGPU), לכן זיהוי הכדור והקביים כבוי — בלי זה המסך היה נתקע. השיפוט ממשיך לפי תנוחות השחקנים והכפתורים שלך. לשיפוט מלא: Chrome עדכני במחשב או באנדרואיד.' : '⚠️ No WebGPU here: the ball and crutch detectors are off (they would freeze the screen). The referee works on the pose + your buttons. Use a recent Chrome on a computer / Android.'}
+            <div className="text-xs bg-red-50 text-red-900 rounded-lg px-3 py-2">
+              {isHe ? '⚠️ מודלי הזיהוי לא נטענו גם במסלול המעבד (ייתכן שאין מספיק זיכרון במכשיר). השיפוט ממשיך לפי הכפתורים שלך.' : '⚠️ The detectors could not load even on the CPU (memory?). The referee works on your buttons.'}
             </div>
           )}
           {step === 'live' && (

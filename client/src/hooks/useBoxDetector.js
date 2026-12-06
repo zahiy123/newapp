@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { rfdetrInput, decodeRfdetr } from '../engine/detection/rfdetrDecode';
-import { createDetectorSession, runExclusive, queueLoad } from './detectorSession';
+import { createDetectorSession, runExclusive, queueLoad, nowMs } from './detectorSession';
 
 // ONE RF-DETR BOX DETECTOR on the whole frame, in its OWN loop (one frame at a time, through the shared run queue
 // of detectorSession.js — never two inferences at once, never blocking the page). WebGPU only (detectorSession.js);
@@ -19,6 +19,7 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
   const runningRef = useRef(false);
   const timerRef = useRef(null);
   const msRef = useRef(null);
+  const cpuRef = useRef(false);        // the CPU fallback: the ball gets the processor first (see the loop)
   const [ready, setReady] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
 
@@ -32,6 +33,7 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
       canvasRef.current = document.createElement('canvas');
       canvasRef.current.width = size; canvasRef.current.height = size;
       sessionRef.current = got.session;
+      cpuRef.current = got.backend === 'cpu';
       console.log(`[${name}] ready (${got.backend})`);
       setReady(true);
     })();
@@ -42,6 +44,7 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
     const session = sessionRef.current; const canvas = canvasRef.current; const ort = ortRef.current;
     if (!session || !canvas || !ort || !video || video.readyState < 2) return;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const tFrame = nowMs();                                  // the frame's time (the analysis clock)
     ctx.drawImage(video, 0, 0, size, size);
     const input = new ort.Tensor('float32', rfdetrInput(ctx.getImageData(0, 0, size, size).data, size), [1, 3, size, size]);
     const t = performance.now();
@@ -49,7 +52,7 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
     msRef.current = performance.now() - t;
     boxesRef.current = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1e6, threshold })
       .filter(d => d.classId === classId)
-      .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score, t: performance.now() }));
+      .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score, t: tFrame }));
   }, [size, classId, threshold]);
 
   const startLoop = useCallback((video) => {
@@ -60,7 +63,9 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
       const t0 = performance.now();
       try { await detectOnce(video); } catch { /* a dropped frame */ }
       const back = queueLoad().waitMs * (priority === 'low' ? 3 : 1);           // the adaptive cadence
-      if (runningRef.current) timerRef.current = setTimeout(tick, Math.max(0, Math.max(minIntervalMs, back) - (performance.now() - t0)));
+      // on the CPU (one slow worker for all the models) the players / crutches run every ~6 s — the ball keeps most turns
+      const floor = cpuRef.current ? Math.max(minIntervalMs, 6000) : minIntervalMs;
+      if (runningRef.current) timerRef.current = setTimeout(tick, Math.max(0, Math.max(floor, back) - (performance.now() - t0)));
     };
     tick();
   }, [detectOnce, minIntervalMs, priority]);

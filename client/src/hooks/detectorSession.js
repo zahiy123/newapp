@@ -2,13 +2,22 @@
 //   • WebGPU (a recent Chrome on a computer / Android, Safari 26 on iOS): the 8-bit-WEIGHTS files (MatMulNBits)
 //     through the WebGPU build of onnxruntime ('onnxruntime-web/webgpu' — the default build's WebGPU kernel takes
 //     only 4-bit weights) — fully on the GPU, ~0.1 s a frame for the ball @640, the same detections as full precision
-//   • no WebGPU: the models do NOT run — on the CPU a ball frame takes ~4 s on the MAIN thread and the whole screen
-//     would freeze. The referee then works on its buttons, and the screen says why.
+//   • no WebGPU (owner 2026-12-06: "I can't check the detection at all on this device"): the SAME models run on the
+//     CPU in a WEB WORKER (detectorWorker.js — onnxruntime WASM, off the main thread, so the screen never freezes),
+//     slower. gpuDiagnosis() says WHY WebGPU is missing (no API / no adapter / an error, + WebGL), for the screen.
+//     ?cpu=1 forces the CPU path (a test on a WebGPU machine).
 // THE FILES ARE LOCAL (owner 2026-12-03 — the mobile app ships them inside the installation): the path is
 // MODEL_BASE + the name — '/models/' = the app's own files (the web build AND a Capacitor app, whose web assets are
 // inside the installation); VITE_MODEL_BASE overrides it. A downloaded model is KEPT on the device (Cache Storage) —
 // the next game starts offline, and the progress of the first download is reported.
-// → { session, backend: 'webgpu', ort } | { unsupported: true } | null (no file / a load error).
+// → { session, backend: 'webgpu' | 'cpu', ort } | null (no file / a load error).
+
+// THE ANALYSIS CLOCK (owner 2026-12-06): live = the wall clock; a GAME VIDEO = the video's own time (monotonic), so the
+// engine's speeds / windows stay right when the video is paused, slowed (the CPU fallback plays it in slow motion so
+// each game second gets enough detections) or sped up. Every detection / engine timestamp reads nowMs().
+let mediaClock = null;
+export function setMediaClock(fn) { mediaClock = fn; }
+export const nowMs = () => (mediaClock ? mediaClock() : performance.now());
 
 export const MODEL_BASE = import.meta.env?.VITE_MODEL_BASE || '/models/';
 export const modelUrl = (name) => `${MODEL_BASE}${name}`;
@@ -66,8 +75,65 @@ export async function fetchModel(url) {
   return buf;
 }
 
+const forceCpu = () => { try { return new URLSearchParams(location.search).get('cpu') === '1'; } catch { return false; } };
+
+let diagPromise = null;
+/**
+ * WHY WebGPU is (not) here — once per page: { webgpu: bool, reason: code, detail, webgl: 'webgl2' | 'webgl' | null }.
+ * reason: 'ok' | 'forced_cpu' | 'insecure' (not https) | 'no_api' (the browser has no WebGPU) | 'no_adapter' (the API
+ * is there but no GPU is given — disabled / blocklisted / hardware acceleration off / a remote desktop) | 'error'
+ */
+export function gpuDiagnosis() {
+  if (!diagPromise) {
+    diagPromise = (async () => {
+      let webgl = null;
+      try {
+        const c = document.createElement('canvas');
+        webgl = c.getContext('webgl2') ? 'webgl2' : c.getContext('webgl') ? 'webgl' : null;
+      } catch { /* none */ }
+      if (forceCpu()) return { webgpu: false, reason: 'forced_cpu', detail: '?cpu=1', webgl };
+      if (typeof window !== 'undefined' && window.isSecureContext === false) return { webgpu: false, reason: 'insecure', detail: location.protocol, webgl };
+      if (!navigator.gpu) return { webgpu: false, reason: 'no_api', detail: 'navigator.gpu', webgl };
+      try {
+        const a = await navigator.gpu.requestAdapter();
+        if (!a) return { webgpu: false, reason: 'no_adapter', detail: 'requestAdapter() = null', webgl };
+        const info = a.info || {};
+        return { webgpu: true, reason: 'ok', detail: [info.vendor, info.architecture].filter(Boolean).join(' '), webgl };
+      } catch (e) {
+        return { webgpu: false, reason: 'error', detail: String(e?.message || e).slice(0, 80), webgl };
+      }
+    })();
+  }
+  return diagPromise;
+}
+
 export async function hasWebGpu() {
-  try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; }
+  return (await gpuDiagnosis()).webgpu;
+}
+
+// ---- the CPU path: one worker for all the detectors ----
+let worker = null; let rid = 0; const waitingReplies = new Map(); let nextSession = 1;
+function cpuWorker() {
+  if (!worker) {
+    worker = new Worker(new URL('./detectorWorker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => { const w = waitingReplies.get(data.rid); if (w) { waitingReplies.delete(data.rid); if (data.ok) w.res(data); else w.rej(new Error(data.error)); } };
+    worker.onerror = (e) => { for (const w of waitingReplies.values()) w.rej(new Error(e.message || 'worker error')); waitingReplies.clear(); };
+  }
+  return worker;
+}
+const ask = (msg, transfer) => new Promise((res, rej) => { const r = ++rid; waitingReplies.set(r, { res, rej }); cpuWorker().postMessage({ ...msg, rid: r }, transfer || []); });
+/** A tensor for the worker (the same shape as onnxruntime's: type, data, dims). */
+class CpuTensor { constructor(type, data, dims) { this.type = type; this.data = data; this.dims = dims; } }
+const cpuOrt = { Tensor: CpuTensor };
+async function createCpuSession(bytes) {
+  const id = nextSession++;
+  const r = await ask({ op: 'create', id, bytes }, [bytes]);
+  return {
+    inputNames: r.inputNames,
+    threads: r.threads,
+    run: async (feeds) => (await ask({ op: 'run', id, feeds: Object.fromEntries(Object.entries(feeds).map(([k, v]) => [k, { type: v.type, data: v.data, dims: v.dims }])) })).res,
+    release: () => { ask({ op: 'release', id }).catch(() => {}); },
+  };
 }
 
 // onnxruntime-web is not re-entrant: two sessions RUNNING at the same moment (the ball loop + the crutch loop)
@@ -95,8 +161,19 @@ let queue = Promise.resolve();
 
 export function createDetectorSession(name) {
   const job = queue.then(async () => {
-    if (!(await hasWebGpu())) return { unsupported: true };
     const url = modelUrl(name);
+    if (!(await hasWebGpu())) {
+      // the CPU fallback (slower, off the main thread)
+      try {
+        const bytes = await fetchModel(url);
+        if (!bytes) return null;
+        const session = await createCpuSession(bytes);
+        return { session, backend: 'cpu', ort: cpuOrt };
+      } catch (e) {
+        console.warn('[Detector] the CPU fallback failed:', url, e?.message || e);
+        return { unsupported: true, error: String(e?.message || e) };
+      }
+    }
     try {
       const bytes = await fetchModel(url);
       if (!bytes) return null;
