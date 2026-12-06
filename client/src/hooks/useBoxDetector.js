@@ -7,7 +7,8 @@ import { createDetectorSession, runExclusive, queueLoad, nowMs } from './detecto
 // no WebGPU → `unsupported`. getBoxes() → [{ x, y, w, h, score, t }] (the box centre + size, 0–1 of the frame).
 //   model     — the model file's name under MODEL_BASE (8-bit weights; local, kept on the device)
 //   size      — its square input
-//   classId   — the class to keep (the logit column: 0 for a one-class model, 1 = 'person' in the COCO model)
+//   classId   — the class to keep (the logit column: 0 for a one-class model, 1 = 'person' in the COCO model), or a
+//               LIST of classes (a multi-class model — each box carries its classId)
 //   threshold — the score
 //   priority  — 'normal' | 'low': the ADAPTIVE CADENCE — when runs wait for their turn (a weak GPU), a normal
 //               detector pauses ~1× the wait between its runs, a low one ~3× (the ball, its own loop, keeps its rate)
@@ -51,8 +52,8 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
     const res = await runExclusive(() => session.run({ [session.inputNames[0]]: input }));
     msRef.current = performance.now() - t;
     boxesRef.current = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1e6, threshold })
-      .filter(d => d.classId === classId)
-      .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score, t: tFrame }));
+      .filter(d => (Array.isArray(classId) ? classId.includes(d.classId) : d.classId === classId))
+      .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score, t: tFrame, classId: d.classId }));
   }, [size, classId, threshold]);
 
   const startLoop = useCallback((video) => {

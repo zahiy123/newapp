@@ -11,6 +11,8 @@ import { useBallTracker } from '../../hooks/useBallTracker';
 import { loadProgress, nowMs, setMediaClock, gpuDiagnosis } from '../../hooks/detectorSession';
 import { useCrutchDetection } from '../../hooks/useCrutchDetection';
 import { usePlayerDetection } from '../../hooks/usePlayerDetection';
+import { usePitchLandmarks } from '../../hooks/usePitchLandmarks';
+import { poseFromLandmarks } from '../../engine/game/landmarkPose';
 import { boxesToPlayers } from '../../engine/game/playerBoxes';
 import { createReadiness } from '../../engine/game/readiness';
 import { createMatchStats } from '../../engine/game/matchStats';
@@ -24,7 +26,7 @@ import { createAmputeeReferee } from '../../engine/game/amputeeReferee';
 import { homography, toPitch, calibrationTargets, AMPUTEE_PITCH, inGoalArea, pitchLandmarks, landmarkTargets, calibrationUsable } from '../../engine/game/pitch';
 import { MARK_TYPES, compareMarks, suggestionFamily } from '../../engine/game/markCompare';
 import { createPlayerTracker, colourDist } from '../../engine/game/playerTracker';
-import { lineMask, clearBoxes, distanceTransform, modelPoints, refineCorners, toGray, globalShift, pitchTop } from '../../engine/game/pitchLines';
+import { lineMask, clearBoxes, distanceTransform, modelPoints, refineCorners, toGray, globalShift, pitchTop, lineRidges, maskToPitch, fitScore } from '../../engine/game/pitchLines';
 import { createGroundScale } from '../../engine/game/groundScale';
 import { splitTeams, medianColour } from '../../engine/game/teamColors';
 import { OFFENCES, RESTARTS, WAFF } from '../../engine/game/amputeeRules';
@@ -198,6 +200,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const finishRef = useRef(null);                        // the latest finish() — the video's end calls it
   // the PLAYERS: RF-DETR (COCO 'person', Apache 2.0) — MediaPipe pose found almost no player in a wide shot
   const playersDet = usePlayerDetection();
+  const landmarksDet = usePitchLandmarks();
   // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
   const ballTracker = useBallTracker({ windowFrac: 0.6 });
   const { getBallData, stopLoop: stopBall, setValidator: setBallValidator } = ballTracker;
@@ -254,7 +257,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const Hinv = useMemo(() => (H ? invert3(H) : null), [H]);
 
   // the camera + the models
-  useEffect(() => { if (!initialFile) startCam(); return () => { playersDet.stopLoop(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!initialFile) startCam(); return () => { playersDet.stopLoop(); landmarksDet.stopLoop(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // THE VIDEO ELEMENT appears only after the setup step — the camera opened on mount had no element to attach to
   // (a black video: no pose, no ball, no crutches — found by the end-to-end harness, 2026-12-03). When the video
   // element appears without the stream, the camera is reopened ONTO it (→ camOn → the pose / ball / crutch loops).
@@ -312,6 +315,10 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // THE CALIBRATION'S SELF-CHECK (owner 2026-12-06): the people the detector is sure of should stand ON the pitch —
   // when most of them fall "outside", the calibration does not fit the frame (a wrong point, a camera cut): the screen
   // says so, and the pitch filter steps aside meanwhile, so the ball / the players are never silently thrown away
+  const modelPtsLock = useMemo(() => modelPoints(pitch), [pitch]);
+  const [autoLock, setAutoLock] = useState(null);           // { at, error, n, end } — the last automatic lock
+  const autoLockRef = useRef(null);
+  useEffect(() => { autoLockRef.current = autoLock; }, [autoLock]);
   const [calibBad, setCalibBad] = useState(false);
   const fitEmaRef = useRef(1);
   useEffect(() => { fitEmaRef.current = 1; }, [H == null]);                                         // eslint-disable-line react-hooks/exhaustive-deps
@@ -325,6 +332,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       fitEmaRef.current = 0.7 * fitEmaRef.current + 0.3 * inside;
       // (hysteresis: bad below 50%, good again only above 70% — no flicker)
       setCalibBad(prev => (prev ? fitEmaRef.current < 0.7 : fitEmaRef.current < 0.5));
+      if (fitEmaRef.current < 0.4 && autoLockRef.current) { setH(null); setAutoLock(null); }   // a wrong automatic lock
     }, 1000);
     return () => clearInterval(id);
   }, [onPitch, step, freshMs]);                                                                     // eslint-disable-line react-hooks/exhaustive-deps
@@ -347,6 +355,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     return () => clearInterval(id);
   }, [crutch.ready]);                                                                               // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (srcOn) t0.current = nowMs(); }, [srcOn]);
+  // the landmark model too (~1 look a second, low priority)
+  useEffect(() => {
+    const v = videoRef.current;
+    // (not while the teams are being learned — that step needs the player boxes fresh)
+    if (!srcOn || !v || !landmarksDet.ready || !['ready', 'live'].includes(step)) return;
+    const go = () => landmarksDet.startLoop(v);
+    if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
+  }, [srcOn, landmarksDet.ready, step === 'ready' || step === 'live']);                                                                                    // eslint-disable-line react-hooks/exhaustive-deps
+
   // the player model starts whenever it has loaded
   useEffect(() => {
     const v = videoRef.current;
@@ -564,6 +581,46 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     return () => clearInterval(id);
   }, [step, kits, H]);                                                                           // eslint-disable-line react-hooks/exhaustive-deps
 
+  // THE AUTOMATIC PITCH LOCK (owner 2026-12-06 — EXPERIMENTAL): ~once a second the landmarks the model sees (≥ 4
+  // anchor points: the circle = 4, a goal, the goal-area corners, the corners, the penalty mark…) → the homography
+  // (landmarkPose.js — the end left / right from the geometry). Locked → the line rules turn on; between two looks the
+  // anchoring below carries it (the camera's motion + the lines); a new good look corrects it. No lock for a while
+  // (the camera on the crowd / a replay) or the players falling "outside" → back to the local metres.
+  useEffect(() => {
+    if (!['colors', 'ready', 'live'].includes(step) || !landmarksDet.ready) return undefined;
+    const id = setInterval(() => {
+      const now = nowMs();
+      const dets = landmarksDet.getLandmarks().filter(b => now - b.t < freshMs + 600);
+      const pose = poseFromLandmarks(dets, pitch, { minScore: 0.45, maxError: 0.6 });
+      if (!pose || pose.rejected) return;
+      // STRICT (a wrong lock is worse than none): besides the circle's 4 points, ≥ 2 OTHER landmarks …
+      const others = dets.filter(d => (d.score ?? 1) >= 0.45 && d.cls !== 'centre_circle').length;
+      if (others < 2 || pose.n < 5) return;
+      // … and the players the detector is sure of must stand ON the pitch this lock draws
+      const sure = playersDet.getPlayers().filter(b => now - b.t < freshMs && (b.score ?? 1) >= 0.6);
+      if (sure.length >= 3) {
+        const onIt = sure.filter(b => { const q = toPitch(pose.H, b.x, b.y + b.h / 2); return q && q.x >= -3 && q.x <= pitch.length + 3 && q.y >= -3 && q.y <= pitch.width + 3; }).length;
+        if (onIt / sure.length < 0.75) return;
+      }
+      const inv = invert3(pose.H); if (!inv) return;
+      const quad = [[0, 0], [pitch.length, 0], [pitch.length, pitch.width], [0, pitch.width]];
+      const corners = quad.map(([X, Y]) => { const q = toPitch(inv, X, Y); return q ? [q.x, q.y] : null; });
+      if (corners.some(c => !c)) return;
+      const h = homography(corners, quad); if (!h) return;
+      // … and the pitch's lines it draws over the WHOLE frame must lie on the frame's own white lines (landmarks bunched
+      // at one far goal fit themselves but can tilt the rest of the pitch wrongly: measured 2.7 px right / 3.4–3.8 wrong)
+      const img = readFrame(); if (!img) return;
+      const mask = clearBoxes(maskToPitch(lineRidges(img, 320, 180), 320, 180, pitchTop(img, 320, 180)), 320, 180, playersDet.getPlayers().filter(b => now - b.t < freshMs + 200));
+      const fit = fitScore(corners, quad, modelPtsLock, distanceTransform(mask, 320, 180), 320, 180);
+      if (!(fit.score <= 3.0)) return;
+      setPreset('full'); cornersRef.current = corners; setH(h);
+      setCalibBad(false);
+      setAutoLock({ at: now, error: pose.error, n: pose.n, end: pose.end });
+      setAnchor({ state: 'landmarks', score: pose.error });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [step, landmarksDet.ready, pitch, freshMs]);                                                   // eslint-disable-line react-hooks/exhaustive-deps
+
   // THE PITCH STAYS ANCHORED when the camera moves (engine/game/pitchLines.js): ~4× a second the white lines of
   // the frame are found and the 4 calibration points are nudged until the pitch's lines lie on them. A bad fit for
   // a while = the pitch is lost (the camera moved too much / looks away) → the referee calibrates again.
@@ -615,6 +672,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       } else {
         bad += 1;
         setAnchor({ state: bad >= 8 ? 'lost' : 'tracking', score: r.before });
+        if (bad >= 8 && autoLockRef.current) { setH(null); setAutoLock(null); }       // the automatic lock lets go
       }
     }, 250);
     return () => clearInterval(id);
@@ -988,14 +1046,16 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
             <div className={`text-xs rounded-lg px-3 py-1.5 ${anchor.state === 'lost' ? 'bg-red-50 text-red-800' : 'text-gray-500'}`}>
               {anchor.state === 'lost'
                 ? (isHe ? '🧭 המגרש אבד — המצלמה קפצה (חיתוך / הילוך חוזר) או שאין בתמונה קווים ותנועה. כייל שוב על 4 נקודות שרואים.' : '🧭 The pitch is lost — calibrate again.')
-                : (isHe ? `🧭 עיגון המגרש: ${anchor.state === 'locked' ? 'נעול על הקווים' : anchor.state === 'motion' ? 'עוקב אחרי תנועת המצלמה (אין קווים בפריים)' : 'עוקב אחרי תנועת המצלמה + הקווים'}${Number.isFinite(anchor.score) ? ` (סטייה ${anchor.score.toFixed(1)} פיקס׳)` : ''}` : `🧭 Pitch anchor: ${anchor.state} (${anchor.score.toFixed(1)} px)`)}
+                : (isHe ? `🧭 עיגון המגרש: ${anchor.state === 'landmarks' ? 'ננעל עכשיו לפי נקודות העוגן' : anchor.state === 'locked' ? 'נעול על הקווים' : anchor.state === 'motion' ? 'עוקב אחרי תנועת המצלמה (אין קווים בפריים)' : 'עוקב אחרי תנועת המצלמה + הקווים'}${Number.isFinite(anchor.score) ? ` (סטייה ${anchor.score.toFixed(1)} פיקס׳)` : ''}` : `🧭 Pitch anchor: ${anchor.state} (${anchor.score.toFixed(1)} px)`)}
               {anchor.state === 'lost' && <button onClick={() => { resumeStepRef.current = step; setTaps([]); setLmIds([]); setLmPick(null); setMarkers([]); setAnchor(null); setStep('calibrate'); }} className="mr-2 underline font-bold">{isHe ? 'כייל שוב' : 'Recalibrate'}</button>}
             </div>
           )}
           {['ready', 'live'].includes(step) && (
             <div className="text-xs text-gray-600">{H
-              ? (isHe ? '📐 קווי המגרש מכוילים — כל ההחלטות פעילות (כולל חוץ, קרן, בעיטת שער וגול)' : 'Pitch lines calibrated — all the rules on')
-              : (isHe ? `📐 בלי כיול קווים: נגיעות, יד בקב, עבירות ושליטה בכדור פעילים${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'}; חוץ / קרן / בעיטת שער / גול — כבויים עד כיול קווים` : 'No lines calibration: touches / crutch / fouls on; out / corner / goal off')}</div>
+              ? (autoLock
+                ? (isHe ? `📐 המגרש ננעל אוטומטית לפי ${autoLock.n} נקודות עוגן (השער ה${autoLock.end === 'left' ? 'שמאלי' : 'ימני'} בצד הזה, סטייה ${autoLock.error.toFixed(1)} מ׳) — החלטות קו פעילות (ניסיוני)` : 'Pitch locked automatically (experimental)')
+                : (isHe ? '📐 קווי המגרש מכוילים — כל ההחלטות פעילות (כולל חוץ, קרן, בעיטת שער וגול)' : 'Pitch lines calibrated — all the rules on'))
+              : (isHe ? `📐 מחפש נקודות עוגן לנעילת המגרש${landmarksDet.ready ? '' : ' (המודל נטען…)'} — בינתיים: נגיעות, יד בקב, עבירות ושליטה בכדור פעילים${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'}; חוץ / קרן / בעיטת שער / גול — כבויים עד הנעילה` : 'Looking for anchors to lock the pitch')}</div>
           )}
           {step !== 'setup' && (
             <details className="text-xs text-gray-500">

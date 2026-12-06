@@ -35,11 +35,15 @@ let started = false;
 for (let i = 0; i < 18 && !started; i++) { await page.waitForTimeout(5000); started = await page.evaluate(() => !document.body.innerText.includes('כיול לפני השריקה')); }
 if (!started) { await page.getByText('התחל בכל זאת').click(); console.log(ts(), 'start anyway'); } else console.log(ts(), 'auto-started');
 await page.evaluate(() => { window.__REF_DEBUG = []; });
+await page.locator('summary', { hasText: 'מצב הזיהוי' }).click().catch(() => {});
 const t1 = Date.now();
 while (Date.now() - t1 < secs * 1000) {
   await page.waitForTimeout(10000);
+  console.log(ts(), 'RATES', await page.evaluate(() => { document.querySelectorAll('details').forEach(d => { if (d.innerText.includes('מצב הזיהוי')) d.open = true; }); return document.body.innerText.split(String.fromCharCode(10)).filter(l => l.includes('זיהויים בשנייה') || l.includes('קביים פעיל')).join(' || ').slice(0, 200); }));
+  if (!globalThis.__shots) globalThis.__shots = 0;
+  if (globalThis.__shots < 3 && await page.evaluate(() => document.body.innerText.includes('ננעל אוטומטית'))) { globalThis.__shots += 1; await page.screenshot({ path: `C:/rfdetr_work/lock_${globalThis.__shots}.png` }); console.log(ts(), 'LOCK SHOT', globalThis.__shots); }
   if (process.env.MARKS === '1') await page.getByRole('button', { name: '📍 חוץ' }).click().catch(() => {});
-  console.log(ts(), 'anchor:', await page.evaluate(() => ((document.body.innerText.split(String.fromCharCode(10)).find(l => l.includes('🧭')) || '').slice(0, 70))), 'rate', await page.evaluate(() => [...document.querySelectorAll('video')].map(v => `${v.playbackRate}/${v.defaultPlaybackRate}/${v.getAttribute('src') ? 'file' : 'nosrc'}`).join(',') + (document.body.innerText.includes('🐢') ? ' 🐢' : ' no-cpu-box')), await page.evaluate(() => [...document.querySelectorAll('.text-xs')].map(e => e.innerText).filter(t => /⚽|🦯/.test(t)).join(' | ').slice(0, 160)),
+  console.log(ts(), 'mode:', await page.evaluate(() => ((document.body.innerText.split(String.fromCharCode(10)).find(l => l.includes('📐')) || '').slice(0, 95))), '|', await page.evaluate(() => ((document.body.innerText.split(String.fromCharCode(10)).find(l => l.includes('🧭')) || '').slice(0, 60))), 'rate', await page.evaluate(() => [...document.querySelectorAll('video')].map(v => `${v.playbackRate}/${v.defaultPlaybackRate}/${v.getAttribute('src') ? 'file' : 'nosrc'}`).join(',') + (document.body.innerText.includes('🐢') ? ' 🐢' : ' no-cpu-box')), await page.evaluate(() => [...document.querySelectorAll('.text-xs')].map(e => e.innerText).filter(t => /⚽/.test(t)).join(' | ').slice(0, 160)),
     '| suggestions:', await page.evaluate(() => [...document.querySelectorAll('.rounded-xl.border-2')].length));
 }
 await page.screenshot({ path: 'C:/rfdetr_work/video_live.png' });
