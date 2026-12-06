@@ -27,7 +27,7 @@ export function createMatchStats({ pitchLength = 60, sides = { A: 'left', B: 'ri
     /**
      * One sample: { t (ms), ball: {x,y} | null (metres), lastTouch: { t, team } | null, players: n, period }.
      */
-    update({ t, ball, lastTouch, players = 0, period = 1 }) {
+    update({ t, ball, lastTouch, players = 0, period = 1, metric = true }) {
       const dt = lastT == null ? 0 : Math.min(500, Math.max(0, t - lastT));
       lastT = t;
       s.ms += dt;
@@ -40,6 +40,7 @@ export function createMatchStats({ pitchLength = 60, sides = { A: 'left', B: 'ri
         const h = s.halves[period] || (s.halves[period] = { A: 0, B: 0 });
         h[lastTouch.team] += dt;
       }
+      if (!metric) { prevBall = null; return; }     // no pitch lines (the local metres) — no thirds / no speed
       // the third, from A's point of view (A attacks toward the end it does NOT defend)
       const xA = side.A === 'left' ? ball.x : pitchLength - ball.x;
       s.thirds[xA < pitchLength / 3 ? 'defensive' : xA < (2 * pitchLength) / 3 ? 'middle' : 'attacking'] += dt;

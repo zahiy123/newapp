@@ -24,6 +24,7 @@ const DEFAULTS = {
   minVotes: 3,          // a team / a role needs this much vote weight first
   margin: 1.4,          // the winner must lead the runner-up by this factor
   lumaWeight: 0.35,     // how much the brightness counts next to the hue (chromaticity)
+  clearRatio: 0.8,      // a frame's vote counts only when the nearest kit is this much nearer than the next
 };
 
 /** RGB → [r share, g share, brightness 0–1] — the shade changes the brightness, much less the shares. */
@@ -48,15 +49,17 @@ export function createPlayerTracker(opts = {}) {
   let nextId = 1;
   const tracks = new Map();   // id → { id, box, vx, vy, t, votes:{A,B,ref}, crutch, area, n }
 
+  // ONE robust vote per frame (owner 2026-12-06 — a small far player's samples catch the grass / the boards, and a
+  // GREEN kit then wins every grass sample): the shirt's MEDIAN colour votes for the nearest kit, and only when it is
+  // clearly nearer to it than to the next one (else no vote this frame)
   function classify(samples, refs) {
     const keys = ['A', 'B', 'ref'].filter(k => refs[k]);
-    const v = {};
-    for (const s of samples || []) {
-      let best = null; let bd = Infinity;
-      for (const k of keys) { const d = colourDist(s, refs[k], T.lumaWeight); if (d < bd) { bd = d; best = k; } }
-      if (best) v[best] = (v[best] || 0) + 1 / samples.length;
-    }
-    return v;
+    if (!samples?.length || keys.length < 2) return {};
+    const med = (k) => { const a = samples.map(q => q[k]).sort((x, y) => x - y); return a[a.length >> 1]; };
+    const m = { r: med('r'), g: med('g'), b: med('b') };
+    const ds = keys.map(k => [k, colourDist(m, refs[k], T.lumaWeight)]).sort((x, y) => x[1] - y[1]);
+    if (ds[0][1] > T.clearRatio * ds[1][1]) return {};
+    return { [ds[0][0]]: 1 };
   }
 
   return {

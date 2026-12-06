@@ -54,6 +54,66 @@ export function lineMask(rgba, w, h, { minV = 130, maxSpread = 70, contrast = 14
   return mask;
 }
 
+/**
+ * THE PITCH'S OWN AREA in the frame (owner 2026-12-06 — the trees and the sky are green / bright too): per column, from
+ * the bottom up, the grass runs on through short breaks (a line, a player, a crutch) and ENDS at the first long
+ * non-grass band (the advertising boards, the fence, the stands). → top[x]: the first pitch row of each column
+ * (h = no pitch in that column), smoothed across the columns.
+ */
+export function pitchTop(rgba, w, h, { gap = 0.045, minRun = 0.03 } = {}) {
+  const maxGap = Math.max(3, Math.round(gap * h)); const need = Math.max(2, Math.round(minRun * h));
+  const raw = new Int32Array(w);
+  for (let x = 0; x < w; x++) {
+    let top = h; let miss = 0; let run = 0; let seen = false;
+    for (let y = h - 1; y >= 0; y--) {
+      const i = (y * w + x) * 4; const R = rgba[i]; const G = rgba[i + 1]; const B = rgba[i + 2];
+      const g = G > R * 1.05 && G > B * 1.05 && G > 40;
+      if (g) { run += 1; miss = 0; if (run >= need) { seen = true; top = y; } } else if (seen) { miss += 1; run = 0; if (miss > maxGap) break; } else { run = 0; }
+    }
+    raw[x] = top;
+  }
+  // a median over ~7% of the columns (a player's body / a green-ish board splits a column; the edge is smooth)
+  const out = new Int32Array(w); const half = Math.max(4, Math.round(w * 0.035));
+  for (let x = 0; x < w; x++) {
+    const win = []; for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) win.push(raw[k]);
+    win.sort((a, b) => a - b); out[x] = win[win.length >> 1];
+  }
+  return out;
+}
+
+/** Keep the line pixels inside the pitch's area only (below each column's pitch top, + a small band for its edge). */
+export function maskToPitch(mask, w, h, top, band = 2) {
+  for (let x = 0; x < w; x++) { const t = Math.max(0, top[x] - band); for (let y = 0; y < t; y++) mask[y * w + x] = 0; }
+  return mask;
+}
+
+/**
+ * THIN LINES on artificial turf (owner 2026-12-06 — the painted lines are faint, 1–2 px in a small frame): a RIDGE
+ * — a pixel brighter than BOTH its neighbours k px away, across (horizontal or vertical), by `c` — that is
+ * colourless (not a green / red / yellow kit) and lies on the grass. A wide white object (a shirt, a board) is no
+ * ridge at its middle.
+ */
+export function lineRidges(rgba, w, h, { c = 9, k = 2, maxSpread = 60, minV = 95 } = {}) {
+  const n = w * h; const lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) lum[i] = (rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 3;
+  const mask = new Uint8Array(n);
+  for (let y = k; y < h - k; y++) {
+    for (let x = k; x < w - k; x++) {
+      const i = y * w + x; const L = lum[i];
+      const R = rgba[i * 4]; const G = rgba[i * 4 + 1]; const B = rgba[i * 4 + 2];
+      if (Math.max(R, G, B) < minV || Math.max(R, G, B) - Math.min(R, G, B) > maxSpread) continue;
+      const hx = L - Math.max(lum[i - k], lum[i + k]); const vy = L - Math.max(lum[i - k * w], lum[i + k * w]);
+      if (hx > c || vy > c) {
+        // the neighbours across the ridge must be grass (a line ON the pitch, not an edge of a board / a sock)
+        const a = hx > vy ? i - k : i - k * w; const b = hx > vy ? i + k : i + k * w;
+        const isGrass = (j) => rgba[j * 4 + 1] > rgba[j * 4] * 1.03 && rgba[j * 4 + 1] > rgba[j * 4 + 2] * 1.03;
+        if (isGrass(a) && isGrass(b)) mask[i] = 1;
+      }
+    }
+  }
+  return mask;
+}
+
 /** Clear the mask inside boxes (the players: a white shirt / sock is not a pitch line). boxes: { x, y, w, h } centre, 0–1. */
 export function clearBoxes(mask, w, h, boxes) {
   for (const b of boxes || []) {

@@ -5,7 +5,7 @@
 //   every flagged incident, the "deep analysis" right after the game — no cloud GPU).
 // The camera / pose / ball models only feed engine/game/amputeeReferee.js (pitch metres); the score changes ONLY
 // when the referee confirms.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../../hooks/useCamera';
 import { useBallTracker } from '../../hooks/useBallTracker';
 import { loadProgress, nowMs, setMediaClock, gpuDiagnosis } from '../../hooks/detectorSession';
@@ -23,8 +23,10 @@ import { createMatch, applyEvent, undoLast } from '../../engine/game/matchEngine
 import { createAmputeeReferee } from '../../engine/game/amputeeReferee';
 import { homography, toPitch, calibrationTargets, AMPUTEE_PITCH, inGoalArea, pitchLandmarks, landmarkTargets, calibrationUsable } from '../../engine/game/pitch';
 import { MARK_TYPES, compareMarks, suggestionFamily } from '../../engine/game/markCompare';
-import { createPlayerTracker } from '../../engine/game/playerTracker';
-import { lineMask, clearBoxes, distanceTransform, modelPoints, refineCorners, toGray, globalShift } from '../../engine/game/pitchLines';
+import { createPlayerTracker, colourDist } from '../../engine/game/playerTracker';
+import { lineMask, clearBoxes, distanceTransform, modelPoints, refineCorners, toGray, globalShift, pitchTop } from '../../engine/game/pitchLines';
+import { createGroundScale } from '../../engine/game/groundScale';
+import { splitTeams, medianColour } from '../../engine/game/teamColors';
 import { OFFENCES, RESTARTS, WAFF } from '../../engine/game/amputeeRules';
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -54,14 +56,29 @@ function sampleColor(video, nx, ny, ctxRef) {
 
 // the shirt samples of one person box: a 3 × 2 grid on the upper body, read from ONE small copy of the frame
 // (several points → an arm across the shirt, a stripe, a shadow are outvoted — engine/game/playerTracker.js)
+// the SHIRT: a tight 3 × 3 grid at the middle of the torso (owner 2026-12-06 — a wide grid on a small, far player
+// caught the grass / the boards); a sample of the GRASS's own colour is dropped (it is not the shirt)
+let grassColour = null;
 function shirtSamples(img, W, H, b) {
   const out = [];
   const top = b.y - b.h / 2;
-  for (const fy of [0.22, 0.38]) for (const fx of [-0.22, 0, 0.22]) {
+  for (const fy of [0.24, 0.31, 0.38]) for (const fx of [-0.12, 0, 0.12]) {
     const x = Math.min(W - 1, Math.max(0, Math.round((b.x + fx * b.w) * W))); const y = Math.min(H - 1, Math.max(0, Math.round((top + fy * b.h) * H)));
-    const i = (y * W + x) * 4; out.push({ r: img[i], g: img[i + 1], b: img[i + 2] });
+    const i = (y * W + x) * 4; const c = { r: img[i], g: img[i + 1], b: img[i + 2] };
+    if (grassColour && colourDist(c, grassColour) < 0.035) continue;
+    out.push(c);
   }
   return out;
+}
+/** The grass's colour: the median of the pitch area's pixels (a sparse sample below the pitch's top). */
+function measureGrass(img, W, H, top) {
+  const rs = []; const gs = []; const bs = [];
+  for (let x = 4; x < W; x += 8) for (let y = Math.max(top?.[x] ?? H * 0.5, 0) + 4; y < H; y += 6) {
+    const i = (y * W + x) * 4; rs.push(img[i]); gs.push(img[i + 1]); bs.push(img[i + 2]);
+  }
+  if (rs.length < 20) return null;
+  const med = (a) => a.sort((p, q) => p - q)[a.length >> 1];
+  return { r: med(rs), g: med(gs), b: med(bs) };
 }
 
 // INSTANT REPLAY of the last seconds (the VAR's frames) — the referee flips through a fast play
@@ -107,6 +124,10 @@ function invert3(H) {
   if (Math.abs(det) < 1e-12) return null;
   return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
 }
+
+// the local-metres mode: an OPEN pitch far around the origin (no exits, no goal areas — they need the lines)
+const OPEN_OFFSET = 50000;
+const OPEN_PITCH = { ...AMPUTEE_PITCH, length: 2 * OPEN_OFFSET, width: 2 * OPEN_OFFSET };
 
 // WHY there is no WebGPU here, in the owner's words + what to do (gpuDiagnosis() codes)
 const GPU_REASON = {
@@ -264,14 +285,29 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   }, [srcOn, ballTracker.ready]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
   // the PITCH FILTER: a "ball" counts only on the calibrated pitch (+ 3 m: a ball just out for a kick-in / corner)
   // — never in the trees, the sky or the stands. Before the calibration: no filter.
+  // THE PITCH AREA, automatically (owner 2026-12-06 — no taps): the grass up to the advertising boards, ~2× a second;
+  // the ball / the players outside it (the stands, the trees, the sky) are dropped. + the local metres + the teams.
+  const topRef = useRef(null);
+  const groundRef = useRef(createGroundScale());
+  const teamSamplesRef = useRef([]);
+  const [autoTeams, setAutoTeams] = useState(null);           // { A, B, distinct, n } — the shirts of the crutch carriers
+  const [groundOk, setGroundOk] = useState(false);
+  const autoOnPitch = useCallback((x, y) => {
+    const top = topRef.current; if (!top) return true;
+    const col = top[Math.max(0, Math.min(top.length - 1, Math.round(x * (top.length - 1))))];
+    return y * 180 >= col - 3;
+  }, []);
+  const [byTap, setByTap] = useState(false);              // the referee tapped the kits himself
+  // the teams' kits: tapped by the referee, else the ones found automatically
+  const kits = useMemo(() => (colors.A && colors.B ? colors : autoTeams?.distinct && !byTap ? { ...colors, A: autoTeams.A, B: autoTeams.B } : colors), [colors, autoTeams, byTap]);
   const onPitch = useMemo(() => {
-    if (!H) return null;
+    if (!H) return autoOnPitch;
     const M = 3;
     return (x, y) => {
       const q = toPitch(H, x, y);
       return !!q && q.x >= -M && q.x <= pitch.length + M && q.y >= -M && q.y <= pitch.width + M;
     };
-  }, [H, pitch]);
+  }, [H, pitch, autoOnPitch]);
   const onPitchRef = useRef(null);
   // THE CALIBRATION'S SELF-CHECK (owner 2026-12-06): the people the detector is sure of should stand ON the pitch —
   // when most of them fall "outside", the calibration does not fit the frame (a wrong point, a camera cut): the screen
@@ -280,7 +316,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const fitEmaRef = useRef(1);
   useEffect(() => { fitEmaRef.current = 1; }, [H == null]);                                         // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!onPitch || !['colors', 'ready', 'live'].includes(step)) return undefined;
+    if (!H || !onPitch || !['colors', 'ready', 'live'].includes(step)) return undefined;
     const id = setInterval(() => {
       const now = nowMs();
       const sure = playersDet.getPlayers().filter(b => now - b.t < freshMs && (b.score ?? 1) >= 0.6);
@@ -326,7 +362,12 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   }, []);
 
   // the referee engine, with the ends the referee chose
-  useEffect(() => { refRef.current = createAmputeeReferee({ pitch, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide, pitch]);
+  // (no pitch lines yet → the LOCAL metres from the players' heights, on an open "pitch": the touches, the crutch,
+  // the fouls work; the exits / the goal areas need the lines and stay off)
+  const linesMode = H != null;
+  useEffect(() => {
+    refRef.current = createAmputeeReferee({ pitch: linesMode ? pitch : OPEN_PITCH, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } });
+  }, [aSide, pitch, linesMode]);
   const statsRef = useRef(null);
   const periodRef = useRef(1);
   useEffect(() => { statsRef.current = createMatchStats({ pitchLength: pitch.length, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide, pitch]);
@@ -355,31 +396,38 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const halfOver = clock >= match.periodMin * 60;
   useEffect(() => { if (running && clock === match.periodMin * 60) longWhistle?.(); }, [clock, running]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  function drawOverlay(players, ball, refs = []) {
+  // THE MARKINGS ON THE VIDEO (owner 2026-12-06: "which player belongs to which team"): a thin box in the TEAM'S
+  // colour around each player (+ א / ב, a goalkeeper ש, the referee), a ring on the ball, the pitch's lines when known
+  function drawOverlay(seen, ball) {
     const cv = overlayRef.current; const v = videoRef.current;
-    if (!cv || !v || !Hinv) return;
+    if (!cv || !v?.videoWidth) return;
     const box = videoBox(v); const host = cv.parentElement.getBoundingClientRect();
     cv.width = host.width; cv.height = host.height;
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
-    const toScreen = (pt) => { const q = toPitch(Hinv, pt.x, pt.y); return q ? [box.left - host.left + q.x * box.w, box.top - host.top + q.y * box.h] : null; };
-    const P = pitch; const W = P.width;
-    const line = (pts, color) => { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); pts.map(toScreen).forEach((p, i) => p && (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); };
-    line([{ x: 0, y: 0 }, { x: P.length, y: 0 }, { x: P.length, y: W }, { x: 0, y: W }, { x: 0, y: 0 }], 'rgba(255,255,255,0.7)');
-    line([{ x: P.length / 2, y: 0 }, { x: P.length / 2, y: W }], 'rgba(255,255,255,0.5)');
-    for (const [x0, x1] of [[0, P.goalAreaDepth], [P.length, P.length - P.goalAreaDepth]]) {
-      line([{ x: x0, y: W / 2 - 5 }, { x: x1, y: W / 2 - 5 }, { x: x1, y: W / 2 + 5 }, { x: x0, y: W / 2 + 5 }], 'rgba(255,230,0,0.8)');
-      line([{ x: x0, y: W / 2 - P.goalWidth / 2 }, { x: x0, y: W / 2 + P.goalWidth / 2 }], 'rgba(255,60,60,0.95)');
+    const X = (u) => box.left - host.left + u * box.w; const Y = (y) => box.top - host.top + y * box.h;
+    if (Hinv) {
+      const toScreen = (pt) => { const q = toPitch(Hinv, pt.x, pt.y); return q ? [X(q.x), Y(q.y)] : null; };
+      const P = pitch; const W = P.width;
+      const line = (pts, color) => { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); pts.map(toScreen).forEach((p, i) => p && (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); };
+      line([{ x: 0, y: 0 }, { x: P.length, y: 0 }, { x: P.length, y: W }, { x: 0, y: W }, { x: 0, y: 0 }], 'rgba(255,255,255,0.45)');
+      line([{ x: P.length / 2, y: 0 }, { x: P.length / 2, y: W }], 'rgba(255,255,255,0.35)');
+      for (const [x0, x1] of [[0, P.goalAreaDepth], [P.length, P.length - P.goalAreaDepth]]) line([{ x: x0, y: W / 2 - 5 }, { x: x1, y: W / 2 - 5 }, { x: x1, y: W / 2 + 5 }, { x: x0, y: W / 2 + 5 }], 'rgba(255,230,0,0.55)');
     }
-    for (const r of refRef.current.rolesAndTeams()) {
-      const s = toScreen(r.foot); if (!s) continue;
-      ctx.fillStyle = r.team === 'A' ? '#2563eb' : r.team === 'B' ? '#dc2626' : '#9ca3af';
-      ctx.beginPath(); ctx.arc(s[0], s[1], r.role === 'gk' ? 9 : 6, 0, Math.PI * 2); ctx.fill();
-      if (r.role === 'gk') { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.stroke(); }
+    const hex = (c, fb) => (c ? `rgb(${c.r},${c.g},${c.b})` : fb);
+    ctx.font = 'bold 11px sans-serif';
+    for (const p of seen || []) {
+      const bx = p.box; if (!bx) continue;
+      const col = p.role === 'ref' ? '#facc15' : p.team === 'A' ? hex(kits.A, '#2563eb') : p.team === 'B' ? hex(kits.B, '#dc2626') : 'rgba(255,255,255,0.6)';
+      ctx.strokeStyle = col; ctx.lineWidth = p.role === 'gk' ? 3 : 2;
+      ctx.strokeRect(X(bx.x - bx.w / 2), Y(bx.y - bx.h / 2), bx.w * box.w, bx.h * box.h);
+      const tag = p.role === 'ref' ? 'שופט' : p.role === 'gk' ? (p.team === 'A' ? 'ש·א' : p.team === 'B' ? 'ש·ב' : 'ש') : p.team === 'A' ? 'א' : p.team === 'B' ? 'ב' : '?';
+      const tx = X(bx.x - bx.w / 2); const ty = Y(bx.y - bx.h / 2) - 2;
+      const tw = ctx.measureText(tag).width + 6;
+      ctx.fillStyle = col; ctx.fillRect(tx, ty - 12, tw, 13);
+      ctx.fillStyle = '#000'; ctx.fillText(tag, tx + 3, ty - 2);
     }
-    if (ball) { const s = toScreen(ball); if (s) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s[0], s[1], 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } }
-    for (const r of refs) { const s2 = toScreen(r); if (!s2) continue; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s2[0], s2[1], 7, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('שופט', s2[0] + 9, s2[1] + 3); }
-    void players;
+    if (ball) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(ball.x), Y(ball.y), Math.max(7, ball.w * box.w * 0.9), 0, Math.PI * 2); ctx.stroke(); }
   }
 
   // the lock: a sample every 0.5 s (no extra model runs — it only reads what the three loops already produce)
@@ -424,13 +472,52 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       return { ...p.box, samples: img ? shirtSamples(img, 320, 180, p.box) : [], crutch: p.crutchTips.length > 0,
         inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)) };
     });
-    const who = trackerRef.current.update(boxes, colors.A && colors.B ? colors : {}, nowMs());
+    const who = trackerRef.current.update(boxes, kits.A && kits.B ? kits : {}, nowMs());
     return ps.map((p, i) => ({ ...p, ...who[i] }));
   };
 
+  useEffect(() => {
+    if (step === 'setup' || !srcOn) return undefined;
+    let n = 0;
+    const id = setInterval(() => {
+      const img = readFrame(); if (!img) return;
+      topRef.current = pitchTop(img, 320, 180);
+      grassColour = measureGrass(img, 320, 180, topRef.current) || grassColour;
+      const now = nowMs();
+      const persons = playersDet.getPlayers().filter(b => now - b.t < freshMs && autoOnPitch(b.x, b.y + b.h / 2));
+      const v = videoRef.current;
+      if (v?.videoWidth && n === 0) groundRef.current = createGroundScale({ aspect: v.videoWidth / v.videoHeight });
+      const ok = groundRef.current.add(persons);
+      setGroundOk(prev => (prev === ok ? prev : ok));
+      // the TEAMS: the shirts of the players carrying crutches (the field players)
+      for (const p of currentPlayers()) {
+        if (!p.crutchTips.length || p.box.h < 0.07) continue;            // a field player, big enough to see his shirt
+        const c = medianColour(shirtSamples(img, 320, 180, p.box)); if (c) teamSamplesRef.current.push(c);
+      }
+      if (teamSamplesRef.current.length > 400) teamSamplesRef.current.splice(0, teamSamplesRef.current.length - 400);
+      n += 1;
+      // the kits: kept once found (a later unclear sample never drops them); a clear update keeps A as A (nearest)
+      if (n % 4 === 0) {
+        const t = splitTeams(teamSamplesRef.current);
+        if (t) setAutoTeams(prev => {
+          if (!t.distinct) return prev?.distinct ? { ...prev, n: t.nA + t.nB } : { A: t.A, B: t.B, distinct: false, n: t.nA + t.nB };
+          if (!prev?.distinct) return { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB };
+          const same = colourDist(t.A, prev.A) + colourDist(t.B, prev.B) <= colourDist(t.A, prev.B) + colourDist(t.B, prev.A);
+          return same ? { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB } : { A: t.B, B: t.A, distinct: true, n: t.nA + t.nB };
+        });
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, [step, srcOn, freshMs]);                                                                       // eslint-disable-line react-hooks/exhaustive-deps
   // THE ENGINE, 10 times a second, from the latest detections (players, crutches, ball) → suggestions
   useEffect(() => {
-    if (step !== 'live' || !H || !refRef.current || !running) return undefined;
+    if (step !== 'live' || !refRef.current || !running) return undefined;
+    // where a point is, in metres: the pitch's lines (a line calibration) or the local metres (the players' heights)
+    const toM = (x, y) => {
+      if (H) return toPitch(H, x, y);
+      const g = groundRef.current.toGround(x, y);
+      return g ? { x: g.x + OPEN_OFFSET, y: g.y + OPEN_OFFSET } : null;
+    };
     let tick = 0;
     const id = setInterval(() => {
       const v = videoRef.current;
@@ -438,17 +525,19 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       // the VAR's memory: a small frame every ~0.3 s, the last ~4 s
       if (tick % 3 === 0) { const f = snapshot(v, 400); if (f) { ringRef.current.push(f); if (ringRef.current.length > 14) ringRef.current.shift(); } }
       const players = []; const refs = [];
-      for (const p of trackedPlayers()) {
-        const foot = toPitch(H, p.foot.x, p.foot.y);
+      const seen = trackedPlayers();
+      for (const p of seen) {
+        const foot = toM(p.foot.x, p.foot.y);
         if (!foot) continue;
         if (p.role === 'ref') { refs.push(foot); continue; }         // the referee: never a player
-        players.push({ foot, crutchTips: p.crutchTips.map(t => toPitch(H, t.x, t.y)).filter(Boolean), lying: p.lying, team: p.team, role: p.role === 'gk' ? 'gk' : undefined });
+        players.push({ foot, crutchTips: p.crutchTips.map(t => toM(t.x, t.y)).filter(Boolean), lying: p.lying, team: p.team, role: p.role === 'gk' ? 'gk' : undefined });
       }
       const b = getBallData();
-      const ball = b?.detected ? toPitch(H, b.x, b.y + b.h / 2) : null;
+      const ball = b?.detected ? toM(b.x, b.y + b.h / 2) : null;
       const now = nowMs() - t0.current;
+      if (typeof window !== 'undefined' && window.__REF_DEBUG) window.__REF_DEBUG.push({ t: Math.round(nowMs() - t0.current), ball, n: players.length, teamed: seen.filter(q => q.team).length, seenN: seen.length });
       const fresh = refRef.current.update({ t: now, ball, players });
-      statsRef.current?.update({ t: now, ball, lastTouch: refRef.current.lastTouch(), players: players.length, period: periodRef.current });
+      statsRef.current?.update({ t: now, ball, lastTouch: refRef.current.lastTouch(), players: players.length, period: periodRef.current, metric: !!H });
       if (fresh.length) {
         shortWhistle?.();
         const snap = snapshot(v);
@@ -464,10 +553,16 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           if ((sg.confidence ?? 1) < 0.65 && wall - av.last > 15000 && av.n < 20) { av.last = wall; av.n += 1; sg.autoVar = true; askVarRef.current?.(sg); break; }
         }
       }
-      drawOverlay(players, ball, refs);
+      drawOverlay(seen, b?.detected ? b : null);
     }, 100);
     return () => clearInterval(id);
-  }, [step, H, running, colors]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, H, running, kits]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
+  // before the whistle the markings show too (the teams / the players found — checked by eye)
+  useEffect(() => {
+    if (!['colors', 'ready'].includes(step)) return undefined;
+    const id = setInterval(() => { const b = getBallData(); drawOverlay(trackedPlayers(), b?.detected ? b : null); }, 250);
+    return () => clearInterval(id);
+  }, [step, kits, H]);                                                                           // eslint-disable-line react-hooks/exhaustive-deps
 
   // THE PITCH STAYS ANCHORED when the camera moves (engine/game/pitchLines.js): ~4× a second the white lines of
   // the frame are found and the 4 calibration points are nudged until the pitch's lines lie on them. A bad fit for
@@ -556,9 +651,10 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     } else if (step === 'colors') {
       const c = sampleColor(v, nx, ny, colorCtx);
       if (!c) return;
-      if (!colors.A) setColors({ ...colors, A: c });
-      else if (!colors.B) setColors({ ...colors, B: c });
-      else { setColors({ ...colors, ref: c }); goReady(); }
+      // the kits were found automatically → a tap marks the REFEREE (the kits are tapped only on "by hand")
+      if (!byTap && kits.A && kits.B) { setColors({ ...colors, ref: c }); setMsg(isHe ? 'השופט סומן' : 'The referee marked'); return; }
+      if (!colors.A) { setByTap(true); setColors({ ...colors, A: c }); } else if (!colors.B) setColors({ ...colors, B: c });
+      else { setColors({ ...colors, ref: c }); setMsg(isHe ? 'השופט סומן' : 'The referee marked'); }
     }
   }
 
@@ -704,7 +800,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     ? (lmPick ? `הקש בתמונה על: ${landmarks.find(l => l.id === lmPick)?.he}` : `נקודה ${taps.length + 1} מתוך 4: בחר מהרשימה למטה נקודה שרואים בתמונה`)
     : step === 'calibrate'
     ? (isHe ? `הקש על נקודה ${taps.length + 1} מתוך 4: ${['השמאלית הרחוקה', 'הימנית הרחוקה', 'הימנית הקרובה', 'השמאלית הקרובה'][taps.length]} של ${preset === 'full' ? 'המגרש' : 'חצי המגרש'}` : `Tap point ${taps.length + 1} of 4`)
-    : step === 'colors' ? (!colors.B ? (isHe ? `הקש על החולצה של שחקן מ${colors.A ? teams.B : teams.A}` : 'Tap a player’s shirt') : (isHe ? 'הקש על התלבושת של השופט (או "אין שופט בתמונה")' : 'Tap the referee (or "no referee")')) : null;
+    : step === 'colors' && byTap && !colors.B ? (isHe ? `הקש על החולצה של שחקן מ${colors.A ? teams.B : teams.A}` : 'Tap a player’s shirt') : null;
 
   if (step === 'report' && report) {
     return (
@@ -783,14 +879,6 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
             ))}
           </div>
           <div className="grid grid-cols-2 gap-2 text-sm">
-            <label htmlFor="ref-preset">{isHe ? 'מה המצלמה רואה' : 'The camera sees'}
-              <select id="ref-preset" value={preset} onChange={e => setPreset(e.target.value)} className="w-full border rounded-lg px-2 py-1.5">
-                <option value="landmarks">{isHe ? 'חלק מהמגרש (רגיל) — 4 נקודות מוכרות' : 'Part of the pitch — 4 landmarks'}</option>
-                <option value="full">{isHe ? 'את כל המגרש' : 'The whole pitch'}</option>
-                <option value="leftHalf">{isHe ? 'את החצי השמאלי' : 'The left half'}</option>
-                <option value="rightHalf">{isHe ? 'את החצי הימני' : 'The right half'}</option>
-              </select>
-            </label>
             <label htmlFor="ref-side">{isHe ? `${teams.A} מגנה על השער` : `${teams.A} defends`}
               <select id="ref-side" value={aSide} onChange={e => setASide(e.target.value)} className="w-full border rounded-lg px-2 py-1.5">
                 <option value="left">{isHe ? 'השמאלי (במסך)' : 'Left (on screen)'}</option>
@@ -813,7 +901,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
             <input id="ref-file" type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) { stopCam(); setFileOn(false); setFileUrl(URL.createObjectURL(f)); } }} className="text-xs" />
           </div>
           <div className="flex gap-2">
-            <button onClick={() => { setTaps([]); setLmIds([]); setLmPick(null); setMarkers([]); setStep('calibrate'); }} className="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-bold">{isHe ? 'המשך — כיול המגרש' : 'Next — calibrate'}</button>
+            <button onClick={() => setStep('colors')} className="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-bold">{isHe ? 'המשך' : 'Next'}</button>
             <button onClick={onExit} className="px-4 py-2.5 rounded-xl border">{isHe ? 'חזרה' : 'Back'}</button>
           </div>
         </div>
@@ -866,8 +954,29 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           {dl && dl.done < dl.total && (
             <div className="text-xs bg-sky-50 text-sky-900 rounded-lg px-3 py-1.5">{isHe ? `📥 טוען את מודלי הזיהוי: ${Math.round(dl.frac * 100)}% (${dl.done}/${dl.total}) — בפעם הראשונה בלבד, אחר כך הם שמורים במכשיר` : `📥 Loading the models: ${Math.round(dl.frac * 100)}%`}</div>
           )}
-          {step === 'colors' && colors.B && (
-            <button onClick={goReady} className="w-full py-2 rounded-xl border-2 border-gray-400 font-bold">{isHe ? 'אין שופט בתמונה — המשך' : 'No referee in view — continue'}</button>
+          {step === 'colors' && (
+            <div className="bg-white rounded-xl shadow p-3 space-y-2 text-sm">
+              {kits.A && kits.B ? (
+                <>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <span className="font-semibold">{isHe ? 'הקבוצות שזוהו:' : 'The teams found:'}</span>
+                    {['A', 'B'].map(t => <span key={t} className="flex items-center gap-1.5"><span className="w-5 h-5 rounded border" style={{ background: `rgb(${kits[t].r},${kits[t].g},${kits[t].b})` }} />{teams[t]}</span>)}
+                    <button onClick={() => { setByTap(true); setColors(c => ({ ...c, A: kits.B, B: kits.A })); }} className="text-xs underline">{isHe ? '⇄ החלף' : 'Swap'}</button>
+                  </div>
+                  <div className="text-xs text-gray-500">{isHe ? 'בדוק בווידאו שהמסגרות בצבע הנכון. השופט לא חייב: אם הוא בתמונה — הקש עליו (רשות).' : 'Check the boxes on the video; tap the referee (optional).'}</div>
+                  <button onClick={goReady} className="w-full py-2 rounded-xl bg-emerald-700 text-white font-bold">{isHe ? 'המשך' : 'Continue'}</button>
+                </>
+              ) : (
+                <div className="text-gray-700">{isHe ? `🎨 מזהה את שתי הקבוצות לפי החולצות של שחקני השדה… (${autoTeams?.n || 0} דגימות) — הפעל את הווידאו על מהלך עם כמה שחקנים` : 'Finding the two teams…'}</div>
+              )}
+              <details className="text-xs text-gray-500">
+                <summary className="cursor-pointer">{isHe ? 'אפשרויות מתקדמות (רשות)' : 'Advanced (optional)'}</summary>
+                <div className="mt-1.5 space-y-1">
+                  <button onClick={() => { setByTap(true); setColors({ A: null, B: null, ref: null }); }} className="underline">{isHe ? 'לסמן את צבעי הקבוצות ידנית (הקשה על חולצה)' : 'Tap the kits by hand'}</button>
+                  <div><button onClick={() => { resumeStepRef.current = 'colors'; setPreset('landmarks'); setTaps([]); setLmIds([]); setLmPick(null); setMarkers([]); setStep('calibrate'); }} className="underline">{isHe ? 'כיול קווי מגרש (מפעיל חוץ / קרן / בעיטת שער / גול) — 4 נקודות שרואים' : 'A lines calibration (turns on the out / corner / goal rules)'}</button></div>
+                </div>
+              </details>
+            </div>
           )}
           {calibBad && step !== 'setup' && step !== 'calibrate' && (
             <div className="text-xs rounded-lg px-3 py-1.5 bg-red-50 text-red-800">
@@ -883,7 +992,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
               {anchor.state === 'lost' && <button onClick={() => { resumeStepRef.current = step; setTaps([]); setLmIds([]); setLmPick(null); setMarkers([]); setAnchor(null); setStep('calibrate'); }} className="mr-2 underline font-bold">{isHe ? 'כייל שוב' : 'Recalibrate'}</button>}
             </div>
           )}
+          {['ready', 'live'].includes(step) && (
+            <div className="text-xs text-gray-600">{H
+              ? (isHe ? '📐 קווי המגרש מכוילים — כל ההחלטות פעילות (כולל חוץ, קרן, בעיטת שער וגול)' : 'Pitch lines calibrated — all the rules on')
+              : (isHe ? `📐 בלי כיול קווים: נגיעות, יד בקב, עבירות ושליטה בכדור פעילים${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'}; חוץ / קרן / בעיטת שער / גול — כבויים עד כיול קווים` : 'No lines calibration: touches / crutch / fouls on; out / corner / goal off')}</div>
+          )}
           {step !== 'setup' && (
+            <details className="text-xs text-gray-500">
+              <summary className="cursor-pointer">{isHe ? 'ⓘ מצב הזיהוי' : 'Detection status'}</summary>
             <div className="text-xs text-gray-500">
               {ballInfo
                 ? (isHe
@@ -893,6 +1009,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
                   ? (isHe ? '⚽ זיהוי הכדור כבוי — המודל לא נטען במכשיר הזה' : '⚽ Ball detection off — the model did not load')
                   : (isHe ? '⚽ מודל הכדור נטען…' : '⚽ Ball model loading…')}
             </div>
+            {crutchInfo && <div>{isHe ? `🦯 זיהוי קביים פעיל (${crutchInfo.ms ? Math.round(crutchInfo.ms) : '…'} מ״ש לפריים)` : `🦯 Crutch detector on`}</div>}
+            </details>
           )}
           {step !== 'setup' && cpuMode && (
             <div className="text-xs bg-amber-50 text-amber-900 rounded-lg px-3 py-2 space-y-1">
@@ -905,13 +1023,6 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           {step !== 'setup' && (ballTracker.unsupported || crutch.unsupported) && (
             <div className="text-xs bg-red-50 text-red-900 rounded-lg px-3 py-2">
               {isHe ? '⚠️ מודלי הזיהוי לא נטענו גם במסלול המעבד (ייתכן שאין מספיק זיכרון במכשיר). השיפוט ממשיך לפי הכפתורים שלך.' : '⚠️ The detectors could not load even on the CPU (memory?). The referee works on your buttons.'}
-            </div>
-          )}
-          {step === 'live' && (
-            <div className="text-xs text-gray-500">
-              {crutchInfo
-                ? (isHe ? `🦯 זיהוי קביים פעיל (${crutchInfo.ms ? Math.round(crutchInfo.ms) : '…'} מ״ש לפריים)` : `🦯 Crutch detector on (${crutchInfo.ms ? Math.round(crutchInfo.ms) : '…'} ms / frame)`)
-                : (isHe ? '🦯 זיהוי קביים נטען… (בינתיים הערכה לפי תנוחת הגוף)' : '🦯 Crutch detector loading… (the pose estimate meanwhile)')}
             </div>
           )}
           {step === 'ready' && (
