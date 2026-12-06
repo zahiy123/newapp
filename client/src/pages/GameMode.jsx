@@ -46,7 +46,10 @@ export default function GameMode() {
   const { ready: poseReady, allPoses, playerCount, detect, startLoop, stopLoop } = useMultiPose(canvasRef);
   const { shortWhistle, longWhistle, foulHorn, goalHorn, halfTimeWhistle } = useWhistle();
   const { speakPriority, stop: stopSpeech } = useSpeech(lang);
-  const { extractBatch, getTotalBatches, progress: extractProgress, duration: videoDuration, abort: abortExtraction, reset: resetExtraction } = useVideoFrames();
+  const { extractBatch, getTotalBatches, release: releaseVideo, progress: extractProgress, duration: videoDuration, abort: abortExtraction, reset: resetExtraction } = useVideoFrames();
+  const [liveFrames, setLiveFrames] = useState([]);      // the batch being analysed now — shown while the analysis runs
+  const [liveIdx, setLiveIdx] = useState(0);
+  const [refFile, setRefFile] = useState(null);         // an uploaded amputee game → the live assistant referee screen
 
   // Setup state
   const [gamePhase, setGamePhase] = useState(GAME_PHASE.SETUP_SPORT);
@@ -473,76 +476,59 @@ export default function GameMode() {
 
   async function handleStartVideoAnalysis() {
     if (!videoFile || !selectedSport) return;
+    // AMPUTEE FOOTBALL: the uploaded game runs through the assistant referee LIVE — the video, the markings, the
+    // suggestions and the VAR while it plays, the report at the end (owner 2026-12-06: not a waiting screen)
+    if (selectedSport.key === 'footballAmputee') { setRefFile(videoFile); setGamePhase(GAME_PHASE.ASSISTANT_REF); return; }
     setGamePhase(GAME_PHASE.VIDEO_ANALYZING);
     setEvents([]);
+    setLiveFrames([]);
     setAnalysisError(null);
     setGameSaved(false);
     resetExtraction();
 
-    try {
-      const { totalBatches } = await getTotalBatches(videoFile);
-      setAnalysisProgress({ current: 0, total: totalBatches });
-
-      let allEvents = [];
-      abortControllerRef.current = new AbortController();
-
-      for (let i = 0; i < totalBatches; i++) {
-        if (abortControllerRef.current.signal.aborted) break;
-
-        setAnalysisProgress({ current: i + 1, total: totalBatches });
-
-        // Extract frames for this batch
-        const { frames, aborted } = await extractBatch(videoFile, i);
-        if (aborted || frames.length === 0) break;
-
-        // Send to API
+    // one AI request, with a time limit (a hung request never blocks the progress) and one retry
+    const analyse = async (frames, i, totalBatches, previous) => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (abortControllerRef.current.signal.aborted) return null;
+        const ctl = new AbortController();
+        const onAbort = () => ctl.abort();
+        abortControllerRef.current.signal.addEventListener('abort', onAbort);
+        const timer = setTimeout(() => ctl.abort(), 90000);
         try {
           const resp = await authFetch(apiUrl('/api/coach/analyze-game-frames'), {
             method: 'POST',
-            body: JSON.stringify({
-              frames,
-              sport: selectedSport.key,
-              batchIndex: i,
-              totalBatches,
-              previousEvents: allEvents.slice(-10),
-            }),
-            signal: abortControllerRef.current.signal,
+            body: JSON.stringify({ frames, sport: selectedSport.key, batchIndex: i, totalBatches, previousEvents: previous.slice(-10) }),
+            signal: ctl.signal,
           });
-
-          if (!resp.ok) {
-            console.error(`Batch ${i} failed: ${resp.status}`);
-            // Retry once
-            const retry = await authFetch(apiUrl('/api/coach/analyze-game-frames'), {
-              method: 'POST',
-              body: JSON.stringify({
-                frames,
-                sport: selectedSport.key,
-                batchIndex: i,
-                totalBatches,
-                previousEvents: allEvents.slice(-10),
-              }),
-              signal: abortControllerRef.current.signal,
-            });
-            if (retry.ok) {
-              const data = await retry.json();
-              if (data.events?.length) {
-                allEvents = [...allEvents, ...data.events];
-                setEvents([...allEvents]);
-              }
-            }
-            continue;
-          }
-
-          const data = await resp.json();
-          if (data.events?.length) {
-            allEvents = [...allEvents, ...data.events];
-            setEvents([...allEvents]);
-          }
-        } catch (fetchErr) {
-          if (fetchErr.name === 'AbortError') break;
-          console.error(`Batch ${i} error:`, fetchErr.message);
-          // Skip failed batch, continue with rest
+          if (resp.ok) return (await resp.json()).events || [];
+          console.error(`Batch ${i} failed: ${resp.status}`);
+        } catch (e) {
+          if (abortControllerRef.current.signal.aborted) return null;
+          console.error(`Batch ${i} error:`, e.message);
+        } finally {
+          clearTimeout(timer);
+          abortControllerRef.current.signal.removeEventListener('abort', onAbort);
         }
+      }
+      return [];                                     // skipped — the analysis goes on
+    };
+
+    try {
+      abortControllerRef.current = new AbortController();
+      const { totalBatches } = await getTotalBatches(videoFile);
+      setAnalysisProgress({ current: 0, total: totalBatches });
+      let allEvents = [];
+      let next = extractBatch(videoFile, 0);         // the frames of the next batch are prepared WHILE the AI works
+      for (let i = 0; i < totalBatches; i++) {
+        if (abortControllerRef.current.signal.aborted) break;
+        const { frames, aborted } = await next;
+        if (aborted || frames.length === 0) break;
+        setLiveFrames(frames); setLiveIdx(0);
+        next = i + 1 < totalBatches ? extractBatch(videoFile, i + 1) : Promise.resolve({ frames: [] });
+        const found = await analyse(frames, i, totalBatches, allEvents);
+        if (found === null) break;
+        if (found.length) { allEvents = [...allEvents, ...found]; setEvents([...allEvents]); }
+        setAnalysisProgress({ current: i + 1, total: totalBatches });
       }
 
       if (!abortControllerRef.current.signal.aborted) {
@@ -555,9 +541,17 @@ export default function GameMode() {
     }
   }
 
+  // the frames under analysis play as a slideshow (with the events of their time) — never a blank waiting screen
+  useEffect(() => {
+    if (gamePhase !== GAME_PHASE.VIDEO_ANALYZING || liveFrames.length < 2) return undefined;
+    const id = setInterval(() => setLiveIdx(k => (k + 1) % liveFrames.length), 700);
+    return () => clearInterval(id);
+  }, [gamePhase, liveFrames]);
+
   function handleCancelAnalysis() {
     abortControllerRef.current?.abort();
     abortExtraction();
+    releaseVideo();
     setGamePhase(GAME_PHASE.VIDEO_UPLOAD);
   }
 
@@ -576,7 +570,7 @@ export default function GameMode() {
   }
 
   if (gamePhase === GAME_PHASE.ASSISTANT_REF) {
-    return <AmputeeRefereeScreen isHe={isHe} onExit={() => setGamePhase(GAME_PHASE.CHOOSE_MODE)} />;
+    return <AmputeeRefereeScreen isHe={isHe} initialFile={refFile} onExit={() => { setRefFile(null); setGamePhase(GAME_PHASE.CHOOSE_MODE); }} />;
   }
 
   return (
@@ -737,6 +731,18 @@ export default function GameMode() {
               {t('game.analysisBatch', { current: analysisProgress.current, total: analysisProgress.total })}
             </p>
           </div>
+
+          {/* the frame under analysis now (the batch plays as a slideshow) + the events found at its time */}
+          {liveFrames[liveIdx] && (
+            <div className="relative rounded-xl overflow-hidden bg-black">
+              <img src={`data:image/jpeg;base64,${liveFrames[liveIdx].data}`} alt="" className="w-full" />
+              <span className="absolute top-2 left-2 bg-black/70 text-white text-xs font-mono rounded px-2 py-0.5">{formatTime(liveFrames[liveIdx].timestamp)}</span>
+              {events.filter(ev => Math.abs((ev.timestamp ?? -99) - liveFrames[liveIdx].timestamp) <= 2).map((ev, i) => {
+                const info = getEventTypeInfo(ev.type);
+                return <span key={i} className="absolute bottom-2 right-2 text-white text-sm font-bold rounded px-2 py-1" style={{ backgroundColor: info.color }}>{isHe ? info.he : info.en}</span>;
+              })}
+            </div>
+          )}
 
           {/* Live events appearing */}
           {events.length > 0 && (

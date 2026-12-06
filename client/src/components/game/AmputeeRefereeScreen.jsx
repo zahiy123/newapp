@@ -126,13 +126,14 @@ const KIND_TEXT = {
   manual: () => '🎥 בדיקת VAR — בקשת השופט (השניות האחרונות)',
 };
 
-export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
+export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile = null }) {
   const { user } = useAuth();
   const overlayRef = useRef(null);
   const { videoRef, active: camOn, start: startCam, stop: stopCam } = useCamera();
   // A GAME VIDEO instead of the camera (owner 2026-12-03: analyse a whole recorded game exactly like live) — the same
   // calibration, lock, detectors, engine, suggestions, VAR and report; the video's end = the end of the game
-  const [fileUrl, setFileUrl] = useState(null);
+  // an uploaded game from the Game Mode page → the video from the start (no camera)
+  const [fileUrl, setFileUrl] = useState(() => (initialFile ? URL.createObjectURL(initialFile) : null));
   const [fileOn, setFileOn] = useState(false);
   const [vid, setVid] = useState({ t: 0, dur: 0, paused: true, rate: 1 });
   const srcOn = camOn || fileOn;
@@ -187,7 +188,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const Hinv = useMemo(() => (H ? invert3(H) : null), [H]);
 
   // the camera + the models
-  useEffect(() => { startCam(); return () => { playersDet.stopLoop(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!initialFile) startCam(); return () => { playersDet.stopLoop(); stopBall(); crutch.stopLoop(); stopCam(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // THE VIDEO ELEMENT appears only after the setup step — the camera opened on mount had no element to attach to
   // (a black video: no pose, no ball, no crutches — found by the end-to-end harness, 2026-12-03). When the video
   // element appears without the stream, the camera is reopened ONTO it (→ camOn → the pose / ball / crutch loops).
