@@ -32,7 +32,11 @@ export const T = {
   touchAngle: 35,           // degrees — a ball direction change this big = a touch
   touchSpeedJump: 4,        // m/s — or a speed change this big
   footReach: 1.5,           // m — the toucher's foot within this of the ball
-  crutchReach: 0.6,         // m — a crutch tip within this = a crutch contact
+  crutchReach: 0.35,        // m — a crutch tip within this = a crutch contact (owner 12-06: was 0.6 — a crutch merely
+                            //     passing by the ball was flagged; now a TIGHT contact only)
+  crutchFootMargin: 0.4,    // m — … and the tip clearly closer to the ball than any foot that could have played it
+  touchMaxGap: 500,         // ms — the 3 ball samples of a crutch contact must be continuous (no detection gap)
+  tipFresh: 300,            // ms — the crutch tip seen at the moment of the contact (not a stale box)
   intentWindow: 800,        // ms — after a crutch contact: was the ball then controlled?
   slideSpeed: 2,            // m/s — a player going down at speed near the ball / an opponent
   strikeTipSpeed: 3.5,      // m/s — a crutch tip swung this fast into an opponent
@@ -42,7 +46,13 @@ export const T = {
   gkHoldBall: 400,          // ms — the ball still at the keeper's feet this long = he holds it (9.4)
   gkHoldReach: 1.0,         // m
   goalKickWindow: 4000,     // ms — a goal kick crossing the halfway line untouched within this = "on the fly" (7.3)
-  outHoldFrames: 2,
+  outHoldFrames: 3,         // an OUT = the ball seen beyond the line in 3 samples …
+  outHoldMs: 250,           // … over at least this long (owner 12-06: one jumpy detection made a kick-in)
+  outMargin: 0.75,          // m — clearly beyond the line (the calibration's error near the lines)
+  outApproach: 5,           // m — the ball's last position inside was this close to the line it crossed (no teleport)
+  outLastInMs: 1000,        // ms — … and seen inside this recently
+  outGkGuard: 3,            // m — a touch-line exit within this of the keeper is not an out (the ball is at his hands)
+  gkHeldMs: 500,            // ms — the ball at the keeper (≤ gkHoldReach × 1.5) this long before a goal-line exit = held
 };
 
 const other = (t) => (t === 'A' ? 'B' : 'A');
@@ -52,7 +62,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
   let nextId = 1;
   let seq = 1;
   const tracks = new Map();         // id → { id, foot, hist:[{t,x,y}], tips:[{t,pts}], lying, teamVotes, roleVotes, inAreaN, n, crutchN, last }
-  const ball = { hist: [], inside: false, outN: 0, out: false, insideSince: 0 };
+  const ball = { hist: [], inside: false, outN: 0, out: false, insideSince: 0, lastIn: null, outSince: 0 };
   let lastTouch = null;             // { t, trackId, team, by, at:{x,y}, lying }
   const pending = [];               // crutch contacts awaiting the intent window
   const cooldown = new Map();       // key → until (ms)
@@ -147,20 +157,24 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     // the contact happened between the last two ball samples — judge each player against both
     const at = { x: b.x, y: b.y };
     const pts = [{ x: b.x, y: b.y }, { x: c.x, y: c.y }];
+    // a CRUTCH contact needs continuous ball samples (a detection gap can fake a direction change)
+    const continuous = b.t - a.t <= T.touchMaxGap && c.t - b.t <= T.touchMaxGap;
     let foot = null; let footD = T.footReach; let crutch = null;
     for (const tr of tracks.values()) {
       const d = Math.min(...pts.map(q => dist(tr.foot, q)));
       if (d < footD) { footD = d; foot = tr; }
       // the GOALKEEPER has no crutches (an arm amputee) — his hand on the ball in his area is legal: a "crutch tip"
       // attributed to him (a neighbour's crutch box) never makes a crutch hand-pass
-      if (roleOf(tr) === 'gk') continue;
+      if (roleOf(tr) === 'gk' || !continuous) continue;
+      const cur = tr.tips[tr.tips.length - 1];
+      if (!cur || Math.abs(cur.t - c.t) > T.tipFresh) continue;
       for (const q of pts) {
         const tn = tipNear(tr, q);
         if (tn && tn.d < T.crutchReach && (!crutch || tn.d < crutch.tn.d)) crutch = { tr, tn };
       }
     }
     // a crutch contact: the tip closer than any foot that could have played it
-    if (crutch && (!foot || crutch.tn.d < footD - 0.2)) {
+    if (crutch && (!foot || crutch.tn.d < footD - T.crutchFootMargin)) {
       return { t: b.t, trackId: crutch.tr.id, team: teamOf(crutch.tr), by: 'crutch', at, speedBefore: s1, tip: crutch.tn, lying: crutch.tr.lying };
     }
     if (foot) return { t: b.t, trackId: foot.id, team: teamOf(foot), by: 'foot', at, speedBefore: s1, lying: foot.lying };
@@ -182,9 +196,11 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
       const last = after[after.length - 1];
       const directed = last && (last.x - p.at.x) * attackDir > 1.5 && speedAfter > 1;
       const approach = p.tip.toward > 1;
-      // INTENTIONAL = the crutch went TO the ball, then the ball was kept / trapped / sent on by it
+      // INTENTIONAL = the crutch went TO the ball (REQUIRED — a static / passing crutch is never a hand-pass), then the
+      // ball was kept / trapped / sent on by it (at least one, seen in ≥ 3 samples after the contact)
+      const effect = near > 0.6 || trapped || directed;
       const score = (approach ? 0.4 : 0) + (near > 0.6 ? 0.35 : 0) + (trapped ? 0.15 : 0) + (directed ? 0.15 : 0);
-      if (score >= 0.5) {
+      if (approach && effect && after.length >= 3 && score >= 0.55) {
         const s = offence(t, 'crutch_handball', tr, p.at, Math.min(0.95, 0.35 + score * 0.6),
           [approach && 'הקב נע אל הכדור', near > 0.6 && 'השחקן שלט בכדור אחרי המגע', trapped && 'הכדור נעצר על הקב', directed && 'הכדור הופנה קדימה'].filter(Boolean).join(' · '));
         if (s) out.push(s);
@@ -220,13 +236,32 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
       if (frame.ball) {
         ball.hist.push({ t, x: frame.ball.x, y: frame.ball.y });
         while (ball.hist.length && t - ball.hist[0].t > 2500) ball.hist.shift();
-        const exit = exitOf(frame.ball, pitch);
-        if (!exit) { ball.outN = 0; if (!ball.inside) ball.insideSince = t; ball.inside = true; }
-        // 3 / 4 / 5 — the ball left the pitch (held 2 frames, after being inside)
+        const exit = exitOf(frame.ball, pitch, T.outMargin);
+        if (!exitOf(frame.ball, pitch)) {
+          ball.outN = 0; if (!ball.inside) ball.insideSince = t; ball.inside = true;
+          ball.lastIn = { t, x: frame.ball.x, y: frame.ball.y };
+        }
+        // 3 / 4 / 5 — the ball left the pitch: CLEARLY beyond the line (outMargin), in 3 samples over ≥ 250 ms, coming
+        // from a position near that line seen < 1 s before (no detection jump), and not the ball at the keeper
         if (exit && ball.inside && !ball.out) {
+          if (ball.outN === 0) ball.outSince = t;
           ball.outN += 1;
-          if (ball.outN >= T.outHoldFrames) {
+          if (ball.outN >= T.outHoldFrames && t - ball.outSince >= T.outHoldMs) {
             ball.out = true; ball.inside = false;
+            const li = ball.lastIn;
+            const toLine = !li ? Infinity : exit === 'touch_line' ? Math.min(li.y, pitch.width - li.y)
+              : exit === 'goal_line_left' ? li.x : pitch.length - li.x;
+            const keepers = [...tracks.values()].filter(tr => roleOf(tr) === 'gk' && t - (tr.last ?? t) < 1000);
+            const nearKeeper = (pt, r) => keepers.some(k => dist(k.foot, pt) <= r);
+            const heldByKeeper = keepers.some(k => {
+              const recent = ball.hist.filter(h => h.t <= ball.outSince && ball.outSince - h.t <= T.gkHeldMs);
+              return recent.length >= 2 && recent.every(h => dist(h, k.foot) <= T.gkHoldReach * 1.5);
+            });
+            const plausible = li && ball.outSince - li.t <= T.outLastInMs && toLine <= T.outApproach;
+            const keeperBall = exit === 'touch_line' ? (li && nearKeeper(li, T.outGkGuard)) || nearKeeper(frame.ball, T.outGkGuard) : heldByKeeper;
+            if (!plausible || keeperBall) {
+              ball.outN = 0; ball.out = false;     // not an out: it must come back inside to count again
+            } else {
             const lt = lastTouch && t - lastTouch.t < 6000 ? lastTouch : null;
             if (exit === 'touch_line') {
               const d = touchLineDecision({ lastTouchTeam: lt?.team || null });
@@ -234,11 +269,12 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
             } else {
               const side = exit === 'goal_line_left' ? 'left' : 'right';
               const defending = state.sides.A === side ? 'A' : 'B';
-              const crossing = ball.hist[ball.hist.length - 2] || frame.ball;
+              const crossing = li || frame.ball;                                 // the last point seen inside
               const d = goalLineDecision({ betweenPosts: betweenPosts(crossing.y, pitch), defendingTeam: defending, lastTouchTeam: lt?.team || null });
               out.push(suggest({ t, kind: d.type, to: d.to, location: { x: side === 'left' ? 0 : pitch.length, y: crossing.y },
                 confidence: d.type === 'goal' ? 0.7 : (lt?.team ? 0.75 : 0.5),
                 note: d.type === 'goal' ? 'הגובה מתחת לקורה (2.2 מ׳) לא נראה ממצלמה אחת — לאשר' : (lt?.team ? null : 'לא ברור מי נגע אחרון') }));
+            }
             }
           }
         }

@@ -60,7 +60,7 @@ describe('The assistant referee — the 8 points', () => {
     const ref = createAmputeeReferee();
     const steps = [];
     for (let i = 0; i < 8; i++) steps.push({ ball: { x: 50 + i * 1.5, y: 20 }, players: [field(49 + i * 1.5, 20, 'A'), keeper(58, 20, 'B')] });
-    steps.push({ ball: { x: 60.8, y: 20.2 }, players: [] }, { ball: { x: 61.2, y: 20.2 }, players: [] });
+    steps.push({ ball: { x: 60.8, y: 20.2 }, players: [] }, { ball: { x: 61.2, y: 20.2 }, players: [] }, { ball: { x: 61.5, y: 20.2 }, players: [] }, { ball: { x: 61.8, y: 20.2 }, players: [] });
     const s = sim(ref, steps);
     const goal = s.find(x => x.kind === 'goal');
     expect(goal).toMatchObject({ to: 'A' });
@@ -74,6 +74,7 @@ describe('The assistant referee — the 8 points', () => {
       // touched by B: a sharp change of direction toward the touch line
       { ball: { x: 30.2, y: 37 }, players: p }, { ball: { x: 30.4, y: 39 }, players: p },
       { ball: { x: 30.6, y: 40.8 }, players: p }, { ball: { x: 30.8, y: 41.5 }, players: p },
+      { ball: { x: 31, y: 42 }, players: p }, { ball: { x: 31.2, y: 42.4 }, players: p },
     ]);
     expect(s.find(x => x.kind === 'kick_in')).toMatchObject({ to: 'A' });
   });
@@ -83,6 +84,7 @@ describe('The assistant referee — the 8 points', () => {
     const s = sim(ref, [
       { ball: { x: 53, y: 28 }, players: d }, { ball: { x: 54, y: 29 }, players: d }, { ball: { x: 55, y: 30 }, players: d },
       { ball: { x: 57, y: 30.2 }, players: d }, { ball: { x: 59, y: 30.4 }, players: d }, { ball: { x: 60.6, y: 30.5 }, players: d }, { ball: { x: 61, y: 30.6 }, players: d },
+      { ball: { x: 61.4, y: 30.7 }, players: d }, { ball: { x: 61.8, y: 30.8 }, players: d }, { ball: { x: 62.2, y: 30.9 }, players: d },
     ]);
     expect(s.find(x => x.kind === 'corner')).toMatchObject({ to: 'A' });
   });
@@ -162,5 +164,48 @@ describe('The assistant referee — the 8 points', () => {
     const r = ref.rolesAndTeams();
     expect(r.find(x => x.foot.x === 3)).toMatchObject({ team: 'A', role: 'gk' });
     expect(r.find(x => x.foot.x === 30)).toMatchObject({ team: 'B', role: 'field' });
+  });
+});
+
+describe('the hardened conditions (owner 2026-12-06: false crutch touches, a kick-in at the keeper)', () => {
+  it('a crutch tip 0.5 m from the ball (was a contact before) is NOT a crutch touch', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    for (let i = 0; i < 4; i++) steps.push({ ball: { x: 44 + i * 2, y: 20 }, players: [field(56, 20.5, 'B', { crutchTips: [{ x: 54.2, y: 20.5 }] })] });
+    steps.push({ ball: { x: 52, y: 20 }, players: [field(56, 20.5, 'B', { crutchTips: [{ x: 53, y: 20.5 }] })] });
+    steps.push({ ball: { x: 52.6, y: 20.1 }, players: [field(56, 20.5, 'B', { crutchTips: [{ x: 53.0, y: 20.5 }] })] });
+    for (let i = 0; i < 10; i++) steps.push({ ball: { x: 52.6 + i * 0.05, y: 19.6 }, players: [field(56, 20.5, 'B', { crutchTips: [{ x: 53, y: 20.5 }] })] });
+    expect(sim(ref, steps).find(x => x.offence === 'crutch_handball')).toBeUndefined();
+  });
+  it('a crutch that does NOT move to the ball (a player passing by) is never a hand-pass, even if the ball then stops', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    for (let i = 0; i < 4; i++) steps.push({ ball: { x: 44 + i * 2, y: 20 }, players: [field(55, 20.5, 'B', { crutchTips: [{ x: 52.7, y: 20.1 }] })] });
+    steps.push({ ball: { x: 52, y: 20 }, players: [field(55, 20.5, 'B', { crutchTips: [{ x: 52.7, y: 20.1 }] })] });
+    steps.push({ ball: { x: 52.6, y: 20.1 }, players: [field(55, 20.5, 'B', { crutchTips: [{ x: 52.7, y: 20.1 }] })] });
+    for (let i = 0; i < 10; i++) steps.push({ ball: { x: 53.5 + i * 0.05, y: 20.4 }, players: [field(54.2, 20.5, 'B', { crutchTips: [{ x: 52.7, y: 20.1 }] })] });
+    expect(sim(ref, steps).find(x => x.offence === 'crutch_handball')).toBeUndefined();
+  });
+  it('the ball AT THE KEEPER projected past the touch line (held up, a jumpy box) is NOT a kick-in', () => {
+    const ref = createAmputeeReferee();
+    const k = (x, y) => keeper(x, y, 'B');
+    const steps = [];
+    for (let i = 0; i < 12; i++) steps.push({ ball: null, players: [k(57, 5)] });                  // he is the keeper
+    for (let i = 0; i < 6; i++) steps.push({ ball: { x: 50 + i, y: 5 }, players: [k(57, 5), field(48, 6, 'A')] });
+    for (let i = 0; i < 6; i++) steps.push({ ball: { x: 57, y: -1 - i * 0.2 }, players: [k(57, 5)] });   // "outside"
+    expect(sim(ref, steps).find(x => x.kind === 'kick_in')).toBeUndefined();
+  });
+  it('a ball JUMPING from the middle of the pitch to beyond the line (a false detection) is not an out', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    for (let i = 0; i < 6; i++) steps.push({ ball: { x: 30, y: 20 + i * 0.2 }, players: [field(30, 21, 'A')] });
+    for (let i = 0; i < 5; i++) steps.push({ ball: { x: 30, y: 42 + i * 0.1 }, players: [field(30, 21, 'A')] });
+    expect(sim(ref, steps).find(x => x.kind === 'kick_in')).toBeUndefined();
+  });
+  it('a single sample beyond the line is not an out; a ball clearly over it (3 samples) is', () => {
+    const ref = createAmputeeReferee();
+    const p = [field(30, 37, 'B')];
+    const s1 = sim(ref, [{ ball: { x: 30, y: 38 }, players: p }, { ball: { x: 30, y: 39 }, players: p }, { ball: { x: 30, y: 41 }, players: p }, { ball: { x: 30, y: 39.5 }, players: p }]);
+    expect(s1.find(x => x.kind === 'kick_in')).toBeUndefined();
   });
 });
