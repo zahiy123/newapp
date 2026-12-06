@@ -209,3 +209,24 @@ describe('the hardened conditions (owner 2026-12-06: false crutch touches, a kic
     expect(s1.find(x => x.kind === 'kick_in')).toBeUndefined();
   });
 });
+
+describe('the goalkeeper — an active player of his own team (owner 2026-12-06)', () => {
+  it('his team = the end he guards, whatever his kit colour votes say; his touch → the restart is right', () => {
+    const ref = createAmputeeReferee({ sides: { A: 'left', B: 'right' } });
+    // A's keeper in the LEFT goal area, his different kit voted as 'B' by the colours
+    const gk = (x, y) => ({ foot: { x, y }, team: 'B', role: 'gk', crutchTips: [] });
+    const steps = [];
+    for (let i = 0; i < 12; i++) steps.push({ ball: null, players: [gk(3, 21.5)] });
+    expect(ref.rolesAndTeams()[0] ?? null).toBeNull();
+    sim(ref, steps);
+    expect(ref.rolesAndTeams()[0]).toMatchObject({ role: 'gk', team: 'A' });
+    // a shot comes at him, he parries it wide over HIS goal line → a CORNER for B (the defenders touched last)
+    const s = sim(ref, [
+      { ball: { x: 8, y: 22 }, players: [gk(3, 21.5)] }, { ball: { x: 6, y: 21.5 }, players: [gk(3, 21.5)] }, { ball: { x: 4, y: 21 }, players: [gk(3, 21.5)] },
+      { ball: { x: 2.5, y: 23 }, players: [gk(3, 21.5)] }, { ball: { x: 1, y: 25 }, players: [gk(3, 21.5)] },
+      { ball: { x: -0.8, y: 27 }, players: [gk(3, 21.5)] }, { ball: { x: -1.2, y: 27.5 }, players: [gk(3, 21.5)] }, { ball: { x: -1.6, y: 28 }, players: [gk(3, 21.5)] }, { ball: { x: -2, y: 28.5 }, players: [gk(3, 21.5)] },
+    ]);
+    expect(ref.lastTouch()).toMatchObject({ team: 'A' });
+    expect(s.find(x => x.kind === 'corner')).toMatchObject({ to: 'B' });
+  });
+});

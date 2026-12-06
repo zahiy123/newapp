@@ -20,6 +20,50 @@ export function calibrationTargets(preset, P = AMPUTEE_PITCH) {
   }
 }
 
+/**
+ * THE PITCH'S LANDMARKS (owner 2026-12-06: "99% of the time the whole pitch is not in the frame"): any 4 of these
+ * that the camera sees calibrate the pitch — a goal-area corner, a post, the penalty mark, the halfway line's end,
+ * the centre… (y = 0 is the FAR touch line, x = 0 the LEFT goal line, as the camera sees them).
+ */
+export function pitchLandmarks(P = AMPUTEE_PITCH) {
+  const L = P.length; const W = P.width; const c = W / 2; const a = P.goalAreaWidth / 2; const d = P.goalAreaDepth; const g = P.goalWidth / 2;
+  const m = P.penaltyMark; const r = P.centreCircle || 6;
+  return [
+    { id: 'corner_fl', he: 'פינה שמאלית רחוקה', x: 0, y: 0 }, { id: 'corner_fr', he: 'פינה ימנית רחוקה', x: L, y: 0 },
+    { id: 'corner_nr', he: 'פינה ימנית קרובה', x: L, y: W }, { id: 'corner_nl', he: 'פינה שמאלית קרובה', x: 0, y: W },
+    { id: 'half_far', he: 'קו האמצע — בקו הצד הרחוק', x: L / 2, y: 0 }, { id: 'half_near', he: 'קו האמצע — בקו הצד הקרוב', x: L / 2, y: W },
+    { id: 'centre', he: 'נקודת האמצע', x: L / 2, y: c },
+    { id: 'circle_far', he: 'עיגול האמצע — הנקודה הרחוקה', x: L / 2, y: c - r }, { id: 'circle_near', he: 'עיגול האמצע — הנקודה הקרובה', x: L / 2, y: c + r },
+    { id: 'gl_l_far', he: 'רחבה שמאלית — פגישת הרחבה בקו השער (רחוק)', x: 0, y: c - a }, { id: 'gl_l_near', he: 'רחבה שמאלית — פגישת הרחבה בקו השער (קרוב)', x: 0, y: c + a },
+    { id: 'ga_l_far', he: 'רחבה שמאלית — פינה רחוקה', x: d, y: c - a }, { id: 'ga_l_near', he: 'רחבה שמאלית — פינה קרובה', x: d, y: c + a },
+    { id: 'post_l_far', he: 'שער שמאלי — הקורה הרחוקה', x: 0, y: c - g }, { id: 'post_l_near', he: 'שער שמאלי — הקורה הקרובה', x: 0, y: c + g },
+    { id: 'pen_l', he: 'נקודת הפנדל השמאלית', x: m, y: c },
+    { id: 'gl_r_far', he: 'רחבה ימנית — פגישת הרחבה בקו השער (רחוק)', x: L, y: c - a }, { id: 'gl_r_near', he: 'רחבה ימנית — פגישת הרחבה בקו השער (קרוב)', x: L, y: c + a },
+    { id: 'ga_r_far', he: 'רחבה ימנית — פינה רחוקה', x: L - d, y: c - a }, { id: 'ga_r_near', he: 'רחבה ימנית — פינה קרובה', x: L - d, y: c + a },
+    { id: 'post_r_far', he: 'שער ימני — הקורה הרחוקה', x: L, y: c - g }, { id: 'post_r_near', he: 'שער ימני — הקורה הקרובה', x: L, y: c + g },
+    { id: 'pen_r', he: 'נקודת הפנדל הימנית', x: L - m, y: c },
+  ];
+}
+
+/** The pitch points (metres) of the chosen landmarks, in order. */
+export function landmarkTargets(ids, P = AMPUTEE_PITCH) {
+  const all = Object.fromEntries(pitchLandmarks(P).map(l => [l.id, [l.x, l.y]]));
+  return ids.map(id => all[id]).filter(Boolean);
+}
+
+/**
+ * Are 4 pitch points a usable calibration? No 3 of them (nearly) on one line — every triangle ≥ minArea m².
+ * (4 points along one line — e.g. the goal line's posts and corners — cannot fix the pitch.)
+ */
+export function calibrationUsable(pts, minArea = 4) {
+  if (!pts || pts.length !== 4) return false;
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (let k = j + 1; k < 4; k++) {
+    const [a, b, c] = [pts[i], pts[j], pts[k]];
+    if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2 < minArea) return false;
+  }
+  return true;
+}
+
 // Solve the 8×8 linear system for the homography (DLT with h33 = 1), Gaussian elimination
 function solve(A, b) {
   const n = b.length;

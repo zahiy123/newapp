@@ -148,3 +148,43 @@ export function refineCorners(corners, targets, pts, dt, w, h, { step = 0.006, m
   const after = fitScore(cur, targets, pts, dt, w, h);
   return { corners: cur, score: after.score, coverage: after.coverage, before: before.score };
 }
+
+/** A small grayscale copy of an RGBA frame (for the camera-motion estimate). */
+export function toGray(rgba, w, h) {
+  const g = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * rgba[j] + 0.587 * rgba[j + 1] + 0.114 * rgba[j + 2];
+  return g;
+}
+
+/**
+ * THE CAMERA'S MOTION between two frames (owner 2026-12-06: the camera pans all game long): the global shift
+ * (dx, dy in px of these small frames) that best aligns the new frame to the previous one — a mean-absolute-difference
+ * search over ±r px on the central area (the players move, the pitch / the stands / the lines move with the camera).
+ * → { dx, dy, conf } — conf (0–1): how much better the best shift is than the typical one (a flat frame → ~0).
+ */
+export function globalShift(prev, cur, w, h, r = 8, stride = 2) {
+  // (the top 15% is skipped — a broadcast's score / clock graphics stay still while the camera pans)
+  const x0 = r + Math.floor(w * 0.05); const x1 = w - r - Math.floor(w * 0.05);
+  const y0 = Math.max(r, Math.floor(h * 0.15)); const y1 = h - r - Math.floor(h * 0.05);
+  const side = 2 * r + 1; const grid = new Float64Array(side * side);
+  let best = Infinity; let bdx = 0; let bdy = 0;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      let sum = 0; let n = 0;
+      for (let y = y0; y < y1; y += stride) {
+        const ro = y * w; const rc = (y + dy) * w;
+        for (let x = x0; x < x1; x += stride) { sum += Math.abs(prev[ro + x] - cur[rc + x + dx]); n += 1; }
+      }
+      const m = sum / n; grid[(dy + r) * side + (dx + r)] = m;
+      if (m < best || (m === best && Math.abs(dx) + Math.abs(dy) < Math.abs(bdx) + Math.abs(bdy))) { best = m; bdx = dx; bdy = dy; }
+    }
+  }
+  const sorted = Array.from(grid).sort((a, b) => a - b);
+  const typical = sorted[Math.floor(sorted.length / 2)];
+  // SUB-PIXEL: a parabola through the best cell and its two neighbours, on each axis (a slow pan is < 1 px a look)
+  const at = (dx, dy) => grid[(dy + r) * side + (dx + r)];
+  const sub = (m1, m0, p1) => { const d = m1 - 2 * m0 + p1; return d > 1e-9 ? Math.max(-0.5, Math.min(0.5, (m1 - p1) / (2 * d))) : 0; };
+  const fx = Math.abs(bdx) < r ? sub(at(bdx - 1, bdy), best, at(bdx + 1, bdy)) : 0;
+  const fy = Math.abs(bdy) < r ? sub(at(bdx, bdy - 1), best, at(bdx, bdy + 1)) : 0;
+  return { dx: bdx + fx, dy: bdy + fy, conf: typical > 0 ? Math.max(0, Math.min(1, 1 - best / typical)) : 0 };
+}

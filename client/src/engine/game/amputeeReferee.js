@@ -72,7 +72,12 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
   let keeperHold = null;            // { trackId, since } — the keeper holding the ball on the ground (9.4)
   const state = { sides: { ...sides } };
 
-  const teamOf = (tr) => vote(tr.teamVotes);
+  // THE GOALKEEPER'S TEAM = the end he guards (owner 12-06: his kit is a different colour — the shirt colours of the
+  // two teams cannot tell his team, and a wrong team turned his save into a corner); a field player's = the colour votes
+  const teamOf = (tr) => {
+    if (tr.foot && roleOf(tr) === 'gk') { const side = tr.foot.x < pitch.length / 2 ? 'left' : 'right'; return state.sides.A === side ? 'A' : 'B'; }
+    return vote(tr.teamVotes);
+  };
   const roleOf = (tr) => {
     // the goalkeeper: mostly inside a goal area and (almost) never on crutches
     if (tr.n >= 10 && tr.inAreaN / tr.n > 0.7 && tr.crutchN / tr.n < 0.2) return 'gk';
