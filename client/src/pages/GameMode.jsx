@@ -569,6 +569,9 @@ export default function GameMode() {
     return types[type] || { color: '#6b7280', he: type, en: type };
   }
 
+  // amputee football: both modes (live / a video) run the WAFF assistant referee
+  const isAmputee = selectedSport?.key === 'footballAmputee';
+
   if (gamePhase === GAME_PHASE.ASSISTANT_REF) {
     return <AmputeeRefereeScreen isHe={isHe} initialFile={refFile} onExit={() => { setRefFile(null); setGamePhase(GAME_PHASE.CHOOSE_MODE); }} />;
   }
@@ -616,12 +619,12 @@ export default function GameMode() {
 
           <div className="grid grid-cols-2 gap-4">
             <button
-              onClick={() => setGamePhase(GAME_PHASE.SETUP_TEAMS)}
+              onClick={() => { if (isAmputee) { setRefFile(null); setGamePhase(GAME_PHASE.ASSISTANT_REF); } else setGamePhase(GAME_PHASE.SETUP_TEAMS); }}
               className="p-6 rounded-xl border-2 border-gray-200 hover:border-green-500 transition text-center space-y-3 group"
             >
               <div className="text-4xl group-hover:scale-110 transition-transform">&#127909;</div>
               <div className="font-bold text-gray-800">{t('game.liveGame')}</div>
-              <p className="text-xs text-gray-500">{t('game.liveGameDesc')}</p>
+              <p className="text-xs text-gray-500">{isAmputee ? (isHe ? 'מצלמה חיה + שיפוט עזר לפי חוקי WAFF' : 'Live camera + WAFF assistant referee') : t('game.liveGameDesc')}</p>
             </button>
 
             <button
@@ -630,19 +633,16 @@ export default function GameMode() {
             >
               <div className="text-4xl group-hover:scale-110 transition-transform">&#128229;</div>
               <div className="font-bold text-gray-800">{t('game.uploadVideo')}</div>
-              <p className="text-xs text-gray-500">{t('game.uploadVideoDesc')}</p>
+              <p className="text-xs text-gray-500">{isAmputee ? (isHe ? 'סרטון משחק + אותו שיפוט עזר, בזמן אמת על הווידאו' : 'A game video + the same assistant referee, live on the video') : t('game.uploadVideoDesc')}</p>
             </button>
           </div>
 
-          {selectedSport.key === 'footballAmputee' && (
-            <button
-              onClick={() => setGamePhase(GAME_PHASE.ASSISTANT_REF)}
-              className="w-full p-5 rounded-xl border-2 border-emerald-600 bg-emerald-50 hover:bg-emerald-100 transition text-center space-y-1"
-            >
-              <div className="text-3xl">{'🧑‍⚖️'}</div>
-              <div className="font-bold text-emerald-900">{isHe ? 'שופט עזר חכם (חדש)' : 'Smart assistant referee (new)'}</div>
-              <p className="text-xs text-emerald-800">{isHe ? 'לפי חוקי WAFF: גולים, חוצים בבעיטה, קרנות ובעיטות שער, יד בקב, גלישות, שוער מחוץ לרחבה, פנדלים — אתה מאשר כל החלטה' : 'By the WAFF laws — you confirm every decision'}</p>
-            </button>
+          {/* amputee football: BOTH modes run the same WAFF assistant referee (one engine, one rulebook) */}
+          {isAmputee && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900 space-y-1">
+              <div className="font-bold">{'🧑‍⚖️'} {isHe ? 'בשני המצבים: שופט עזר חכם לפי חוקי WAFF' : 'Both modes: the smart assistant referee (WAFF laws)'}</div>
+              <div>{isHe ? 'הצעות לגולים, חוצים בבעיטה, קרנות ובעיטות שער, יד בקב, גלישות, שוער מחוץ לרחבה ופנדלים — אתה מאשר או דוחה כל החלטה, עם VAR ודוח אנליטי בסוף.' : 'Goals, kick-ins, corners, goal kicks, crutch handballs, slides, the keeper outside his area, penalties — you confirm every decision; VAR and an analytic report.'}</div>
+            </div>
           )}
 
           <button
