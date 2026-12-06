@@ -13,6 +13,7 @@ import { useCrutchDetection } from '../../hooks/useCrutchDetection';
 import { usePlayerDetection } from '../../hooks/usePlayerDetection';
 import { boxesToPlayers } from '../../engine/game/playerBoxes';
 import { createReadiness } from '../../engine/game/readiness';
+import { createMatchStats } from '../../engine/game/matchStats';
 import { useWhistle } from '../../hooks/useWhistle';
 import { apiUrl, authFetch } from '../../utils/api';
 import { db } from '../../services/firebase';
@@ -129,6 +130,13 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   const { user } = useAuth();
   const overlayRef = useRef(null);
   const { videoRef, active: camOn, start: startCam, stop: stopCam } = useCamera();
+  // A GAME VIDEO instead of the camera (owner 2026-12-03: analyse a whole recorded game exactly like live) — the same
+  // calibration, lock, detectors, engine, suggestions, VAR and report; the video's end = the end of the game
+  const [fileUrl, setFileUrl] = useState(null);
+  const [fileOn, setFileOn] = useState(false);
+  const [vid, setVid] = useState({ t: 0, dur: 0, paused: true, rate: 1 });
+  const srcOn = camOn || fileOn;
+  const finishRef = useRef(null);                        // the latest finish() — the video's end calls it
   // the PLAYERS: RF-DETR (COCO 'person', Apache 2.0) — MediaPipe pose found almost no player in a wide shot
   const playersDet = usePlayerDetection();
   // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
@@ -185,22 +193,29 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
   // element appears without the stream, the camera is reopened ONTO it (→ camOn → the pose / ball / crutch loops).
   useEffect(() => {
     const v = videoRef.current;
-    if (step !== 'setup' && v && !v.srcObject) { stopCam(); startCam(); }
-  }, [step]);                                                                                       // eslint-disable-line react-hooks/exhaustive-deps
+    if (step === 'setup' || !v) return;
+    if (fileUrl) {
+      if (v.getAttribute('src') !== fileUrl) {
+        v.srcObject = null; v.src = fileUrl; v.muted = true;
+        v.onloadeddata = () => setFileOn(true);
+        v.onended = () => finishRef.current?.();
+      }
+    } else if (!v.srcObject) { stopCam(); startCam(); }
+  }, [step, fileUrl]);                                                                              // eslint-disable-line react-hooks/exhaustive-deps
   // the crutch model is big (~35 MB): it starts whenever it has loaded, the referee does not wait for it
   useEffect(() => {
     const v = videoRef.current;
-    if (!camOn || !v || !crutch.ready) return;
+    if (!srcOn || !v || !crutch.ready) return;
     const go = () => crutch.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
-  }, [camOn, crutch.ready]);                                                                        // eslint-disable-line react-hooks/exhaustive-deps
+  }, [srcOn, crutch.ready]);                                                                        // eslint-disable-line react-hooks/exhaustive-deps
   // the ball model (~30 MB) starts whenever it has loaded
   useEffect(() => {
     const v = videoRef.current;
-    if (!camOn || !v || !ballTracker.ready) return;
+    if (!srcOn || !v || !ballTracker.ready) return;
     const go = () => ballTracker.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
-  }, [camOn, ballTracker.ready]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [srcOn, ballTracker.ready]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
   // the PITCH FILTER: a "ball" counts only on the calibrated pitch (+ 3 m: a ball just out for a kick-in / corner)
   // — never in the trees, the sky or the stands. Before the calibration: no filter.
   const onPitch = useMemo(() => {
@@ -230,14 +245,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const id = setInterval(() => setCrutchInfo(crutch.isRunning() ? { ms: crutch.lastMs() } : null), 2000);
     return () => clearInterval(id);
   }, [crutch.ready]);                                                                               // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (camOn) t0.current = performance.now(); }, [camOn]);
+  useEffect(() => { if (srcOn) t0.current = performance.now(); }, [srcOn]);
   // the player model starts whenever it has loaded
   useEffect(() => {
     const v = videoRef.current;
-    if (!camOn || !v || !playersDet.ready) return;
+    if (!srcOn || !v || !playersDet.ready) return;
     const go = () => playersDet.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
-  }, [camOn, playersDet.ready]);                                                                                      // eslint-disable-line react-hooks/exhaustive-deps
+  }, [srcOn, playersDet.ready]);                                                                                      // eslint-disable-line react-hooks/exhaustive-deps
 
   // the models' first download (then they are kept on the device — the next game starts offline)
   useEffect(() => {
@@ -247,6 +262,10 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
 
   // the referee engine, with the ends the referee chose
   useEffect(() => { refRef.current = createAmputeeReferee({ pitch, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide, pitch]);
+  const statsRef = useRef(null);
+  const periodRef = useRef(1);
+  useEffect(() => { statsRef.current = createMatchStats({ pitchLength: pitch.length, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide, pitch]);
+  useEffect(() => { periodRef.current = match.period; }, [match.period]);
 
   // the clock (stoppages: the referee pauses it)
   useEffect(() => {
@@ -360,6 +379,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
       const ball = b?.detected ? toPitch(H, b.x, b.y + b.h / 2) : null;
       const now = performance.now() - t0.current;
       const fresh = refRef.current.update({ t: now, ball, players });
+      statsRef.current?.update({ t: now, ball, lastTouch: refRef.current.lastTouch(), players: players.length, period: periodRef.current });
       if (fresh.length) {
         shortWhistle?.();
         const snap = snapshot(v);
@@ -432,6 +452,19 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     }
   }
 
+  // the video file: the time, play / pause (= the game clock), skip, speed
+  useEffect(() => {
+    if (!fileUrl) return undefined;
+    const id = setInterval(() => { const v = videoRef.current; if (v) setVid({ t: v.currentTime || 0, dur: v.duration || 0, paused: v.paused, rate: v.playbackRate }); }, 500);
+    return () => clearInterval(id);
+  }, [fileUrl]);                                                                                    // eslint-disable-line react-hooks/exhaustive-deps
+  const playVideo = (on) => {
+    const v = videoRef.current; if (!v || !fileUrl) return;
+    if (on) { v.play().catch(() => {}); if (step === 'live') setRunning(true); } else { v.pause(); if (step === 'live') setRunning(false); }
+  };
+  const skip = (sec) => { const v = videoRef.current; if (v) v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.5, v.currentTime + sec)); };
+  // the lock and the live game need the video playing
+  useEffect(() => { if (fileUrl && fileOn && (step === 'ready' || step === 'live')) videoRef.current?.play().catch(() => {}); }, [step, fileOn]);   // eslint-disable-line react-hooks/exhaustive-deps
   const goReady = () => { trackerRef.current.reset(); readinessRef.current.reset(); setReadiness(null); setStep('ready'); };
 
   // ---------------- the referee's decisions ----------------
@@ -492,6 +525,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     const wasLast = match.period >= match.periods;
     manual({ type: 'period_end' });
     refRef.current?.swapSides();
+    statsRef.current?.swapSides();
     setClock(0);
     longWhistle?.();
     if (!wasLast) setBreakTimer({ kind: 'half', until: wallClock() + WAFF.halfTimeMaxMin * 60000 });   // ≤ 10 min (Law 6)
@@ -530,8 +564,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
       corners: match.log.filter(e => e.type === 'corner' && e.team === team).length,
       kickIns: match.log.filter(e => e.type === 'kick_in' && e.team === team).length,
     });
+    const byKind = {};
+    for (const d of decided) { const k = d.s.kind === 'offence' || d.s.kind === 'penalty' ? (d.s.offence || d.s.kind) : d.s.kind; byKind[k] = byKind[k] || { confirmed: 0, rejected: 0 }; byKind[k][d.verdict] += 1; }
     const r = {
       sport: 'footballAmputee', teams, score: match.score, A: byTeam('A'), B: byTeam('B'),
+      analytics: statsRef.current?.summary() || null, byKind, source: fileUrl ? 'video' : 'camera',
       suggestions: { confirmed: decided.filter(d => d.verdict === 'confirmed').length, rejected: decided.filter(d => d.verdict === 'rejected').length },
       deep: deep.map(d => ({ kind: d.s.kind, offence: d.s.offence || null, team: d.s.against || d.s.to, clock: d.s.clock, verdict: d.verdict, confidence: d.s.confidence, var: d.var ? { isFoul: d.var.isFoul ?? null, reason: d.var.reason || '' } : null })),
       log: match.log.map(e => ({ type: e.type, team: e.team, offence: e.offence || null, color: e.color || null, clock: e.clock ?? null, source: e.source, rejected: e.rejected || null })),
@@ -539,6 +576,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
     setReport(r);
     if (user) addDoc(collection(db, 'users', user.uid, 'games'), { ...r, date: serverTimestamp(), mode: 'assistant_referee' }).catch(() => {});
   }
+
+  // the video's end = the end of the game (the latest finish(), set after each render)
+  useEffect(() => { finishRef.current = finish; });
 
   // ---------------- the UI ----------------
   const tapHint = step === 'calibrate'
@@ -559,6 +599,28 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
             </div>
           ))}
         </div>
+        {report.analytics && (
+          <div className="bg-white rounded-xl shadow p-4 space-y-3 text-sm">
+            <div className="font-bold">{'📊'} {isHe ? `ניתוח המשחק (${report.analytics.minutes} דק׳ משחק${report.source === 'video' ? ', מסרטון' : ''})` : 'Game analytics'}</div>
+            {report.analytics.possession.A != null && (
+              <div>
+                <div className="flex justify-between text-xs"><span>{teams.A} {report.analytics.possession.A}%</span><span>{isHe ? 'החזקת כדור' : 'Possession'}</span><span>{report.analytics.possession.B}% {teams.B}</span></div>
+                <div className="flex h-3 rounded overflow-hidden"><div className="bg-blue-600" style={{ width: `${report.analytics.possession.A}%` }} /><div className="bg-red-600 flex-1" /></div>
+              </div>
+            )}
+            {report.analytics.thirdsForA.middle != null && (
+              <div className="text-xs">{isHe ? `איפה היה הכדור (מבט של ${teams.A}): שליש הגנה ${report.analytics.thirdsForA.defensive}% · אמצע ${report.analytics.thirdsForA.middle}% · שליש התקפה ${report.analytics.thirdsForA.attacking}%` : ''}</div>
+            )}
+            <div className="text-xs">{isHe ? `נגיעות בכדור: ${teams.A} ${report.analytics.touches.A} · ${teams.B} ${report.analytics.touches.B}${report.analytics.topSpeedKmh ? ` · מהירות כדור מרבית ~${report.analytics.topSpeedKmh} קמ״ש` : ''}` : ''}</div>
+            {Object.keys(report.analytics.halves).length > 1 && (
+              <div className="text-xs">{isHe ? 'החזקה לפי מחצית: ' : ''}{Object.entries(report.analytics.halves).map(([k, v]) => `${Number(k) > 2 ? `הארכה ${k - 2}` : `מחצית ${k}`}: ${v.A ?? '—'}%–${v.B ?? '—'}%`).join(' · ')}</div>
+            )}
+            {Object.keys(report.byKind || {}).length > 0 && (
+              <div className="text-xs">{isHe ? 'הצעות המערכת לפי סוג: ' : ''}{Object.entries(report.byKind).map(([k, v]) => `${(OFFENCES[k]?.he) || { goal: 'גול', kick_in: 'חוץ', corner: 'קרן', goal_kick: 'בעיטת שער' }[k] || k} ${v.confirmed}✓/${v.rejected}✕`).join(' · ')}</div>
+            )}
+            <div className="text-xs text-gray-500">{isHe ? `אמינות הניתוח: הכדור זוהה ב-${report.analytics.coverage.ball ?? 0}% מזמן המשחק, שחקנים ב-${report.analytics.coverage.players ?? 0}%. החזקה = הזמן מאז הנגיעה האחרונה של כל קבוצה.` : ''}</div>
+          </div>
+        )}
         <div className="bg-white rounded-xl shadow p-4 space-y-2">
           <div className="font-bold">{'🔎'} {isHe ? 'ניתוח עמוק — כל אירוע שסומן, עם בדיקת VAR' : 'Deep analysis — every flagged incident, with the VAR'}</div>
           <div className="text-xs text-gray-500">{isHe ? `הצעות המערכת: ${report.suggestions.confirmed} אושרו · ${report.suggestions.rejected} נדחו` : ''}</div>
@@ -613,6 +675,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
             </label>
           </div>
           <div className="text-xs text-gray-500">{isHe ? `חוקים: ${WAFF.players} מול ${WAFF.players} · 2×${WAFF.halfMin} דק׳ · אין נבדל · חוץ בבעיטה · קב = יד · אסור תיקול גלישה · השוער לא יוצא מהרחבה (10×8 מ׳) · פסק זמן אחד לקבוצה במחצית (דקה) · עד 2 חילופים בבת אחת, רק בעצירה · בעיטה חופשית: 6 מ׳ · הארכה 2×10 · שוער שהורחק — יוצא גם שחקן שדה (חוק 10)` : ''}</div>
+          <div className="rounded-lg bg-gray-50 p-2 text-sm space-y-1">
+            <div className="font-semibold">{isHe ? 'מקור הווידאו' : 'The video source'}</div>
+            <div className="text-xs text-gray-600">{fileUrl ? (isHe ? '🎞️ סרטון משחק נבחר — ינותח בדיוק כמו משחק חי, והדוח ייווצר בסוף הסרטון' : 'A game video') : (isHe ? '📷 המצלמה (משחק חי) — או בחר סרטון משחק מהמכשיר:' : 'The camera — or choose a game video:')}</div>
+            <input id="ref-file" type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) { stopCam(); setFileOn(false); setFileUrl(URL.createObjectURL(f)); } }} className="text-xs" />
+          </div>
           <div className="flex gap-2">
             <button onClick={() => { setTaps([]); setMarkers([]); setStep('calibrate'); }} className="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-bold">{isHe ? 'המשך — כיול המגרש' : 'Next — calibrate'}</button>
             <button onClick={onExit} className="px-4 py-2.5 rounded-xl border">{isHe ? 'חזרה' : 'Back'}</button>
@@ -629,7 +696,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               <span className="font-bold">{teams.B}</span>
               <span className="tabular-nums text-sm bg-white/10 rounded px-2">{isHe ? (match.period > 2 ? `הארכה ${match.period - 2}` : `מחצית ${match.period}`) : `H${match.period}`} · {fmtClock(clock)}</span>
               {match.onField && (match.onField.A < WAFF.players || match.onField.B < WAFF.players) && <span className="tabular-nums text-xs bg-red-700 rounded px-2">{isHe ? `על המגרש ${match.onField.A}–${match.onField.B}` : `${match.onField.A}–${match.onField.B} on`}</span>}
-              <button onClick={() => setRunning(r => !r)} className={`text-sm font-bold rounded px-3 py-1 ${running ? 'bg-amber-500' : 'bg-emerald-600'}`}>{running ? (isHe ? '⏸ עצירה' : '⏸') : (isHe ? '▶ משחק' : '▶')}</button>
+              <button onClick={() => { if (fileUrl) playVideo(!running); else setRunning(r => !r); }} className={`text-sm font-bold rounded px-3 py-1 ${running ? 'bg-amber-500' : 'bg-emerald-600'}`}>{running ? (isHe ? '⏸ עצירה' : '⏸') : (isHe ? '▶ משחק' : '▶')}</button>
             </div>
           )}
           <div className="relative bg-black rounded-xl overflow-hidden" style={{ aspectRatio: '16/9' }} onPointerDown={onTap}>
@@ -640,6 +707,18 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit }) {
               <span key={i} className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full bg-yellow-400 border-2 border-black pointer-events-none" style={{ left: m.left, top: m.top }} />
             ))}
           </div>
+          {fileUrl && step !== 'setup' && (
+            <div className="flex items-center gap-2 text-sm bg-white rounded-xl shadow px-3 py-2">
+              <button onClick={() => playVideo(vid.paused)} className="px-3 py-1 rounded-lg bg-gray-900 text-white font-bold">{vid.paused ? '▶' : '⏸'}</button>
+              <button onClick={() => skip(-10)} className="px-2 py-1 rounded border">{'−10'}</button>
+              <button onClick={() => skip(10)} className="px-2 py-1 rounded border">{'+10'}</button>
+              <input id="ref-seek" type="range" min={0} max={Math.max(1, Math.floor(vid.dur))} value={Math.floor(vid.t)} onChange={e => { const v = videoRef.current; if (v) v.currentTime = Number(e.target.value); }} className="flex-1" />
+              <span className="tabular-nums text-xs text-gray-600">{fmtClock(vid.t)} / {fmtClock(vid.dur)}</span>
+              <select id="ref-rate" value={vid.rate} onChange={e => { const v = videoRef.current; if (v) v.playbackRate = Number(e.target.value); }} className="text-xs border rounded px-1 py-0.5">
+                <option value={0.5}>0.5×</option><option value={1}>1×</option>
+              </select>
+            </div>
+          )}
           {msg && <div className="text-sm bg-amber-50 text-amber-900 rounded-lg px-3 py-2">{msg}</div>}
           {dl && dl.done < dl.total && (
             <div className="text-xs bg-sky-50 text-sky-900 rounded-lg px-3 py-1.5">{isHe ? `📥 טוען את מודלי הזיהוי: ${Math.round(dl.frac * 100)}% (${dl.done}/${dl.total}) — בפעם הראשונה בלבד, אחר כך הם שמורים במכשיר` : `📥 Loading the models: ${Math.round(dl.frac * 100)}%`}</div>

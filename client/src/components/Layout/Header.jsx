@@ -38,6 +38,7 @@ export default function Header() {
                 <Link to="/" className="hover:text-blue-200 transition">{t('nav.home')}</Link>
                 <Link to="/profile" className="hover:text-blue-200 transition">{t('nav.profile')}</Link>
                 <Link to="/training" className="hover:text-blue-200 transition">{t('nav.training')}</Link>
+                <Link to="/game" className="hover:text-blue-200 transition">{lang === 'he' ? 'מצב משחק' : 'Game mode'}</Link>
                 <Link to="/stats" className="hover:text-blue-200 transition">{t('nav.stats')}</Link>
                 <Link to="/progress" className="hover:text-blue-200 transition">{lang === 'he' ? 'התקדמות' : 'Progress'}</Link>
                 <Link to="/care" className="hover:text-blue-200 transition">{lang === 'he' ? 'המטפל שלי' : 'My clinician'}</Link>
@@ -61,6 +62,7 @@ export default function Header() {
           <Link to="/" className="hover:text-blue-200">{t('nav.home')}</Link>
           <Link to="/profile" className="hover:text-blue-200">{t('nav.profile')}</Link>
           <Link to="/training" className="hover:text-blue-200">{t('nav.training')}</Link>
+          <Link to="/game" className="hover:text-blue-200">{lang === 'he' ? 'מצב משחק' : 'Game mode'}</Link>
           <Link to="/stats" className="hover:text-blue-200">{t('nav.stats')}</Link>
           <Link to="/progress" className="hover:text-blue-200">{lang === 'he' ? 'התקדמות' : 'Progress'}</Link>
           <Link to="/care" className="hover:text-blue-200">{lang === 'he' ? 'המטפל שלי' : 'My clinician'}</Link>
