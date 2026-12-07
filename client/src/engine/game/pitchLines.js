@@ -248,3 +248,104 @@ export function globalShift(prev, cur, w, h, r = 8, stride = 2) {
   const fy = Math.abs(bdy) < r ? sub(at(bdx, bdy - 1), best, at(bdx, bdy + 1)) : 0;
   return { dx: bdx + fx, dy: bdy + fy, conf: typical > 0 ? Math.max(0, Math.min(1, 1 - best / typical)) : 0 };
 }
+
+// ============================================================
+// THE BOUNDARY LINES IN THE FRAME (owner 2026-12-07, option 1 — out of play WITHOUT the pitch's full position):
+// the touch lines and the goal line are found as straight lines in the image itself (a line = { nx, ny, c } with
+// nx·x + ny·y + c = 0 in PIXELS of the small frame, the normal pointing INTO the pitch, so side(p) > 0 = on the pitch).
+// ============================================================
+
+/** A robust straight line through points [[x, y]] (RANSAC + a least-squares polish). → { nx, ny, c, inliers, spanX } | null */
+export function fitLineRansac(pts, { iters = 160, tol = 1.5, minIn = 20, seed = 7 } = {}) {
+  if (pts.length < minIn) return null;
+  let s = seed; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  let best = null;
+  for (let it = 0; it < iters; it++) {
+    const a = pts[Math.floor(rnd() * pts.length)]; const b = pts[Math.floor(rnd() * pts.length)];
+    const dx = b[0] - a[0]; const dy = b[1] - a[1]; const L = Math.hypot(dx, dy); if (L < 8) continue;
+    const nx = -dy / L; const ny = dx / L; const c = -(nx * a[0] + ny * a[1]);
+    let n = 0; for (const p of pts) if (Math.abs(nx * p[0] + ny * p[1] + c) <= tol) n += 1;
+    if (!best || n > best.n) best = { nx, ny, c, n };
+  }
+  if (!best || best.n < minIn) return null;
+  // polish: the principal direction of the inliers
+  const ins = pts.filter(p => Math.abs(best.nx * p[0] + best.ny * p[1] + best.c) <= tol);
+  const mx = ins.reduce((t, p) => t + p[0], 0) / ins.length; const my = ins.reduce((t, p) => t + p[1], 0) / ins.length;
+  let sxx = 0; let sxy = 0; let syy = 0;
+  for (const p of ins) { const dx = p[0] - mx; const dy = p[1] - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);                    // the direction
+  const nx = -Math.sin(ang); const ny = Math.cos(ang);
+  const xs = ins.map(p => p[0]);
+  return { nx, ny, c: -(nx * mx + ny * my), inliers: ins.length, spanX: Math.max(...xs) - Math.min(...xs), spanY: Math.max(...ins.map(p => p[1])) - Math.min(...ins.map(p => p[1])) };
+}
+
+/** Orient a line so that the point (px, py) is on its positive side. */
+export function orientLine(l, px, py) {
+  if (!l) return null;
+  return l.nx * px + l.ny * py + l.c >= 0 ? l : { ...l, nx: -l.nx, ny: -l.ny, c: -l.c };
+}
+export const lineSide = (l, x, y) => l.nx * x + l.ny * y + l.c;
+
+/**
+ * The TOUCH LINES: far = the white line just inside the grass's upper edge (the run-off strip before the boards), or
+ * the grass edge itself when no line is seen (the outer bound); near = a long, flat white line in the lower part.
+ * mask = line pixels (lineRidges, players cleared), top = pitchTop. → { far: {…, kind: 'line' | 'edge'}, near } (px)
+ */
+export function findTouchLines(mask, top, w, h) {
+  // per column: the FIRST line pixel under the grass's edge (the touch line is the outermost line — the goal-area /
+  // circle lines lie further in) and the LOWEST line pixel of the lower part (the near touch line is the last one)
+  const farPts = []; const nearPts = [];
+  for (let x = 0; x < w; x++) {
+    const t = Math.max(0, top[x] - 1);
+    for (let y = t; y <= Math.min(h - 1, top[x] + 0.14 * h); y++) if (mask[y * w + x]) { farPts.push([x, y]); break; }
+    for (let y = h - 1; y > 0.55 * h; y--) if (mask[y * w + x]) { nearPts.push([x, y]); break; }
+  }
+  const inside = [w / 2, h * 0.75];
+  let far = fitLineRansac(farPts, { minIn: Math.round(0.15 * w), tol: 2 });
+  if (far && (far.spanX < 0.35 * w || Math.abs(far.nx) > 0.6)) far = null;                // long, not steep
+  if (far) far = { ...orientLine(far, ...inside), kind: 'line' };
+  else {
+    // the grass's edge (median top, a straight fit over the columns that have pitch)
+    const edge = []; for (let x = 0; x < w; x += 2) if (top[x] < h - 2) edge.push([x, top[x]]);
+    const e = fitLineRansac(edge, { tol: 3, minIn: Math.round(0.2 * w) });
+    far = e && e.spanX > 0.4 * w ? { ...orientLine(e, ...inside), kind: 'edge' } : null;
+  }
+  let near = fitLineRansac(nearPts, { minIn: Math.round(0.15 * w), tol: 2 });
+  if (near && (near.spanX < 0.3 * w || Math.abs(near.nx) > 0.7)) near = null;
+  if (near) near = { ...orientLine(near, w / 2, h * 0.3), kind: 'line' };
+  return { far, near };
+}
+
+/**
+ * The GOAL LINE through a goal's foot (the model's goal box, px): the line through its foot point with the most line
+ * pixels along it (a sweep of directions, not the near-horizontal ones of a touch line). → the line (pitch side +) |
+ * null; mouth = the box's x-range (the posts).
+ */
+export function findGoalLine(mask, w, h, goal, { tol = 1.5, minSupport = 10, meet = null } = {}) {
+  const fx = goal.x * w; const fy = (goal.y + goal.h / 2) * h;
+  // a point where the goal area meets the goal line (the landmark model's area_goalline) → the goal line goes through
+  // it and the goal's foot (the most reliable: two points ON the line)
+  if (meet && Math.hypot(meet[0] - fx, meet[1] - fy) > 6) {
+    const dx = meet[0] - fx; const dy = meet[1] - fy; const L = Math.hypot(dx, dy); const nx = -dy / L; const ny = dx / L;
+    const l = { nx, ny, c: -(nx * fx + ny * fy), support: 99, via: 'meet' };
+    return { ...orientLine(l, w / 2, h * 0.7), foot: [fx, fy], mouth: [(goal.x - goal.w / 2) * w, (goal.x + goal.w / 2) * w], box: goal };
+  }
+  let best = null;
+  for (let a = 20; a <= 160; a += 2) {
+    const ang = (a * Math.PI) / 180; const dx = Math.cos(ang); const dy = Math.sin(ang);
+    let n = 0;
+    for (let s = -0.35 * w; s <= 0.35 * w; s += 1) {
+      const x = Math.round(fx + s * dx); const y = Math.round(fy + s * dy);
+      if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) continue;
+      let hit = false;
+      for (let k = -tol; k <= tol && !hit; k += 1) { const xx = Math.round(x - k * dy); const yy = Math.round(y + k * dx); if (mask[yy * w + xx]) hit = true; }
+      if (hit) n += 1;
+    }
+    if (!best || n > best.n) best = { ang, n };
+  }
+  if (!best || best.n < minSupport) return null;
+  const nx = -Math.sin(best.ang); const ny = Math.cos(best.ang);
+  const l = { nx, ny, c: -(nx * fx + ny * fy), support: best.n };
+  // the pitch side: the frame's centre (the camera looks into the pitch from the side)
+  return { ...orientLine(l, w / 2, h * 0.7), foot: [fx, fy], mouth: [(goal.x - goal.w / 2) * w, (goal.x + goal.w / 2) * w], box: goal };
+}
