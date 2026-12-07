@@ -50,3 +50,24 @@ describe('the pitch from its landmarks (no taps)', () => {
     expect(poseFromLandmarks([box('goal', { x: 0.5, y: 0.4 }), box('corner', { x: 0.2, y: 0.4 })], P)).toBeNull();
   });
 });
+
+describe('the assignment search (owner\'s game 3, 12-07)', () => {
+  it('a wide central view with BOTH far corners (left and right) — each corner to its own end', () => {
+    const s = scene({ img: [[0.05, 0.3], [0.95, 0.3], [1.0, 0.9], [0.0, 0.9]], pitch: [[0, 0], [60, 0], [60, 28], [0, 28]] });
+    const dets = [box('corner', s.at(0, 0)), box('corner', s.at(60, 0)), box('centre_circle', { x: s.at(30, 20).x, y: s.at(30, 20).y }, 0.3, 0.12), box('half_touch', s.at(30, 0))];
+    // (the circle box from the 4 projected extremes)
+    const e = [s.at(24, 20), s.at(36, 20), s.at(30, 14), s.at(30, 26)];
+    dets[2] = { cls: 'centre_circle', x: (e[0].x + e[1].x) / 2, y: (e[2].y + e[3].y) / 2, w: e[1].x - e[0].x, h: e[3].y - e[2].y, score: 0.9 };
+    const r = poseFromLandmarks(dets, P);
+    expect(r).toBeTruthy();
+    const q = toPitch(r.H, s.at(30, 20).x, s.at(30, 20).y);
+    expect(q.x).toBeCloseTo(30, 0);
+  });
+  it('a goal area\'s points always share one end (no "52 m deep goal area" fit)', () => {
+    const s = scene({ img: [[0.2, 0.35], [0.7, 0.38], [0.85, 0.8], [0.05, 0.75]], pitch: [[0, 10], [14, 10], [14, 32], [0, 32]] });
+    const dets = [box('area_corner', s.at(8, 15)), box('area_corner', s.at(8, 25)), box('area_goalline', s.at(0, 15)), box('area_goalline', s.at(0, 25)), box('penalty_spot', s.at(8, 20))];
+    const r = poseFromLandmarks(dets, P);
+    expect(r.rejected).toBeUndefined();
+    expect(r.pairs.every(p => p.pitch[0] <= 8)).toBe(true);
+  });
+});
