@@ -316,7 +316,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // when most of them fall "outside", the calibration does not fit the frame (a wrong point, a camera cut): the screen
   // says so, and the pitch filter steps aside meanwhile, so the ball / the players are never silently thrown away
   const modelPtsLock = useMemo(() => modelPoints(pitch), [pitch]);
-  const [autoLock, setAutoLock] = useState(null);           // { at, error, n, end } — the last automatic lock
+  const [autoLock, setAutoLock] = useState(null);           // { at, error, n, end, how } — the last automatic lock
+  const lastLookRef = useRef(0);                            // the landmark look last used
+  const pendingRef = useRef(null);                          // { corners, lookT } — a pose waiting for a 2nd look
   const autoLockRef = useRef(null);
   useEffect(() => { autoLockRef.current = autoLock; }, [autoLock]);
   const [calibBad, setCalibBad] = useState(false);
@@ -590,17 +592,26 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     if (!['colors', 'ready', 'live'].includes(step) || !landmarksDet.ready) return undefined;
     const id = setInterval(() => {
       const now = nowMs();
-      const dets = landmarksDet.getLandmarks().filter(b => now - b.t < freshMs + 600);
+      const dets = landmarksDet.getLandmarks().filter(b => now - b.t < 3500);      // (one look every ~3 s; each look is used once — lookT)
+      if (typeof window !== 'undefined' && window.__LOCK_DEBUG) { const D = window.__LOCK_DEBUG; D.ticks = (D.ticks || 0) + 1; D.ms = landmarksDet.lastMs(); D.running = landmarksDet.isRunning(); D.raw = landmarksDet.getLandmarks().length; D.rawT = Math.round(now - (landmarksDet.getLandmarks()[0]?.t ?? now)); }
+      // a NEW look only (the model looks every ~3 s; the same look is not a second opinion)
+      const lookT = dets.reduce((m, b) => Math.max(m, b.t), 0);
+      if (!lookT || lookT === lastLookRef.current) return;
+      lastLookRef.current = lookT;
+      const dbg = typeof window !== 'undefined' ? window.__LOCK_DEBUG : null;
+      const mark = (k, v) => { if (dbg) { dbg[k] = (dbg[k] || 0) + 1; if (v != null) (dbg[k + '_v'] = dbg[k + '_v'] || []).push(v); } };
+      mark('looks', dets.map(d => d.cls).join('+'));
       const pose = poseFromLandmarks(dets, pitch, { minScore: 0.45, maxError: 0.6 });
-      if (!pose || pose.rejected) return;
-      // STRICT (a wrong lock is worse than none): besides the circle's 4 points, ≥ 2 OTHER landmarks …
+      if (!pose) mark('noPose'); else if (pose.rejected) mark('rejected', Math.round(pose.error * 10) / 10); else if (pose.n < 5) mark('few', pose.n);
+      // ≥ 5 points (an OVER-determined fit): 4 points always fit exactly, and two looks of a still camera repeat the same
+      // wrong 4-point assignment — "confirmed" a wrong end on game 1 (12-07), so 4-point poses never lock
+      if (!pose || pose.rejected || pose.n < 5) return;
       const others = dets.filter(d => (d.score ?? 1) >= 0.45 && d.cls !== 'centre_circle').length;
-      if (others < 2 || pose.n < 5) return;
       // … and the players the detector is sure of must stand ON the pitch this lock draws
       const sure = playersDet.getPlayers().filter(b => now - b.t < freshMs && (b.score ?? 1) >= 0.6);
       if (sure.length >= 3) {
         const onIt = sure.filter(b => { const q = toPitch(pose.H, b.x, b.y + b.h / 2); return q && q.x >= -3 && q.x <= pitch.length + 3 && q.y >= -3 && q.y <= pitch.width + 3; }).length;
-        if (onIt / sure.length < 0.75) return;
+        if (onIt / sure.length < 0.75) { mark('playersOut', Math.round((100 * onIt) / sure.length)); return; }
       }
       const inv = invert3(pose.H); if (!inv) return;
       const quad = [[0, 0], [pitch.length, 0], [pitch.length, pitch.width], [0, pitch.width]];
@@ -612,14 +623,52 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       const img = readFrame(); if (!img) return;
       const mask = clearBoxes(maskToPitch(lineRidges(img, 320, 180), 320, 180, pitchTop(img, 320, 180)), 320, 180, playersDet.getPlayers().filter(b => now - b.t < freshMs + 200));
       const fit = fitScore(corners, quad, modelPtsLock, distanceTransform(mask, 320, 180), 320, 180);
-      if (!(fit.score <= 3.0)) return;
+      mark('fit', Math.round(fit.score * 10) / 10);
+      // TWO WAYS TO LOCK (a wrong lock is worse than none):
+      //   • at once — ≥ 2 landmarks besides the circle AND the drawn lines on the frame's own lines (≤ 3 px)
+      //   • CONFIRMED (owner 12-07) — two separate looks (~3 s apart) agree on where the pitch is, after the camera's
+      //     measured motion between them (≤ 1.5 m apart over the frame), and the lines are not against it (≤ 4.5 px):
+      //     a stray wrong pose does not repeat itself, a right one does
+      let how = null;
+      if (pose.n >= 5 && others >= 2 && fit.score <= 3.0) how = 'landmarks';
+      else {
+        const pend = pendingRef.current;
+        if (pend && lookT - pend.lookT <= 9000 && fit.score <= 4.5) {
+          const Hp = homography(pend.corners, quad);
+          const grid = [[0.25, 0.55], [0.5, 0.55], [0.75, 0.55], [0.25, 0.75], [0.5, 0.75], [0.75, 0.75], [0.25, 0.92], [0.5, 0.92], [0.75, 0.92]];
+          const ds = Hp ? grid.map(([x, y]) => { const a = toPitch(Hp, x, y); const b = toPitch(h, x, y); return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 99; }).sort((a, b) => a - b) : [99];
+          if (ds[ds.length >> 1] <= 1.5) how = 'confirmed';
+        }
+        if (!how) { mark('pending'); pendingRef.current = { corners, lookT }; return; }
+      }
+      pendingRef.current = null;
       setPreset('full'); cornersRef.current = corners; setH(h);
       setCalibBad(false);
-      setAutoLock({ at: now, error: pose.error, n: pose.n, end: pose.end });
+      setAutoLock({ at: now, error: pose.error, n: pose.n, end: pose.end, how });
       setAnchor({ state: 'landmarks', score: pose.error });
     }, 1000);
     return () => clearInterval(id);
   }, [step, landmarksDet.ready, pitch, freshMs]);                                                   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the PENDING pose (waiting for a second look) moves with the camera: the frame's global shift ~4× a second
+  useEffect(() => {
+    if (!['colors', 'ready', 'live'].includes(step)) return undefined;
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    ctx.canvas.width = 80; ctx.canvas.height = 45;
+    let prev = null;
+    const id = setInterval(() => {
+      const v = videoRef.current; if (!v?.videoWidth) return;
+      let g; try { ctx.drawImage(v, 0, 0, 80, 45); g = toGray(ctx.getImageData(0, 0, 80, 45).data, 80, 45); } catch { return; }
+      const pend = pendingRef.current;
+      if (prev && pend) {
+        const m = globalShift(prev, g, 80, 45, 8);
+        if (m.conf > 0.15) pend.corners = pend.corners.map(([x, y]) => [x + m.dx / 80, y + m.dy / 45]);
+        else pendingRef.current = null;                      // the motion is unknown (a cut / a flat frame) — start over
+      }
+      prev = g;
+    }, 250);
+    return () => clearInterval(id);
+  }, [step]);                                                                                       // eslint-disable-line react-hooks/exhaustive-deps
 
   // THE PITCH STAYS ANCHORED when the camera moves (engine/game/pitchLines.js): ~4× a second the white lines of
   // the frame are found and the 4 calibration points are nudged until the pitch's lines lie on them. A bad fit for
@@ -1053,7 +1102,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           {['ready', 'live'].includes(step) && (
             <div className="text-xs text-gray-600">{H
               ? (autoLock
-                ? (isHe ? `📐 המגרש ננעל אוטומטית לפי ${autoLock.n} נקודות עוגן (השער ה${autoLock.end === 'left' ? 'שמאלי' : 'ימני'} בצד הזה, סטייה ${autoLock.error.toFixed(1)} מ׳) — החלטות קו פעילות (ניסיוני)` : 'Pitch locked automatically (experimental)')
+                ? (isHe ? `📐 המגרש ננעל אוטומטית${autoLock.how === 'confirmed' ? ' (אושר בשני מבטים)' : ''} לפי ${autoLock.n} נקודות עוגן (השער ה${autoLock.end === 'left' ? 'שמאלי' : 'ימני'} בצד הזה, סטייה ${autoLock.error.toFixed(1)} מ׳) — החלטות קו פעילות (ניסיוני)` : 'Pitch locked automatically (experimental)')
                 : (isHe ? '📐 קווי המגרש מכוילים — כל ההחלטות פעילות (כולל חוץ, קרן, בעיטת שער וגול)' : 'Pitch lines calibrated — all the rules on'))
               : (isHe ? `📐 מחפש נקודות עוגן לנעילת המגרש${landmarksDet.ready ? '' : ' (המודל נטען…)'} — בינתיים: נגיעות, יד בקב, עבירות ושליטה בכדור פעילים${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'}; חוץ / קרן / בעיטת שער / גול — כבויים עד הנעילה` : 'Looking for anchors to lock the pitch')}</div>
           )}

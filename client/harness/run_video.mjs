@@ -34,7 +34,7 @@ console.log(ts(), 'the lock');
 let started = false;
 for (let i = 0; i < 18 && !started; i++) { await page.waitForTimeout(5000); started = await page.evaluate(() => !document.body.innerText.includes('כיול לפני השריקה')); }
 if (!started) { await page.getByText('התחל בכל זאת').click(); console.log(ts(), 'start anyway'); } else console.log(ts(), 'auto-started');
-await page.evaluate(() => { window.__REF_DEBUG = []; });
+await page.evaluate(() => { window.__REF_DEBUG = []; window.__LOCK_DEBUG = {}; });
 await page.locator('summary', { hasText: 'מצב הזיהוי' }).click().catch(() => {});
 const t1 = Date.now();
 while (Date.now() - t1 < secs * 1000) {
@@ -47,6 +47,7 @@ while (Date.now() - t1 < secs * 1000) {
     '| suggestions:', await page.evaluate(() => [...document.querySelectorAll('.rounded-xl.border-2')].length));
 }
 await page.screenshot({ path: 'C:/rfdetr_work/video_live.png' });
+console.log('LOCKDBG', JSON.stringify(await page.evaluate(() => window.__LOCK_DEBUG)).slice(0, 1500));
 const dbg = await page.evaluate(() => (window.__REF_DEBUG || []).filter((_, i) => i % 25 === 0).slice(0, 14));
 if (dbg.length) console.log('DEBUG', JSON.stringify(dbg));
 console.log('RATE LOG', JSON.stringify(await page.evaluate(() => window.__rateLog)));
