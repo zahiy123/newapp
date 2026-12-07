@@ -230,3 +230,22 @@ describe('the goalkeeper — an active player of his own team (owner 2026-12-06)
     expect(s.find(x => x.kind === 'corner')).toMatchObject({ to: 'B' });
   });
 });
+
+describe('the crutch strike (owner\'s games 12-07: 28 false calls in 4 min from the gait)', () => {
+  it('WALKING past an opponent (the crutch moves fast WITH the body every step) is not a strike', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    for (let i = 0; i < 16; i++) {
+      const x = 20 + i * 0.4;                                   // 4 m/s — the crutch goes with him
+      steps.push({ ball: null, players: [field(x, 20, 'A', { crutchTips: [{ x: x + 0.5, y: 20.3 }] }), field(x + 0.9, 20.4, 'B')] });
+    }
+    expect(sim(ref, steps).find(s => s.offence === 'crutch_strike')).toBeUndefined();
+  });
+  it('a SWING of the crutch at a standing opponent (the body still) → a strike', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    for (let i = 0; i < 6; i++) steps.push({ ball: null, players: [field(20, 20, 'A', { crutchTips: [{ x: 19.4, y: 20.3 }] }), field(21.3, 20.2, 'B')] });
+    for (let i = 0; i < 5; i++) steps.push({ ball: null, players: [field(20, 20, 'A', { crutchTips: [{ x: 19.9 + i * 0.4, y: 20.3 }] }), field(21.3, 20.2, 'B')] });
+    expect(sim(ref, steps).find(s => s.offence === 'crutch_strike')).toMatchObject({ against: 'A', card: 'red' });
+  });
+});

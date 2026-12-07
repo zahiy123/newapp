@@ -29,7 +29,8 @@ import { createPlayerTracker, colourDist } from '../../engine/game/playerTracker
 import { lineMask, clearBoxes, distanceTransform, modelPoints, refineCorners, toGray, globalShift, pitchTop, lineRidges, maskToPitch, fitScore } from '../../engine/game/pitchLines';
 import { createGroundScale } from '../../engine/game/groundScale';
 import { splitTeams, medianColour } from '../../engine/game/teamColors';
-import { OFFENCES, RESTARTS, WAFF } from '../../engine/game/amputeeRules';
+import { OFFENCES, RESTARTS, WAFF, touchLineDecision } from '../../engine/game/amputeeRules';
+import { createFarKickIn } from '../../engine/game/farKickIn';
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -316,6 +317,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // when most of them fall "outside", the calibration does not fit the frame (a wrong point, a camera cut): the screen
   // says so, and the pitch filter steps aside meanwhile, so the ball / the players are never silently thrown away
   const modelPtsLock = useMemo(() => modelPoints(pitch), [pitch]);
+  const farKickRef = useRef(createFarKickIn());              // the far-side kick-in from the grass edge (no lock)
   const [autoLock, setAutoLock] = useState(null);           // { at, error, n, end, how } — the last automatic lock
   const lastLookRef = useRef(0);                            // the landmark look last used
   const pendingRef = useRef(null);                          // { corners, lookT } — a pose waiting for a 2nd look
@@ -432,6 +434,12 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       line([{ x: 0, y: 0 }, { x: P.length, y: 0 }, { x: P.length, y: W }, { x: 0, y: W }, { x: 0, y: 0 }], 'rgba(255,255,255,0.45)');
       line([{ x: P.length / 2, y: 0 }, { x: P.length / 2, y: W }], 'rgba(255,255,255,0.35)');
       for (const [x0, x1] of [[0, P.goalAreaDepth], [P.length, P.length - P.goalAreaDepth]]) line([{ x: x0, y: W / 2 - 5 }, { x: x1, y: W / 2 - 5 }, { x: x1, y: W / 2 + 5 }, { x: x0, y: W / 2 + 5 }], 'rgba(255,230,0,0.55)');
+    }
+    // the grass's edge (the far kick-in's line), faint — only without a pitch lock
+    if (!Hinv && topRef.current) {
+      const top = topRef.current; ctx.strokeStyle = 'rgba(103,232,249,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath();
+      for (let x = 0; x < top.length; x += 4) { if (top[x] >= 178) continue; const px = X(x / (top.length - 1)); const py = Y(top[x] / 180); if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+      ctx.stroke(); ctx.setLineDash([]);
     }
     const hex = (c, fb) => (c ? `rgb(${c.r},${c.g},${c.b})` : fb);
     ctx.font = 'bold 11px sans-serif';
@@ -556,6 +564,19 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       const now = nowMs() - t0.current;
       if (typeof window !== 'undefined' && window.__REF_DEBUG) window.__REF_DEBUG.push({ t: Math.round(nowMs() - t0.current), ball, n: players.length, teamed: seen.filter(q => q.team).length, seenN: seen.length });
       const fresh = refRef.current.update({ t: now, ball, players });
+      // THE FAR-SIDE KICK-IN from the GRASS EDGE (owner 12-07, option 1) — only without a pitch lock (a lock's own
+      // exits take over): the ball clearly beyond the edge ≥ 1 s, not at a goal, not in someone's hands
+      if (!H && b?.detected) {
+        const goals = landmarksDet.ready ? landmarksDet.getLandmarks().filter(g => g.cls === 'goal' && (g.score ?? 1) >= 0.45 && nowMs() - g.t < 3500).map(g => ({ x0: g.x - g.w / 2, x1: g.x + g.w / 2 })) : [];
+        const out = farKickRef.current.update({ t: nowMs(), ball: { x: b.x, y: b.y + b.h / 2 }, top: topRef.current, goals, people: seen.map(p => p.box).filter(Boolean) });
+        if (out) {
+          const lt = refRef.current.lastTouch();
+          const recent = lt && now - lt.t < 6000 ? lt : null;
+          const d = touchLineDecision({ lastTouchTeam: recent?.team || null });
+          fresh.push({ id: `fk${Math.round(now)}`, t: now, kind: 'kick_in', to: d.to, confidence: recent?.team ? 0.7 : 0.45,
+            note: `חוץ בצד הרחוק — הכדור עבר את קצה הדשא (ניסיוני)${recent?.team ? '' : ' · לא ברור מי נגע אחרון'}` });
+        }
+      }
       statsRef.current?.update({ t: now, ball, lastTouch: refRef.current.lastTouch(), players: players.length, period: periodRef.current, metric: !!H });
       if (fresh.length) {
         shortWhistle?.();
@@ -1104,7 +1125,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
               ? (autoLock
                 ? (isHe ? `📐 המגרש ננעל אוטומטית${autoLock.how === 'confirmed' ? ' (אושר בשני מבטים)' : ''} לפי ${autoLock.n} נקודות עוגן (השער ה${autoLock.end === 'left' ? 'שמאלי' : 'ימני'} בצד הזה, סטייה ${autoLock.error.toFixed(1)} מ׳) — החלטות קו פעילות (ניסיוני)` : 'Pitch locked automatically (experimental)')
                 : (isHe ? '📐 קווי המגרש מכוילים — כל ההחלטות פעילות (כולל חוץ, קרן, בעיטת שער וגול)' : 'Pitch lines calibrated — all the rules on'))
-              : (isHe ? `📐 מחפש נקודות עוגן לנעילת המגרש${landmarksDet.ready ? '' : ' (המודל נטען…)'} — בינתיים: נגיעות, יד בקב, עבירות ושליטה בכדור פעילים${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'}; חוץ / קרן / בעיטת שער / גול — כבויים עד הנעילה` : 'Looking for anchors to lock the pitch')}</div>
+              : (isHe ? `📐 מחפש נקודות עוגן לנעילת המגרש${landmarksDet.ready ? '' : ' (המודל נטען…)'} — בינתיים: נגיעות, יד בקב, עבירות ושליטה בכדור פעילים${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'}; חוץ בצד הרחוק — לפי קצה הדשא (הקו המקווקו, ניסיוני); חוץ בצד הקרוב / קרן / בעיטת שער / גול — עדיין כבויים` : 'Looking for anchors to lock the pitch')}</div>
           )}
           {step !== 'setup' && (
             <details className="text-xs text-gray-500">

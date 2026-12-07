@@ -66,6 +66,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
   let lastTouch = null;             // { t, trackId, team, by, at:{x,y}, lying }
   const pending = [];               // crutch contacts awaiting the intent window
   const cooldown = new Map();       // key → until (ms)
+  const strikeSeen = new Map();     // a swing's first look (the 2nd confirms it)
   const gkIncidents = { A: 0, B: 0 };
   const gkOut = new Map();          // trackId → since
   let goalKick = null;              // { team, t } — a confirmed goal kick being taken (7.3)
@@ -139,14 +140,19 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     let best = null; let bd = Infinity;
     for (const tip of cur.pts) { const d = dist(tip, pt); if (d < bd) { bd = d; best = tip; } }
     const prev = [...tr.tips].reverse().find(x => cur.t - x.t >= 150 && x.pts.length);
-    let speed = 0; let toward = 0;
+    let speed = 0; let toward = 0; let rel = 0;
     if (prev) {
       const pp = prev.pts.reduce((a, b) => (dist(a, best) < dist(b, best) ? a : b));
       const dt = (cur.t - prev.t) / 1000;
       speed = dist(pp, best) / dt;
       toward = (dist(pp, pt) - dist(best, pt)) / dt;               // > 0: the tip moved toward the point
+      // RELATIVE to its own player (owner's games 12-07: in an amputee's gait the crutch moves fast with the body every
+      // step — that is walking, not a swing): the tip's motion minus the player's foot motion over the same time
+      const at = (tt) => tr.hist.reduce((a, b) => (Math.abs(b.t - tt) < Math.abs(a.t - tt) ? b : a), tr.hist[0]);
+      const f0 = at(prev.t); const f1 = at(cur.t);
+      if (f0 && f1) rel = Math.hypot((best.x - pp.x) - (f1.x - f0.x), (best.y - pp.y) - (f1.y - f0.y)) / dt;
     }
-    return { tip: best, d: bd, speed, toward };
+    return { tip: best, d: bd, speed, toward, rel };
   }
 
   function detectTouch() {
@@ -351,9 +357,16 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
         if (role !== 'gk') {
           for (const o of opp) {
             const tn = tipNear(tr, o.foot);
-            if (tn && tn.d < 0.7 && tn.speed > T.strikeTipSpeed && tn.toward > 1 && cool(`strike-${tr.id}-${o.id}`, t, 4000)) {
-              const s = offence(t, 'crutch_strike', tr, o.foot, 0.6, 'קב נע במהירות אל יריב'); if (s) out.push(s);
-            }
+            // a SWING: the tip fast RELATIVE to its own player, toward the opponent, ending close to him — seen in TWO
+            // looks in a row (a box's jump between two detections is one look)
+            const key = `strike-${tr.id}-${o.id}`;
+            const swing = tn && tn.d < 0.5 && tn.rel > T.strikeTipSpeed && tn.toward > 1.5;
+            if (!swing) { strikeSeen.delete(key); continue; }
+            const first = strikeSeen.get(key);
+            if (first == null || t - first > 700) { strikeSeen.set(key, t); continue; }
+            if (t - first < 100) continue;
+            strikeSeen.delete(key);
+            if (cool(key, t, 4000)) { const s = offence(t, 'crutch_strike', tr, o.foot, 0.6, 'קב מונף במהירות אל יריב (יחסית לשחקן עצמו)'); if (s) out.push(s); }
           }
         }
         // 8 — the goalkeeper actively playing outside the goal area (momentum / far from the ball: not penalised)

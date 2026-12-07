@@ -38,8 +38,11 @@ await page.evaluate(() => { window.__REF_DEBUG = []; window.__LOCK_DEBUG = {}; }
 await page.locator('summary', { hasText: 'מצב הזיהוי' }).click().catch(() => {});
 const t1 = Date.now();
 while (Date.now() - t1 < secs * 1000) {
-  await page.waitForTimeout(10000);
+  await page.waitForTimeout(5000);
   console.log(ts(), 'RATES', await page.evaluate(() => { document.querySelectorAll('details').forEach(d => { if (d.innerText.includes('מצב הזיהוי')) d.open = true; }); return document.body.innerText.split(String.fromCharCode(10)).filter(l => l.includes('זיהויים בשנייה') || l.includes('קביים פעיל')).join(' || ').slice(0, 200); }));
+  if (!globalThis.__ki) globalThis.__ki = 0;
+  const kiNow = await page.evaluate(() => (document.body.innerText.match(/חוץ בצד הרחוק — הכדור עבר/g) || []).length);
+  if (kiNow > 0 && globalThis.__ki < 4) { globalThis.__ki += 1; await page.screenshot({ path: `C:/rfdetr_work/ki_${globalThis.__ki}.png` }); console.log(ts(), 'KICKIN SHOT', globalThis.__ki, 'video', await page.evaluate(() => document.querySelector('video').currentTime.toFixed(1))); }
   if (!globalThis.__shots) globalThis.__shots = 0;
   if (globalThis.__shots < 3 && await page.evaluate(() => document.body.innerText.includes('ננעל אוטומטית'))) { globalThis.__shots += 1; await page.screenshot({ path: `C:/rfdetr_work/lock_${globalThis.__shots}.png` }); console.log(ts(), 'LOCK SHOT', globalThis.__shots); }
   if (process.env.MARKS === '1') await page.getByRole('button', { name: '📍 חוץ' }).click().catch(() => {});
