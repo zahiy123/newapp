@@ -624,6 +624,7 @@ The platform coaches like a REAL coach for every sport: an exact kinematic analy
 | 12-06→07 | Pitch landmarks: batch_01 / batch_02 labelled by the owner → train the first model; integrate it (the automatic lock, the line rules, experimental) + prepare batch_03 focused on the weak points (corners, the halfway / touch line, the centre spot) | trained (game 3: goals / circle / area corners strong), exported, landmarkPose + the strict lock, deployed; batch_03 ready (100 frames, the model's own pre-labels) | Deployed #115 — batch_03 with the owner |
 | 12-07 | batch_03 of the pitch landmarks labelled → train / compare / integrate | model 2 (300 frames) trained — no better than model 1 for the pose; the real bottleneck was the pose solver → the assignment search (48/60 from labels, 44 from the model); deployed with the strict lock | Deployed #116 |
 | 12-07 | Continue with both steps: the precise centre circle + the multi-look confirmation | step 1 tried (small gain, not shipped); step 2 shipped with the ≥ 5-point rule after a wrong 4-point confirmation on game 1; the lock stays rare | Deployed #117 — next approach proposed |
+| 12-07 | Option 1: out-of-play decisions without the full pitch pose (the touch lines / the goal line found in the frame) | groundwork built (RANSAC lines, the first / lowest line per column, the goal line through the goal's foot) + 3 tests; checked on game 1: far touch line mostly right, near ~3/8, goal line ~2/7 → NOT wired (not referee-grade); reported to the owner with the next options | No app change (production stays #117) |
 
 ---
 
@@ -2330,3 +2331,4 @@ fdetr_work, outside OneDrive; `train_equipment_rfdetr.py`; `export_and_eval.py` 
 - **2026-12-07:** the automatic pitch lock: pushed `a61cdd8` → deployed (bundle `index-DSwQNqax.js`, the 43 MB model served — verified). Restore point `checkpoint-2026-12-07-auto-pitch-lock` (#115).
 - **2026-12-07:** the landmark pose assignment search: pushed `f22eab0` → deployed (bundle `index-Dem3RZNz.js` verified). Restore point `checkpoint-2026-12-07-pose-search` (#116).
 - **2026-12-07:** the lock confirmation: pushed `7b0074d` → deployed (bundle `index-es1G0FIw.js` verified). Restore point `checkpoint-2026-12-07-lock-confirm` (#117).
+- **2026-12-07:** option 1 groundwork (pitchLines boundary lines, not wired) pushed; production unchanged in behaviour (#117).
