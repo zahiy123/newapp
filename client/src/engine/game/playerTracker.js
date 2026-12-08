@@ -18,6 +18,8 @@
 // → update(...) returns per box { id, team: 'A' | 'B' | null, role: 'field' | 'gk' | 'ref' }.
 // ============================================================
 
+const AUTO_REFEREE = false;
+
 const DEFAULTS = {
   matchDist: 1.2,       // a box matches a track within this × the box height (centre to predicted centre)
   forgetMs: 1500,       // a track unseen this long is gone
@@ -28,7 +30,7 @@ const DEFAULTS = {
   clearRatio: 0.8,      // a frame's vote counts only when the nearest kit is this much nearer than the next
   // STEP 3 (owner 2026-12-08): the keeper and the referee WITHOUT a tap — the kits A / B are known (found automatically)
   thirdKit: 0.07,       // a shirt this far (chromaticity) from BOTH team kits = a third kit (a keeper / an official)
-  roleFrames: 10,       // a role needs this many looks first
+  roleFrames: 6,        // a role needs this many looks first (the averages are start-corrected — 12-08 audit)
   goalMemory: 0.98,     // "near a goal" remembered ~5 s (the goal is not seen in every look)
   refTight: 0.05,       // the REFEREE's kit, learned: the dominant consistent third kit away from the goals (a striped
   refMinShare: 0.35,    // team shirt's median wanders — it never forms one tight colour); ≥ this share of the pool,
@@ -61,7 +63,10 @@ export function createPlayerTracker(opts = {}) {
   // ONE robust vote per frame (owner 2026-12-06 — a small far player's samples catch the grass / the boards, and a
   // GREEN kit then wins every grass sample): the shirt's MEDIAN colour votes for the nearest kit, and only when it is
   // clearly nearer to it than to the next one (else no vote this frame)
-  function classify(samples, refs) {
+  function classify(samples, refs0) {
+    // (only a TAPPED referee kit votes — the learned one made green players "team A" and referees of the wrong people
+    // in the 12-08 audit; it is kept for the diagnostics only)
+    const refs = refs0;
     const keys = ['A', 'B', 'ref'].filter(k => refs[k]);
     if (!samples?.length || keys.length < 2) return {};
     const med = (k) => { const a = samples.map(q => q[k]).sort((x, y) => x - y); return a[a.length >> 1]; };
@@ -114,7 +119,8 @@ export function createPlayerTracker(opts = {}) {
           const far = Math.min(colourDist(m, refs.A, T.lumaWeight), colourDist(m, refs.B, T.lumaWeight)) > T.thirdKit;
           tr.third = 0.9 * tr.third + 0.1 * (far ? 1 : 0);
           // the referee's kit is LEARNED from the no-crutch third-kit shirts away from the goals
-          if (far && tr.crutch < 0.15 && tr.goal < 0.15 && tr.n >= T.roleFrames) {
+          // (only a STEADY single-colour shirt teaches it — a striped shirt / a stale box must not, 12-08 audit)
+          if (far && tr.crutch < 0.15 && tr.goal < 0.15 && tr.n >= T.roleFrames && (tr.kitSteady || 0) / Math.max(0.05, 1 - 0.9 ** tr.n) > 0.6) {
             pool.push(m); if (pool.length > 200) pool.shift();
             if (++poolN % 20 === 0 && pool.length >= T.refMinPool) {
               let best = null; let bn = 0;
@@ -131,20 +137,29 @@ export function createPlayerTracker(opts = {}) {
         tr.goal = T.goalMemory * tr.goal + (1 - T.goalMemory) * (b.nearGoal ? 1 : 0);
         const colour = leader(tr.votes, T.minVotes, T.margin);
         let role = 'field';
+        // START-CORRECTED averages (an average that starts at 0 needs ~20 looks to say "yes"; a new track — a person
+        // re-found after an occlusion — must not wait that long for his role)
+        const corr = (v, rate) => v / Math.max(0.05, 1 - (1 - rate) ** tr.n);
+        const third = corr(tr.third, 0.1); const refLike = corr(tr.refLike || 0, 0.1); const kitSteady = corr(tr.kitSteady || 0, 0.1);
         const noCrutch = tr.crutch < 0.15;
-        if (colour === 'ref' && noCrutch) role = 'ref';                                     // the referee's tapped kit
+        // a keeper BY HIS GOAL first — a keeper may wear the referee's colour (game 1: the yellow keeper, the yellow referee)
+        if (tr.n >= T.roleFrames && noCrutch && tr.goal > 0.15 && kitSteady > 0.6 && (third > 0.6 || colour === 'ref')) role = 'gk';
+        else if (colour === 'ref' && noCrutch) role = 'ref';                                // the referee's kit (tapped / learned)
         else if (tr.n >= T.roleFrames && tr.area > 0.7 && noCrutch) role = 'gk';           // in a goal area (a lines calibration)
-        else if (tr.n >= T.roleFrames && noCrutch && tr.third > 0.6) {
+        else if (tr.n >= T.roleFrames && noCrutch && third > 0.6) {
           // no crutches + a third kit: by a GOAL the model sees → the keeper; in the REFEREE's (learned) kit → the referee
           // (never a team's player — not for a touch, the follow-cam or the ball's priority); otherwise UNKNOWN — a
           // striped team shirt whose crutches were missed is not made a referee (game 1, 12-08)
-          if (tr.goal > 0.15 && tr.kitSteady > 0.6) role = 'gk';
-          else if (tr.refLike > 0.6) role = 'ref';
+          if (tr.goal > 0.15 && kitSteady > 0.6) role = 'gk';
+          // the referee WITHOUT a tap: not decided automatically (the 12-08 audit on game 1: the referee and a keeper both in
+          // yellow, coaches and dark kits — the automatic referee was right ~0–40 % of the time; a wrong referee takes a
+          // real player out of the touches). A tap on the referee in the colours step still marks him.
+          else if (AUTO_REFEREE && refLike > 0.6 && kitSteady > 0.6) role = 'ref';
         }
         // a keeper in a third kit has no team colour — none is guessed (not from proximity, not from his kit)
-        const team = role === 'ref' || (role === 'gk' && tr.third > 0.6) ? null : colour === 'A' || colour === 'B' ? colour : null;
+        const team = role === 'ref' || (role === 'gk' && third > 0.6) ? null : colour === 'A' || colour === 'B' ? colour : null;
         // (a third kit that is neither the keeper nor the referee: no team — none is guessed)
-        return { id: tr.id, team, role, gkScore: role === 'gk' ? tr.goal * tr.third * tr.kitSteady : 0, x: b.x };
+        return { id: tr.id, team, role, gkScore: role === 'gk' ? tr.goal * third * kitSteady : 0, x: b.x };
       });
       // ONE keeper per goal (game 1, 12-08: in an attack several players by the goal, their crutches missed, became
       // "keepers"): the strongest one keeps the role, the others by the same goal (within 0.3 of the frame) are players

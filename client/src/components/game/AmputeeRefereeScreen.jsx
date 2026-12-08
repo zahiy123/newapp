@@ -178,6 +178,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const overlayRef = useRef(null);
   const followRef = useRef(null);                        // the follow-cam's canvas
   const lastSeenRef = useRef([]);                        // the last tracked players (with their team)
+  const lastSeenAtRef = useRef(-1e9);
   const [followOn, setFollowOn] = useState(true);
   const { videoRef, active: camOn, start: startCam, stop: stopCam } = useCamera();
   // A GAME VIDEO instead of the camera (owner 2026-12-03: analyse a whole recorded game exactly like live) — the same
@@ -370,13 +371,17 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // the players now: the fresh person boxes (≤ 0.6 s) on the pitch + their crutches
   const currentPlayers = () => {
     const now = nowMs();
+    // FRESH detections only for the tracking / the team votes (the 12-08 audit: keeping stale boxes 1.5 s made the boxes
+    // jump at each refresh → identities swapped between near players → the team votes moved with them); the short gaps
+    // are bridged in trackedPlayers() by the last tracked players, as they were
     const persons = playersDet.getPlayers().filter(b => now - b.t < freshMs);
     const crutches = crutch.getCrutches().filter(b => now - b.t < freshMs);
     // STEP 2 (owner 12-08): a corner flag / a pole is not a person; a bystander still at the frame's edge (a
     // photographer, a coach, a spectator by the line) is not a player — not for the engine, the follow-cam or a touch
     const ps = boxesToPlayers(persons, crutches, onPitchRef.current);
     const { keep } = sceneFilterRef.current.filter(ps.map(p => ({ ...p.box, crutch: p.crutchTips.length > 0, p })), now, camAccRef.current);
-    return keep.map(b => b.p);
+    // (age = how old the detection is: a stale box keeps the identity, but its colour is not sampled — 12-08 audit)
+    return keep.map(b => ({ ...b.p, age: now - (b.p.box.t ?? now) }));
   };
   useEffect(() => {
     if (!ballTracker.ready) return undefined;
@@ -529,18 +534,21 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // the players with their TRACK (a stable id), team and role (field / gk / ref) — by votes over time
   const trackedPlayers = () => {
     const ps = currentPlayers();
-    if (!ps.length) return [];
+    // a GAP in the person model's output (the shared GPU queue, ≤ 1.5 s — 17 % of the ticks had NO players in the 12-08
+    // audit): the last tracked players, as they were (no new tracking, no new votes)
+    if (!ps.length) return nowMs() - lastSeenAtRef.current <= 1500 ? lastSeenRef.current : [];
     const img = readFrame();
     // the goals the model sees now (step 3): a player's feet in front of one = "by a goal"
     const tg = nowMs();
     const goals = landmarksDet.ready ? landmarksDet.getLandmarks().filter(g => g.cls === 'goal' && (g.score ?? 1) >= 0.45 && tg - g.t < 4500) : [];
-    const byGoal = (f) => goals.some(g => { const gy = g.y + g.h / 2; return Math.abs(f.x - g.x) <= Math.max(1.2 * g.w, 0.08) && f.y >= gy - 0.5 * g.h && f.y <= gy + 3 * g.h; });
+    const byGoal = (f) => goals.some(g => { const gy = g.y + g.h / 2; return Math.abs(f.x - g.x) <= Math.max(1.0 * g.w, 0.06) && f.y >= gy - 0.5 * g.h && f.y <= gy + 1.5 * g.h; });   // (tighter: the referee passing in front of a goal is not "by it" — 12-08 audit)
     const boxes = ps.map(p => {
       const foot = H ? toPitch(H, p.foot.x, p.foot.y) : null;
-      return { ...p.box, samples: img ? shirtSamples(img, 320, 180, p.box) : [], crutch: p.crutchTips.length > 0,
+      return { ...p.box, samples: img && (p.age ?? 0) < 500 ? shirtSamples(img, 320, 180, p.box) : [], crutch: p.crutchTips.length > 0,
         inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)), nearGoal: byGoal(p.foot) };
     });
     const who = trackerRef.current.update(boxes, kits.A && kits.B ? kits : {}, nowMs());
+    lastSeenAtRef.current = nowMs();
     return ps.map((p, i) => ({ ...p, ...who[i] }));
   };
 
@@ -559,7 +567,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       setGroundOk(prev => (prev === ok ? prev : ok));
       // the TEAMS: the shirts of the players carrying crutches (the field players)
       for (const p of currentPlayers()) {
-        if (!p.crutchTips.length || p.box.h < 0.07) continue;            // a field player, big enough to see his shirt
+        if (!p.crutchTips.length || p.box.h < 0.07 || (p.age ?? 0) >= 500) continue;   // a field player, big enough, a FRESH box
         const c = medianColour(shirtSamples(img, 320, 180, p.box)); if (c) teamSamplesRef.current.push(c);
       }
       if (teamSamplesRef.current.length > 400) teamSamplesRef.current.splice(0, teamSamplesRef.current.length - 400);
@@ -569,9 +577,13 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
         const t = splitTeams(teamSamplesRef.current);
         if (t) setAutoTeams(prev => {
           if (!t.distinct) return prev?.distinct ? { ...prev, n: t.nA + t.nB } : { A: t.A, B: t.B, distinct: false, n: t.nA + t.nB };
-          if (!prev?.distinct) return { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB };
+          // LOCKED once clear from enough looks (the 12-08 audit: re-clustering every 2 s sometimes came out flipped / pale and
+          // the WHOLE team's labels switched mid-game) — the kits do not change during a game; "⇄ swap" still swaps them
+          if (prev?.distinct && prev.locked) return prev;
+          if (!prev?.distinct) return { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB, locked: t.nA + t.nB >= 80 };
           const same = colourDist(t.A, prev.A) + colourDist(t.B, prev.B) <= colourDist(t.A, prev.B) + colourDist(t.B, prev.A);
-          return same ? { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB } : { A: t.B, B: t.A, distinct: true, n: t.nA + t.nB };
+          const lock = t.nA + t.nB >= 80;
+          return same ? { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB, locked: lock } : { A: t.B, B: t.A, distinct: true, n: t.nA + t.nB, locked: lock };
         });
       }
     }, 500);
@@ -641,7 +653,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       if (typeof window !== 'undefined' && window.__REF_DEBUG) {
         // the test harness only: the video time, the ball in the image + the grass edge under it, every suggestion
         const top = topRef.current; const col = b?.detected && top ? top[Math.max(0, Math.min(top.length - 1, Math.round(b.x * (top.length - 1))))] : null;
-        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null });
+        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null, bx: tick % 5 === 0 ? seen.filter(q => q.box).map(q => [+q.box.x.toFixed(3), +q.box.y.toFixed(3), +q.box.w.toFixed(3), +q.box.h.toFixed(3), q.team || '-', q.role || 'field', q.id ?? -1]) : undefined });
         window.__REF_SUG = allSugRef.current;
       }
       const fresh = refRef.current.update({ t: now, ball, players });

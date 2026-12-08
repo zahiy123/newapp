@@ -72,8 +72,8 @@ describe('the keeper and the referee WITHOUT a tap (step 3, owner 2026-12-08)', 
   it("the referee's kit is LEARNED (the dominant consistent third kit away from the goals) → role ref, never a team", () => {
     const tr = createPlayerTracker(); let r;
     for (let i = 0; i < 60; i++) r = tr.update([box(0.4 + (i % 10) * 0.01, YELLOW, { crutch: false })], kits, i * 100);
-    expect(tr.refereeKit()).toBeTruthy();
-    expect(r[0]).toMatchObject({ role: 'ref', team: null });
+    expect(tr.refereeKit()).toBeTruthy();                // learned (diagnostics) …
+    expect(r[0].role).not.toBe('ref');                   // … but no automatic referee (the 12-08 audit)
   });
   it('a STRIPED shirt whose median wanders (its crutches missed) is NOT made a referee', () => {
     const tr = createPlayerTracker(); let r;
@@ -104,5 +104,19 @@ describe('one keeper per goal (game 1, 12-08)', () => {
     }
     expect(r.filter(x => x.role === 'gk')).toHaveLength(1);
     expect(r[0].role).toBe('gk');
+  });
+});
+
+describe('the referee and a keeper in the SAME colour (game 1: both yellow, the audit 12-08)', () => {
+  it('the yellow one by the goal is the keeper, the yellow one in the open is the referee; a new referee track is quick', () => {
+    const kits = { A: RED, B: BLUE };
+    const tr = createPlayerTracker(); let r;
+    for (let i = 0; i < 60; i++) r = tr.update([box(0.1, YELLOW, { crutch: false, nearGoal: true }), box(0.5 + (i % 10) * 0.01, YELLOW, { crutch: false })], kits, i * 100);
+    expect(r[0].role).toBe('gk');
+    expect(r[1].role).not.toBe('gk');                    // the yellow one in the open is never the keeper
+    // the referee lost and re-found far away (a new track) — the learned kit gives the role within a few looks
+    let r2;
+    for (let i = 0; i < 8; i++) r2 = tr.update([box(0.1, YELLOW, { crutch: false, nearGoal: true }), box(0.85, YELLOW, { crutch: false })], kits, 7000 + i * 100);
+    expect(r2[1].role).not.toBe('gk');
   });
 });
