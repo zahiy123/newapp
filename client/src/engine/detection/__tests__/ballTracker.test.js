@@ -68,3 +68,77 @@ describe('the smart ball tracker', () => {
     expect(tr.update(r, [inRegion(r, 0.5, 0.5, 0.3)], 0)).toBeNull();
   });
 });
+
+describe('the ACTIVE ball first (owner 2026-12-08, step 2)', () => {
+  const det = (x, y, score = 0.8) => ({ x, y, w: 0.01, h: 0.01, score });
+  const full = { x: 0, y: 0, w: 1, h: 1 };
+  it('a ball near the players beats a more confident ball standing alone (a spare ball)', () => {
+    const tr = createBallTracker({ windowFrac: 1 });
+    tr.setContext({ players: [{ x: 0.5, y: 0.62, h: 0.12 }], cam: { x: 0, y: 0, cut: 0 } });
+    const b = tr.update(full, [det(0.9, 0.3, 0.95), det(0.52, 0.6, 0.7)], 0);
+    expect(b.x).toBeCloseTo(0.52, 2);
+  });
+  it('a ball still for 3 s with nobody near is SET ASIDE; the play\'s ball is taken even outside the tracking gate', () => {
+    const tr = createBallTracker({ windowFrac: 1 });
+    tr.setContext({ players: [{ x: 0.2, y: 0.62, h: 0.12 }], cam: { x: 0, y: 0, cut: 0 } });
+    let b;
+    for (let t = 0; t <= 3500; t += 250) b = tr.update(full, [det(0.85, 0.4)], t);           // alone, still
+    expect(b).toBeNull();                                                                       // set aside by now
+    b = tr.update(full, [det(0.85, 0.4), det(0.21, 0.6, 0.6)], 3750);
+    expect(b.x).toBeCloseTo(0.21, 2);
+  });
+  it('the camera pans: a spare ball moving WITH the picture stays set aside (its spot moves with the camera)', () => {
+    const tr = createBallTracker({ windowFrac: 1 });
+    let b;
+    for (let t = 0, k = 0; t <= 4000; t += 250, k++) {
+      tr.setContext({ players: [], cam: { x: k * 0.01, y: 0, cut: 0 } });
+      b = tr.update(full, [det(0.6 + k * 0.01, 0.4)], t);
+    }
+    expect(b).toBeNull();
+  });
+  it('a ball in FLIGHT on a long pass (away from the players for a moment) is kept, not swapped for a "ball" near a player', () => {
+    const tr = createBallTracker({ windowFrac: 1, gate: 0.2 });
+    tr.setContext({ players: [{ x: 0.2, y: 0.62, h: 0.12 }, { x: 0.8, y: 0.62, h: 0.12 }], cam: { x: 0, y: 0, cut: 0 } });
+    tr.update(full, [det(0.22, 0.6)], 0);
+    let b;
+    for (let k = 1; k <= 4; k++) b = tr.update(full, [det(0.22 + k * 0.1, 0.55), det(0.81, 0.6, 0.6)], k * 200);   // flying
+    expect(b.x).toBeCloseTo(0.62, 2);
+  });
+});
+
+describe('the spare spot does not drift away (game 1, 12-08)', () => {
+  it('a still ball, the camera\'s motion estimate NOISY (no real pan) → still set aside after 3 s', () => {
+    const tr = createBallTracker({ windowFrac: 1 });
+    const full = { x: 0, y: 0, w: 1, h: 1 };
+    let b; let cx = 0;
+    for (let t = 0, k = 0; t <= 4000; t += 250, k++) {
+      cx += (k % 2 ? 0.0035 : -0.0035);                    // the estimate's noise (zero-mean, ~0.29 px of 80 measured), no pan
+      tr.setContext({ players: [], cam: { x: cx, y: 0, cut: 0 } });
+      b = tr.update(full, [{ x: 0.64, y: 0.73, w: 0.01, h: 0.01, score: 0.8 }], t);
+    }
+    expect(b).toBeNull();
+  });
+});
+
+describe('"near a player" = near his FEET (game 1, 12-08: a time-out, a spectator close to the camera)', () => {
+  it('a ball lying alone mid-frame is set aside even with a TALL spectator at the bottom of the frame', () => {
+    const tr = createBallTracker({ windowFrac: 1 });
+    const full = { x: 0, y: 0, w: 1, h: 1 };
+    let b;
+    for (let t = 0; t <= 4000; t += 250) {
+      tr.setContext({ players: [{ x: 0.45, y: 1.0, h: 0.35 }], cam: { x: 0, y: 0, cut: 0 } });   // a spectator, cut at the bottom
+      b = tr.update(full, [{ x: 0.64, y: 0.73, w: 0.01, h: 0.01, score: 0.8 }], t);
+    }
+    expect(b).toBeNull();
+  });
+  it('a ball at a player\'s feet stays in play', () => {
+    const tr = createBallTracker({ windowFrac: 1 });
+    const full = { x: 0, y: 0, w: 1, h: 1 };
+    let b;
+    for (let t = 0; t <= 4000; t += 250) {
+      tr.setContext({ players: [{ x: 0.5, y: 0.62, h: 0.1 }], cam: { x: 0, y: 0, cut: 0 } });
+      b = tr.update(full, [{ x: 0.52, y: 0.615, w: 0.01, h: 0.01, score: 0.8 }], t);
+    }
+    expect(b).not.toBeNull();
+  });
+});

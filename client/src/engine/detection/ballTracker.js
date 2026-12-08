@@ -20,6 +20,12 @@ const DEFAULTS = {
   gate: 0.12,            // in TRACK, a candidate farther than this (normalized) from the prediction is not "the ball"
   staleMs: 600,          // the last ball is still reported this long after it was seen
   maxSpeed: 2.5e-3,      // normalized frame-widths per ms (a kicked ball crosses a wide shot in ~0.4 s)
+  // THE ACTIVE BALL FIRST (owner 2026-12-08, step 2): a ball near the players beats a ball standing alone; a ball still
+  // for spareMs with NO player near it (a spare ball by the line, a false "ball" frozen on a sock / a logo) is set aside
+  nearPlayers: 2.0,      // a candidate within this × a player's height of his feet = in the play
+  activeBonus: 0.3,      // its score bonus
+  spareMs: 3000,         // still this long with nobody near → set aside
+  spareMove: 0.015,      // "still" = within this of its spot (after the camera's own motion is taken out)
 };
 
 export function createBallTracker(opts = {}) {
@@ -28,6 +34,8 @@ export function createBallTracker(opts = {}) {
   let last = null;            // { x, y, w, h, score, t }
   let vel = { x: 0, y: 0 };   // per ms
   let misses = 0;
+  let ctx = { players: [], cam: null }; let camLast = null;
+  let spots = [];             // { x, y, t0 (since nobody near), tLast } — where candidates stand still
 
   const predict = (t) => {
     if (!last) return null;
@@ -51,25 +59,65 @@ export function createBallTracker(opts = {}) {
     },
 
     /**
+     * The scene for the next update: players [{ x, y (the feet), h (the box height) }] (frame 0–1) and the camera's
+     * accumulated motion { x, y, cut } (the spots move with it; a cut clears them).
+     */
+    setContext(c) { if (c) ctx = c; },
+
+    /**
      * The detections of one run on `region` (each { x, y, w, h, score } in the REGION's 0–1 coordinates) →
      * the ball (frame coordinates) or null. isValid(x, yGround) = the pitch filter (optional).
      */
     update(region, dets, t, isValid) {
+      // the camera moved → the still spots move with the picture; a cut (unknown motion) → forget them
+      const cam = ctx.cam;
+      if (cam && camLast) {
+        if ((cam.cut || 0) !== (camLast.cut || 0)) spots = [];
+        else {
+          // only a REAL pan moves the spots' origins (the motion estimate's small noise must not drift them off)
+          const dx = cam.x - camLast.x; const dy = cam.y - camLast.y;
+          if (Math.hypot(dx, dy) >= 0.004) spots = spots.map(s => ({ ...s, ox: s.ox + dx, oy: s.oy + dy, x: s.x + dx, y: s.y + dy }));
+        }
+      }
+      camLast = cam ? { ...cam } : null;
+      spots = spots.filter(s => t - s.tLast <= 4000);
+      const players = ctx.players || [];
       const cands = (dets || [])
         .filter(d => d.score >= T.threshold)
         .map(d => ({ x: region.x + d.x * region.w, y: region.y + d.y * region.h, w: d.w * region.w, h: d.h * region.h, score: d.score }))
-        .filter(c => !isValid || isValid(c.x, c.y + c.h / 2));
+        .filter(c => !isValid || isValid(c.x, c.y + c.h / 2))
+        .map(c => {
+          const gy = c.y + c.h / 2;
+          // NEAR A PLAYER'S FEET (owner's game 1, 12-08: spectators close to the camera look huge — "2 × their height"
+          // covered half the frame and a ball lying alone in a time-out counted as in play): across ≤ 1.5 × his height,
+          // up / down ≤ 0.6 × it (the ball is at foot level), his height capped at 0.15 of the frame
+          const active = players.some(p => { const hc = Math.min(Math.max(0.02, p.h), 0.15); return Math.abs(p.x - c.x) * 1.7778 <= 0.75 * T.nearPlayers * hc && Math.abs(p.y - gy) <= 0.6 * hc; });
+          let spot = spots.find(s => Math.hypot(s.x - c.x, s.y - c.y) <= T.spareMove);
+          if (!spot) { spot = { x: c.x, y: c.y, ox: c.x, oy: c.y, t0: t, tLast: t }; spots.push(spot); }
+          // followed to where the candidate is now; STILL = it never left its origin (a slowly rolling ball drifts away
+          // from it and starts again — never set aside)
+          spot.x = c.x; spot.y = c.y; spot.tLast = t;
+          if (active || Math.hypot(spot.ox - c.x, spot.oy - c.y) > 2 * T.spareMove) { spot.t0 = t; spot.ox = c.x; spot.oy = c.y; }
+          const spare = !active && t - spot.t0 >= T.spareMs;
+          return { ...c, active, spare, still: t - spot.t0, prio: c.score + (active ? T.activeBonus : 0) };
+        });
+      const live = cands.filter(c => !c.spare);
       let pick = null;
       const p = mode === 'track' ? predict(t) : null;
       if (p) {
         const gate = T.gate * (1 + T.growPerMiss * misses);
         let best = Infinity;
-        for (const c of cands) {
+        for (const c of live) {
           const d = Math.hypot(c.x - p.x, c.y - p.y);
           if (d <= gate && d < best) { best = d; pick = c; }
         }
+        // the ABSOLUTE priority of the active ball: nothing in the gate — or the tracked one STANDING alone ≥ 1.5 s (a
+        // ball in flight on a long pass is away from the players for a moment and is kept) — while a ball near the
+        // players is elsewhere → that one
+        const alone = pick && !pick.active && pick.still >= 1500;
+        if ((!pick || alone) && live.some(c => c.active)) pick = live.filter(c => c.active).sort((a, b) => b.prio - a.prio)[0];
       } else {
-        for (const c of cands) if (!pick || c.score > pick.score) pick = c;
+        for (const c of live) if (!pick || c.prio > pick.prio) pick = c;
       }
       if (pick) {
         if (last && t > last.t) {
@@ -99,6 +147,8 @@ export function createBallTracker(opts = {}) {
     },
 
     mode: () => mode,
-    reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; },
+    /** The spots where candidates stand still (for the screen's diagnostics). */
+    spareSpots: (t) => spots.filter(s => t - s.t0 >= T.spareMs).map(s => ({ x: s.x, y: s.y })),
+    reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; spots = []; camLast = null; },
   };
 }

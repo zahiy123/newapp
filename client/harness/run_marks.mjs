@@ -30,12 +30,12 @@ if (await page.evaluate(() => document.body.innerText.includes('הקבוצות �
 let started = false;
 for (let i = 0; i < 12 && !started; i++) { await page.waitForTimeout(5000); started = await page.evaluate(() => !document.body.innerText.includes('כיול לפני השריקה')); }
 if (!started) await page.getByText('התחל בכל זאת').click();
-await page.evaluate(() => { window.__REF_DEBUG = []; window.__LOCK_DEBUG = {}; });
+await page.evaluate(() => { window.__REF_DEBUG = []; window.__LOCK_DEBUG = {}; window.__FOLLOW = { s: [] }; });
 const vt0 = await page.evaluate(() => document.querySelector('video').currentTime);
 console.log(ts(), 'live from video', vt0.toFixed(1));
 const end = startAt + secs; let last = 0; let lastSave = 0;
 page.on('crash', () => console.log(ts(), 'PAGE CRASHED')); page.on('close', () => console.log(ts(), 'PAGE CLOSED'));
-const save = async () => { const o = await page.evaluate(() => ({ sug: window.__REF_SUG || [], dbg: window.__REF_DEBUG || [], lock: window.__LOCK_DEBUG, ended: window.__VIDEO_ENDED || [] })); writeFileSync(outFile, JSON.stringify({ file, startAt, secs, kits, vt0, varBlocked, errors, partial: true, ...o })); };
+const save = async () => { const o = await page.evaluate(() => ({ sug: window.__REF_SUG || [], dbg: window.__REF_DEBUG || [], lock: window.__LOCK_DEBUG, ended: window.__VIDEO_ENDED || [], follow: (window.__FOLLOW || {}).s || [] })); writeFileSync(outFile, JSON.stringify({ file, startAt, secs, kits, vt0, varBlocked, errors, partial: true, ...o })); };
 for (;;) {
   await page.waitForTimeout(10000);
   if (Date.now() - lastSave > 30000) { lastSave = Date.now(); await save(); }

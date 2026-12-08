@@ -32,6 +32,7 @@ import { splitTeams, medianColour } from '../../engine/game/teamColors';
 import { OFFENCES, RESTARTS, WAFF, touchLineDecision } from '../../engine/game/amputeeRules';
 import { createFarKickIn } from '../../engine/game/farKickIn';
 import { createFollowCam } from '../../engine/game/followCam';
+import { createSceneFilter } from '../../engine/game/sceneFilter';
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -216,7 +217,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const landmarksDet = usePitchLandmarks({ enabled: AUTO_LINE_RULES });
   // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
   const ballTracker = useBallTracker({ windowFrac: 0.6 });
-  const { getBallData, stopLoop: stopBall, setValidator: setBallValidator } = ballTracker;
+  const { getBallData, stopLoop: stopBall, setValidator: setBallValidator, setContextSource: setBallContext } = ballTracker;
   const [ballInfo, setBallInfo] = useState(null);           // { ms, fps, mode, backend } — shown live
   // the PRE-GAME LOCK (owner 2026-12-03): after the colours, the refereeing starts only when players, crutches and
   // the ball are seen in a stable run (each model loaded and running) — or when the referee presses "start anyway"
@@ -341,6 +342,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const [autoLock, setAutoLock] = useState(null);           // { at, error, n, end, how } — the last automatic lock
   const lastLookRef = useRef(0);                            // the landmark look last used
   const pendingRef = useRef(null);                          // { corners, lookT } — a pose waiting for a 2nd look
+  const camAccRef = useRef({ x: 0, y: 0, cut: 0 });       // the camera's accumulated motion (frame fractions) + cuts
+  const sceneFilterRef = useRef(createSceneFilter());     // flags / bystanders out of the players (step 2)
   const autoLockRef = useRef(null);
   useEffect(() => { autoLockRef.current = autoLock; }, [autoLock]);
   const [calibBad, setCalibBad] = useState(false);
@@ -366,7 +369,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     const now = nowMs();
     const persons = playersDet.getPlayers().filter(b => now - b.t < freshMs);
     const crutches = crutch.getCrutches().filter(b => now - b.t < freshMs);
-    return boxesToPlayers(persons, crutches, onPitchRef.current);
+    // STEP 2 (owner 12-08): a corner flag / a pole is not a person; a bystander still at the frame's edge (a
+    // photographer, a coach, a spectator by the line) is not a player — not for the engine, the follow-cam or a touch
+    const ps = boxesToPlayers(persons, crutches, onPitchRef.current);
+    const { keep } = sceneFilterRef.current.filter(ps.map(p => ({ ...p.box, crutch: p.crutchTips.length > 0, p })), now, camAccRef.current);
+    return keep.map(b => b.p);
   };
   useEffect(() => {
     if (!ballTracker.ready) return undefined;
@@ -387,6 +394,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     const go = () => landmarksDet.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
   }, [srcOn, landmarksDet.ready, step === 'ready' || step === 'live']);                                                                                    // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the ACTIVE ball first (step 2): before each ball look, the players in the play + the camera's motion
+  useEffect(() => {
+    setBallContext(() => ({ players: (lastSeenRef.current || []).filter(p => p.box && p.role !== 'ref').map(p => ({ x: p.box.x, y: p.box.y + p.box.h / 2, h: p.box.h })), cam: camAccRef.current }));
+  }, [setBallContext]);
 
   // the player model starts whenever it has loaded
   useEffect(() => {
@@ -573,6 +585,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       const b = getBallData();
       const seen = lastSeenRef.current || [];
       const r = cam.update({ t: performance.now(), ball: b?.detected ? { x: b.x, y: b.y } : null, players: seen.filter(p => p.box && p.role !== 'ref').map(p => ({ x: p.box.x, y: p.box.y })) });
+      if (typeof window !== 'undefined' && window.__FOLLOW && performance.now() - (window.__FOLLOW.at || 0) > 100) { window.__FOLLOW.at = performance.now(); window.__FOLLOW.s.push([Math.round(performance.now()), +r.cx.toFixed(4), +r.cy.toFixed(4), +r.zoom.toFixed(3)]); }
       const ctx = cv.getContext('2d'); const vw = v.videoWidth; const vh = v.videoHeight;
       ctx.drawImage(v, r.x0 * vw, r.y0 * vh, r.w * vw, r.h * vh, 0, 0, cv.width, cv.height);
       const X = (u) => ((u - r.x0) / r.w) * cv.width; const Y = (y) => ((y - r.y0) / r.h) * cv.height;
@@ -740,10 +753,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       const v = videoRef.current; if (!v?.videoWidth) return;
       let g; try { ctx.drawImage(v, 0, 0, 80, 45); g = toGray(ctx.getImageData(0, 0, 80, 45).data, 80, 45); } catch { return; }
       const pend = pendingRef.current;
-      if (prev && pend) {
+      if (prev) {
         const m = globalShift(prev, g, 80, 45, 8);
-        if (m.conf > 0.15) pend.corners = pend.corners.map(([x, y]) => [x + m.dx / 80, y + m.dy / 45]);
-        else pendingRef.current = null;                      // the motion is unknown (a cut / a flat frame) — start over
+        // the camera's motion, accumulated (frame fractions): the ball's "spare spots" and the bystanders move with it
+        if (m.conf > 0.15) { camAccRef.current = { x: camAccRef.current.x + m.dx / 80, y: camAccRef.current.y + m.dy / 45, cut: camAccRef.current.cut }; }
+        else camAccRef.current = { ...camAccRef.current, cut: (camAccRef.current.cut || 0) + 1 };   // unknown motion (a cut)
+        if (pend) {
+          if (m.conf > 0.15) pend.corners = pend.corners.map(([x, y]) => [x + m.dx / 80, y + m.dy / 45]);
+          else pendingRef.current = null;                    // the motion is unknown (a cut / a flat frame) — start over
+        }
       }
       prev = g;
     }, 250);

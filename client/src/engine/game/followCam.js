@@ -8,7 +8,10 @@
 // PURE (tested). All in the frame's 0–1 coordinates. → { x0, y0, w, h } the crop (w = h-ratio-kept), + the centre.
 // ============================================================
 
-export function createFollowCam({ minZoom = 1, maxZoom = 2.2, ease = 2.2, zoomEase = 0.9, deadZone = 0.06, ballHoldMs = 1500, aspect = 16 / 9 } = {}) {
+// (step 2, owner 2026-12-08 — game 1: 40 % of the half-seconds moved > 6 % of the frame; ball-only it is ~10 %: the target
+// jumped between "the ball" and "the players' middle" each time the ball flickered (seen ~half the time) → the ball is
+// HELD 3 s, the players-only target needs a bigger move, calmer ease / dead zone — the ball stays in the crop 98.8 %)
+export function createFollowCam({ minZoom = 1, maxZoom = 2.2, ease = 1.0, zoomEase = 0.7, deadZone = 0.12, playersDeadZone = 0.2, ballHoldMs = 3000, aspect = 16 / 9 } = {}) {
   let cx = 0.5; let cy = 0.55; let zoom = 1; let lastBall = null; let lastT = null;
   let tx = 0.5; let ty = 0.55; let tz = 1;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,17 +24,17 @@ export function createFollowCam({ minZoom = 1, maxZoom = 2.2, ease = 2.2, zoomEa
       if (ball) lastBall = { ...ball, t };
       const b = lastBall && t - lastBall.t <= ballHoldMs ? lastBall : null;
       // the target
-      let nx; let ny;
+      let nx; let ny; let dz = deadZone;
       if (b) {
         const near = players.filter(p => Math.hypot((p.x - b.x) * aspect, p.y - b.y) < 0.45);
         const mx = near.length ? near.reduce((s, p) => s + p.x, 0) / near.length : b.x;
         const my = near.length ? near.reduce((s, p) => s + p.y, 0) / near.length : b.y;
         nx = 0.7 * b.x + 0.3 * mx; ny = 0.7 * b.y + 0.3 * my;
       } else if (players.length) {
-        nx = median(players.map(p => p.x)); ny = median(players.map(p => p.y));
+        nx = median(players.map(p => p.x)); ny = median(players.map(p => p.y)); dz = playersDeadZone;
       } else { nx = tx; ny = ty; }
       // a dead zone: the target moves only when the play has really moved
-      if (Math.hypot((nx - tx) * aspect, ny - ty) > deadZone) { tx = nx; ty = ny; }
+      if (Math.hypot((nx - tx) * aspect, ny - ty) > dz) { tx = nx; ty = ny; }
       // the zoom from the spread of the action
       // (the spread over the players in a wider ring than the target's — a wide attack must widen the view)
       const ring = players.filter(p => Math.hypot((p.x - tx) * aspect, p.y - ty) < 1.1);

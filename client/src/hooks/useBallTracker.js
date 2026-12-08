@@ -22,6 +22,7 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
   const canvasRef = useRef(null);
   const trackerRef = useRef(createBallTracker({ windowFrac, threshold: THRESHOLD }));
   const validRef = useRef(null);             // the pitch filter: (x, yGround) → boolean (set by the referee)
+  const ctxRef = useRef(null);               // () → { players, cam } — the scene for the active-ball priority
   const runningRef = useRef(false);
   const timerRef = useRef(null);
   const statsRef = useRef({ ms: null, runs: 0, since: 0, mode: 'search', backend: null });
@@ -70,6 +71,7 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
     s.ms = performance.now() - t0; s.runs += 1;
     const dets = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1, threshold: THRESHOLD })
       .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score }));
+    if (ctxRef.current) trackerRef.current.setContext(ctxRef.current());
     trackerRef.current.update(region, dets, t, validRef.current);
     s.mode = trackerRef.current.mode();
   }, []);
@@ -102,6 +104,8 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
   }, []);
   /** The pitch filter: fn(x, yGround) → true when the point is on (or just off) the calibrated pitch. */
   const setValidator = useCallback((fn) => { validRef.current = fn; }, []);
+  /** The scene source for the ACTIVE ball's priority (step 2): fn() → { players: [{ x, y (feet), h }], cam }. */
+  const setContextSource = useCallback((fn) => { ctxRef.current = fn; }, []);
   /** For the live diagnostics: ms per run, runs per second, the mode, the backend. */
   const getStats = useCallback(() => {
     const s = statsRef.current;
@@ -109,5 +113,5 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
     return { ms: s.ms, fps: secs > 0 ? s.runs / secs : 0, mode: s.mode, backend: s.backend };
   }, []);
 
-  return { ready, unsupported, startLoop, stopLoop, getBallData, setValidator, getStats };
+  return { ready, unsupported, startLoop, stopLoop, getBallData, setValidator, setContextSource, getStats };
 }
