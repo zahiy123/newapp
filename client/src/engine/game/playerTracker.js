@@ -4,7 +4,8 @@
 //
 // PURE (tested). Each frame the screen gives the person boxes with:
 //   samples — several RGB samples of the shirt (a grid on the upper body), crutch — a crutch is joined to the box,
-//   inArea  — the ground point is inside a goal area
+//   inArea  — the ground point is inside a goal area (a lines calibration)
+//   nearGoal — the ground point is by a goal the pitch-landmark model sees (step 3: the keeper without a calibration)
 // and the references (the colours tapped at the setup): { A, B, ref? }.
 //   • tracking: greedy matching to the tracks' predicted boxes (centre distance relative to the box height + the
 //     size); a track lives on through a short occlusion
@@ -25,6 +26,13 @@ const DEFAULTS = {
   margin: 1.4,          // the winner must lead the runner-up by this factor
   lumaWeight: 0.35,     // how much the brightness counts next to the hue (chromaticity)
   clearRatio: 0.8,      // a frame's vote counts only when the nearest kit is this much nearer than the next
+  // STEP 3 (owner 2026-12-08): the keeper and the referee WITHOUT a tap — the kits A / B are known (found automatically)
+  thirdKit: 0.07,       // a shirt this far (chromaticity) from BOTH team kits = a third kit (a keeper / an official)
+  roleFrames: 10,       // a role needs this many looks first
+  goalMemory: 0.98,     // "near a goal" remembered ~5 s (the goal is not seen in every look)
+  refTight: 0.05,       // the REFEREE's kit, learned: the dominant consistent third kit away from the goals (a striped
+  refMinShare: 0.35,    // team shirt's median wanders — it never forms one tight colour); ≥ this share of the pool,
+  refMinPool: 30,       // from ≥ this many looks
 };
 
 /** RGB → [r share, g share, brightness 0–1] — the shade changes the brightness, much less the shares. */
@@ -47,7 +55,8 @@ const leader = (votes, minVotes, margin) => {
 export function createPlayerTracker(opts = {}) {
   const T = { ...DEFAULTS, ...opts };
   let nextId = 1;
-  const tracks = new Map();   // id → { id, box, vx, vy, t, votes:{A,B,ref}, crutch, area, n }
+  const tracks = new Map();   // id → { id, box, vx, vy, t, votes:{A,B,ref}, crutch, area, third, goal, refLike, n }
+  const pool = []; let autoRef = null; let poolN = 0;   // the third-kit shirts away from the goals → the referee's kit
 
   // ONE robust vote per frame (owner 2026-12-06 — a small far player's samples catch the grass / the boards, and a
   // GREEN kit then wins every grass sample): the shirt's MEDIAN colour votes for the nearest kit, and only when it is
@@ -86,9 +95,9 @@ export function createPlayerTracker(opts = {}) {
         if (boxTrack[p.i] || used.has(p.tr.id)) continue;
         boxTrack[p.i] = p.tr; used.add(p.tr.id);
       }
-      return boxes.map((b, i) => {
+      const out = boxes.map((b, i) => {
         let tr = boxTrack[i];
-        if (!tr) { tr = { id: nextId++, box: b, vx: 0, vy: 0, t, votes: {}, crutch: 0, area: 0, n: 0 }; tracks.set(tr.id, tr); }
+        if (!tr) { tr = { id: nextId++, box: b, vx: 0, vy: 0, t, votes: {}, crutch: 0, area: 0, third: 0, goal: 0, n: 0 }; tracks.set(tr.id, tr); }
         else {
           const dt = Math.max(t - tr.t, 1);
           tr.vx = 0.6 * tr.vx + 0.4 * (b.x - tr.box.x) / dt; tr.vy = 0.6 * tr.vy + 0.4 * (b.y - tr.box.y) / dt;
@@ -98,15 +107,55 @@ export function createPlayerTracker(opts = {}) {
         if (refs?.A && refs?.B) for (const [k, w] of Object.entries(classify(b.samples, refs))) tr.votes[k] = (tr.votes[k] || 0) + w;
         tr.crutch = 0.9 * tr.crutch + 0.1 * (b.crutch ? 1 : 0);
         tr.area = 0.9 * tr.area + 0.1 * (b.inArea ? 1 : 0);
+        // a THIRD KIT: the shirt's median far from both team kits (a keeper's / an official's kit)
+        if (refs?.A && refs?.B && b.samples?.length) {
+          const med = (k) => { const a = b.samples.map(q => q[k]).sort((x, y) => x - y); return a[a.length >> 1]; };
+          const m = { r: med('r'), g: med('g'), b: med('b') };
+          const far = Math.min(colourDist(m, refs.A, T.lumaWeight), colourDist(m, refs.B, T.lumaWeight)) > T.thirdKit;
+          tr.third = 0.9 * tr.third + 0.1 * (far ? 1 : 0);
+          // the referee's kit is LEARNED from the no-crutch third-kit shirts away from the goals
+          if (far && tr.crutch < 0.15 && tr.goal < 0.15 && tr.n >= T.roleFrames) {
+            pool.push(m); if (pool.length > 200) pool.shift();
+            if (++poolN % 20 === 0 && pool.length >= T.refMinPool) {
+              let best = null; let bn = 0;
+              for (const c of pool) { const n = pool.filter(q => colourDist(q, c, T.lumaWeight) <= T.refTight).length; if (n > bn) { bn = n; best = c; } }
+              autoRef = bn >= T.refMinShare * pool.length ? best : null;
+            }
+          }
+          // a STEADY single colour (a keeper's / a referee's kit) — a striped shirt's median wanders around its mean
+          tr.kitMean = tr.kitMean ? { r: 0.85 * tr.kitMean.r + 0.15 * m.r, g: 0.85 * tr.kitMean.g + 0.15 * m.g, b: 0.85 * tr.kitMean.b + 0.15 * m.b } : { ...m };
+          tr.kitSteady = 0.9 * (tr.kitSteady || 0) + 0.1 * (colourDist(m, tr.kitMean, T.lumaWeight) <= T.refTight ? 1 : 0);
+          const refKit = refs.ref || autoRef;
+          tr.refLike = 0.9 * (tr.refLike || 0) + 0.1 * (refKit && colourDist(m, refKit, T.lumaWeight) <= T.refTight ? 1 : 0);
+        }
+        tr.goal = T.goalMemory * tr.goal + (1 - T.goalMemory) * (b.nearGoal ? 1 : 0);
         const colour = leader(tr.votes, T.minVotes, T.margin);
         let role = 'field';
-        if (colour === 'ref' && tr.crutch < 0.15) role = 'ref';
-        else if (tr.n >= 10 && tr.area > 0.7 && tr.crutch < 0.15) role = 'gk';
-        const team = colour === 'A' || colour === 'B' ? colour : null;
-        return { id: tr.id, team, role };
+        const noCrutch = tr.crutch < 0.15;
+        if (colour === 'ref' && noCrutch) role = 'ref';                                     // the referee's tapped kit
+        else if (tr.n >= T.roleFrames && tr.area > 0.7 && noCrutch) role = 'gk';           // in a goal area (a lines calibration)
+        else if (tr.n >= T.roleFrames && noCrutch && tr.third > 0.6) {
+          // no crutches + a third kit: by a GOAL the model sees → the keeper; in the REFEREE's (learned) kit → the referee
+          // (never a team's player — not for a touch, the follow-cam or the ball's priority); otherwise UNKNOWN — a
+          // striped team shirt whose crutches were missed is not made a referee (game 1, 12-08)
+          if (tr.goal > 0.15 && tr.kitSteady > 0.6) role = 'gk';
+          else if (tr.refLike > 0.6) role = 'ref';
+        }
+        // a keeper in a third kit has no team colour — none is guessed (not from proximity, not from his kit)
+        const team = role === 'ref' || (role === 'gk' && tr.third > 0.6) ? null : colour === 'A' || colour === 'B' ? colour : null;
+        // (a third kit that is neither the keeper nor the referee: no team — none is guessed)
+        return { id: tr.id, team, role, gkScore: role === 'gk' ? tr.goal * tr.third * tr.kitSteady : 0, x: b.x };
       });
+      // ONE keeper per goal (game 1, 12-08: in an attack several players by the goal, their crutches missed, became
+      // "keepers"): the strongest one keeps the role, the others by the same goal (within 0.3 of the frame) are players
+      const gks = out.filter(o => o.role === 'gk').sort((a, b) => b.gkScore - a.gkScore);
+      const kept = [];
+      for (const g of gks) { if (kept.some(k => Math.abs(k.x - g.x) < 0.3)) { g.role = 'field'; } else kept.push(g); }
+      return out.map(({ gkScore, x, ...o }) => o);                                       // eslint-disable-line no-unused-vars
     },
     reset() { tracks.clear(); },
+    /** The referee's kit learned so far (null until it is clear). */
+    refereeKit: () => autoRef,
     size: () => tracks.size,
   };
 }

@@ -61,7 +61,10 @@ const vote = (votes) => { let best = null; let n = 0; for (const [k, v] of Objec
 // autoCrutch (owner 2026-12-08): the AUTOMATIC crutch suggestions (a crutch hand-pass, a crutch strike) — off in the
 // app (15 false calls in 13 min of game 1, each also an automatic VAR); the crutch touch still counts as the last
 // touch, and the referee marks a crutch hand-pass / asks the VAR himself
-export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left', B: 'right' }, autoCrutch = true } = {}) {
+// lines (owner 2026-12-08, step 3): the pitch's real lines are known (a lines calibration). Without them (the local
+// metres) NOTHING positional is said about the keeper — no "outside his area" (16 false calls in 5 min of game 1 once the
+// keeper was recognised), and his team is not taken from the pitch's side (no team is guessed)
+export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left', B: 'right' }, autoCrutch = true, lines = true } = {}) {
   let nextId = 1;
   let seq = 1;
   const tracks = new Map();         // id → { id, foot, hist:[{t,x,y}], tips:[{t,pts}], lying, teamVotes, roleVotes, inAreaN, n, crutchN, last }
@@ -79,7 +82,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
   // THE GOALKEEPER'S TEAM = the end he guards (owner 12-06: his kit is a different colour — the shirt colours of the
   // two teams cannot tell his team, and a wrong team turned his save into a corner); a field player's = the colour votes
   const teamOf = (tr) => {
-    if (tr.foot && roleOf(tr) === 'gk') { const side = tr.foot.x < pitch.length / 2 ? 'left' : 'right'; return state.sides.A === side ? 'A' : 'B'; }
+    if (lines && tr.foot && roleOf(tr) === 'gk') { const side = tr.foot.x < pitch.length / 2 ? 'left' : 'right'; return state.sides.A === side ? 'A' : 'B'; }
     return vote(tr.teamVotes);
   };
   const roleOf = (tr) => {
@@ -373,7 +376,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
           }
         }
         // 8 — the goalkeeper actively playing outside the goal area (momentum / far from the ball: not penalised)
-        if (role === 'gk') {
+        if (lines && role === 'gk') {
           const own = defendedSide(state.sides, team);
           const outside = !inGoalArea(tr.foot, own, pitch, T.gkOutside);
           const active = ballPt && dist(ballPt, tr.foot) < T.gkActive;

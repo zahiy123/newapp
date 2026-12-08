@@ -263,3 +263,14 @@ describe('the automatic crutch suggestions can be switched off (owner 2026-12-08
     expect(ref.lastTouch()).toMatchObject({ team: 'B' });
   });
 });
+
+describe('without the pitch\'s lines nothing positional about the keeper (step 3, 12-08)', () => {
+  it('lines: false — a recognised keeper anywhere: no "outside his area", and no team taken from the pitch side', () => {
+    const ref = createAmputeeReferee({ lines: false });
+    const steps = [];
+    for (let i = 0; i < 12; i++) steps.push({ ball: { x: 10, y: 20 }, players: [{ foot: { x: 10.5, y: 20 }, role: 'gk', crutchTips: [] }] });
+    const s = sim(ref, steps);
+    expect(s.find(x => x.offence === 'gk_outside')).toBeUndefined();
+    expect(ref.rolesAndTeams()[0].team ?? null).toBeNull();
+  });
+});

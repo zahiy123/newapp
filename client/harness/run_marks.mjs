@@ -42,7 +42,7 @@ for (;;) {
   const vt = await page.evaluate(() => document.querySelector('video')?.currentTime ?? null);
   if (vt == null) { console.log(ts(), 'NO VIDEO — the screen left the live step:', (await page.evaluate(() => document.body.innerText)).slice(0, 600).replace(/\n/g, ' | ')); await page.screenshot({ path: outFile.replace(/\.json$/, '_fail.png') }); break; }
   const n = await page.evaluate(() => (window.__REF_SUG || []).length);
-  if (vt - last >= 60) { last = vt; console.log(ts(), 'video', vt.toFixed(0), 'suggestions', n); }
+  if (vt - last >= 60) { last = vt; console.log(ts(), 'video', vt.toFixed(0), 'suggestions', n); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}_${Math.round(vt)}.png` }); }
   if (vt >= end || await page.evaluate(() => document.querySelector('video')?.ended)) break;
 }
 await save().catch(() => {});

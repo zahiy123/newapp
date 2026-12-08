@@ -138,6 +138,9 @@ function invert3(H) {
 // are the referee's buttons; a manual lines calibration (advanced) still turns the line rules on for a fixed camera.
 const AUTO_LINE_RULES = false;
 const AUTO_VAR = false;
+// STEP 3 (owner 2026-12-08): the landmark model runs ONLY for its GOALS (found in 32 / 32 frames of game 3) — the keeper
+// is a player without crutches, in a third kit, by a goal it sees; no lock, no line rule comes from it
+const USE_GOAL_MODEL = true;
 
 const OPEN_OFFSET = 50000;
 const OPEN_PITCH = { ...AMPUTEE_PITCH, length: 2 * OPEN_OFFSET, width: 2 * OPEN_OFFSET };
@@ -214,7 +217,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const finishRef = useRef(null);                        // the latest finish() — the video's end calls it
   // the PLAYERS: RF-DETR (COCO 'person', Apache 2.0) — MediaPipe pose found almost no player in a wide shot
   const playersDet = usePlayerDetection();
-  const landmarksDet = usePitchLandmarks({ enabled: AUTO_LINE_RULES });
+  const landmarksDet = usePitchLandmarks({ enabled: AUTO_LINE_RULES || USE_GOAL_MODEL });
   // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
   const ballTracker = useBallTracker({ windowFrac: 0.6 });
   const { getBallData, stopLoop: stopBall, setValidator: setBallValidator, setContextSource: setBallContext } = ballTracker;
@@ -390,7 +393,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   useEffect(() => {
     const v = videoRef.current;
     // (not while the teams are being learned — that step needs the player boxes fresh)
-    if (!AUTO_LINE_RULES || !srcOn || !v || !landmarksDet.ready || !['ready', 'live'].includes(step)) return;
+    if (!(AUTO_LINE_RULES || USE_GOAL_MODEL) || !srcOn || !v || !landmarksDet.ready || !['ready', 'live'].includes(step)) return;
     const go = () => landmarksDet.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
   }, [srcOn, landmarksDet.ready, step === 'ready' || step === 'live']);                                                                                    // eslint-disable-line react-hooks/exhaustive-deps
@@ -421,7 +424,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   useEffect(() => {
     // (autoCrutch off — owner 12-08: 15 false crutch calls in 13 min of game 1, each an automatic VAR; the referee
     // marks a crutch hand-pass with the 🦯 buttons, and asks the VAR himself)
-    refRef.current = createAmputeeReferee({ pitch: linesMode ? pitch : OPEN_PITCH, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, autoCrutch: false });
+    refRef.current = createAmputeeReferee({ pitch: linesMode ? pitch : OPEN_PITCH, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, autoCrutch: false, lines: linesMode });
   }, [aSide, pitch, linesMode]);
   const statsRef = useRef(null);
   const periodRef = useRef(1);
@@ -528,10 +531,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     const ps = currentPlayers();
     if (!ps.length) return [];
     const img = readFrame();
+    // the goals the model sees now (step 3): a player's feet in front of one = "by a goal"
+    const tg = nowMs();
+    const goals = landmarksDet.ready ? landmarksDet.getLandmarks().filter(g => g.cls === 'goal' && (g.score ?? 1) >= 0.45 && tg - g.t < 4500) : [];
+    const byGoal = (f) => goals.some(g => { const gy = g.y + g.h / 2; return Math.abs(f.x - g.x) <= Math.max(1.2 * g.w, 0.08) && f.y >= gy - 0.5 * g.h && f.y <= gy + 3 * g.h; });
     const boxes = ps.map(p => {
       const foot = H ? toPitch(H, p.foot.x, p.foot.y) : null;
       return { ...p.box, samples: img ? shirtSamples(img, 320, 180, p.box) : [], crutch: p.crutchTips.length > 0,
-        inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)) };
+        inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)), nearGoal: byGoal(p.foot) };
     });
     const who = trackerRef.current.update(boxes, kits.A && kits.B ? kits : {}, nowMs());
     return ps.map((p, i) => ({ ...p, ...who[i] }));
@@ -593,8 +600,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       for (const p of seen) {
         const bx = p.box; if (!bx) continue;
         const col = p.role === 'ref' ? '#facc15' : p.team === 'A' ? (kits.A ? `rgb(${kits.A.r},${kits.A.g},${kits.A.b})` : '#2563eb') : p.team === 'B' ? (kits.B ? `rgb(${kits.B.r},${kits.B.g},${kits.B.b})` : '#dc2626') : 'rgba(255,255,255,0.5)';
-        ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.strokeStyle = col; ctx.lineWidth = p.role === 'gk' ? 3 : 2;
         ctx.strokeRect(X(bx.x - bx.w / 2), Y(bx.y - bx.h / 2), (bx.w / r.w) * cv.width, (bx.h / r.h) * cv.height);
+        // the role / team tag (step 3: the keeper ש, the referee — seen in the follow view too)
+        const tag = p.role === 'ref' ? 'שופט' : p.role === 'gk' ? (p.team === 'A' ? 'ש·א' : p.team === 'B' ? 'ש·ב' : 'ש') : p.team === 'A' ? 'א' : p.team === 'B' ? 'ב' : '';
+        if (tag) { const tx = X(bx.x - bx.w / 2); const ty = Y(bx.y - bx.h / 2) - 2; const tw = ctx.measureText(tag).width + 6; ctx.fillStyle = col; ctx.fillRect(tx, ty - 12, tw, 13); ctx.fillStyle = '#000'; ctx.fillText(tag, tx + 3, ty - 2); }
       }
       if (b?.detected) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), Math.max(8, (b.w / r.w) * cv.width * 0.9), 0, Math.PI * 2); ctx.stroke(); }
     };
@@ -631,7 +641,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       if (typeof window !== 'undefined' && window.__REF_DEBUG) {
         // the test harness only: the video time, the ball in the image + the grass edge under it, every suggestion
         const top = topRef.current; const col = b?.detected && top ? top[Math.max(0, Math.min(top.length - 1, Math.round(b.x * (top.length - 1))))] : null;
-        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, lt: refRef.current.lastTouch()?.team || null });
+        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null });
         window.__REF_SUG = allSugRef.current;
       }
       const fresh = refRef.current.update({ t: now, ball, players });

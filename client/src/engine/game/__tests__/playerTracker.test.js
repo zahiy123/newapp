@@ -60,3 +60,49 @@ describe('the player tracker — IDs, teams, roles by votes', () => {
     expect(tr.update([box(0.302, RED)], refs, 3000)[0].id).not.toBe(a);
   });
 });
+
+describe('the keeper and the referee WITHOUT a tap (step 3, owner 2026-12-08)', () => {
+  const kits = { A: RED, B: BLUE };                       // the two team kits found automatically; no referee tap
+  const GREEN = { r: 40, g: 200, b: 60 };                 // a keeper's / an official's kit — a third kit
+  it('no crutches + a third kit + by a goal the model sees → the keeper, with NO team guessed', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let i = 0; i < 40; i++) r = tr.update([box(0.12, GREEN, { crutch: false, nearGoal: i % 3 === 0 })], kits, i * 100);
+    expect(r[0]).toMatchObject({ role: 'gk', team: null });
+  });
+  it("the referee's kit is LEARNED (the dominant consistent third kit away from the goals) → role ref, never a team", () => {
+    const tr = createPlayerTracker(); let r;
+    for (let i = 0; i < 60; i++) r = tr.update([box(0.4 + (i % 10) * 0.01, YELLOW, { crutch: false })], kits, i * 100);
+    expect(tr.refereeKit()).toBeTruthy();
+    expect(r[0]).toMatchObject({ role: 'ref', team: null });
+  });
+  it('a STRIPED shirt whose median wanders (its crutches missed) is NOT made a referee', () => {
+    const tr = createPlayerTracker(); let r;
+    const stripes = [{ r: 200, g: 30, b: 60 }, { r: 30, g: 40, b: 120 }, { r: 120, g: 30, b: 140 }, { r: 60, g: 140, b: 60 }];
+    for (let i = 0; i < 60; i++) r = tr.update([box(0.5, stripes[i % 4], { crutch: false })], kits, i * 100);
+    expect(r[0].role).toBe('field');                     // never the referee (his team may still win by the votes)
+  });
+  it('a field player (crutches, his team\'s kit) by a goal stays a field player of his team', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let i = 0; i < 20; i++) r = tr.update([box(0.12, RED, { crutch: true, nearGoal: true })], kits, i * 100);
+    expect(r[0]).toMatchObject({ role: 'field', team: 'A' });
+  });
+  it('a player in his team\'s kit WITHOUT crutches for a moment (dropped one) is not made a keeper / referee', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let i = 0; i < 20; i++) r = tr.update([box(0.5, BLUE, { crutch: i < 10 })], kits, i * 100);
+    expect(r[0]).toMatchObject({ role: 'field', team: 'B' });
+  });
+});
+
+describe('one keeper per goal (game 1, 12-08)', () => {
+  it('three no-crutch players in odd colours by the same goal → only the steadiest-kit one is the keeper', () => {
+    const kits = { A: RED, B: BLUE };
+    const GREEN = { r: 40, g: 200, b: 60 };
+    const stripesA = [{ r: 200, g: 30, b: 60 }, { r: 30, g: 140, b: 120 }]; const stripesB = [{ r: 30, g: 40, b: 120 }, { r: 160, g: 160, b: 30 }];
+    const tr = createPlayerTracker(); let r;
+    for (let i = 0; i < 60; i++) {
+      r = tr.update([box(0.10, GREEN, { crutch: false, nearGoal: true }), box(0.18, stripesA[i % 2], { crutch: false, nearGoal: true }), box(0.26, stripesB[i % 2], { crutch: false, nearGoal: true })], kits, i * 100);
+    }
+    expect(r.filter(x => x.role === 'gk')).toHaveLength(1);
+    expect(r[0].role).toBe('gk');
+  });
+});
