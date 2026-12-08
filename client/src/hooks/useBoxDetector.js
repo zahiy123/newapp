@@ -12,7 +12,7 @@ import { createDetectorSession, runExclusive, queueLoad, nowMs } from './detecto
 //   threshold — the score
 //   priority  — 'normal' | 'low': the ADAPTIVE CADENCE — when runs wait for their turn (a weak GPU), a normal
 //               detector pauses ~1× the wait between its runs, a low one ~3× (the ball, its own loop, keeps its rate)
-export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minIntervalMs = 0, priority = 'normal', name = 'Detector' }) {
+export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minIntervalMs = 0, priority = 'normal', name = 'Detector', enabled = true }) {
   const sessionRef = useRef(null);
   const ortRef = useRef(null);
   const canvasRef = useRef(null);
@@ -27,6 +27,7 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      if (!enabled) return;                          // (a model the screen does not use is not even downloaded)
       const got = await createDetectorSession(model);
       if (!got || cancelled) { got?.session?.release(); return; }
       if (got.unsupported) { setUnsupported(true); return; }
@@ -39,7 +40,7 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
       setReady(true);
     })();
     return () => { cancelled = true; };
-  }, [model, size, name]);
+  }, [model, size, name, enabled]);
 
   const detectOnce = useCallback(async (video) => {
     const session = sessionRef.current; const canvas = canvasRef.current; const ort = ortRef.current;

@@ -130,6 +130,14 @@ function invert3(H) {
 }
 
 // the local-metres mode: an OPEN pitch far around the origin (no exits, no goal areas — they need the lines)
+// THE EXPERIMENTAL AUTOMATIC LINE RULES — OFF (owner 2026-12-08, the joint check on game 1's first half: 0 of 28
+// line events found, every automatic line call false — the far-side kick-in 0 right / 2 false, the automatic pitch lock
+// → "the keeper outside his area" 2 false). Off: the far-side kick-in, the landmark model + the automatic lock (and so
+// every rule that needs the pitch's lines), the AUTOMATIC VAR (the referee's own VAR button stays). The line decisions
+// are the referee's buttons; a manual lines calibration (advanced) still turns the line rules on for a fixed camera.
+const AUTO_LINE_RULES = false;
+const AUTO_VAR = false;
+
 const OPEN_OFFSET = 50000;
 const OPEN_PITCH = { ...AMPUTEE_PITCH, length: 2 * OPEN_OFFSET, width: 2 * OPEN_OFFSET };
 
@@ -205,7 +213,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const finishRef = useRef(null);                        // the latest finish() — the video's end calls it
   // the PLAYERS: RF-DETR (COCO 'person', Apache 2.0) — MediaPipe pose found almost no player in a wide shot
   const playersDet = usePlayerDetection();
-  const landmarksDet = usePitchLandmarks();
+  const landmarksDet = usePitchLandmarks({ enabled: AUTO_LINE_RULES });
   // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
   const ballTracker = useBallTracker({ windowFrac: 0.6 });
   const { getBallData, stopLoop: stopBall, setValidator: setBallValidator } = ballTracker;
@@ -375,7 +383,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   useEffect(() => {
     const v = videoRef.current;
     // (not while the teams are being learned — that step needs the player boxes fresh)
-    if (!srcOn || !v || !landmarksDet.ready || !['ready', 'live'].includes(step)) return;
+    if (!AUTO_LINE_RULES || !srcOn || !v || !landmarksDet.ready || !['ready', 'live'].includes(step)) return;
     const go = () => landmarksDet.startLoop(v);
     if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
   }, [srcOn, landmarksDet.ready, step === 'ready' || step === 'live']);                                                                                    // eslint-disable-line react-hooks/exhaustive-deps
@@ -450,7 +458,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       for (const [x0, x1] of [[0, P.goalAreaDepth], [P.length, P.length - P.goalAreaDepth]]) line([{ x: x0, y: W / 2 - 5 }, { x: x1, y: W / 2 - 5 }, { x: x1, y: W / 2 + 5 }, { x: x0, y: W / 2 + 5 }], 'rgba(255,230,0,0.55)');
     }
     // the grass's edge (the far kick-in's line), faint — only without a pitch lock
-    if (!Hinv && topRef.current) {
+    if (AUTO_LINE_RULES && !Hinv && topRef.current) {
       const top = topRef.current; ctx.strokeStyle = 'rgba(103,232,249,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath();
       for (let x = 0; x < top.length; x += 4) { if (top[x] >= 178) continue; const px = X(x / (top.length - 1)); const py = Y(top[x] / 180); if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
       ctx.stroke(); ctx.setLineDash([]);
@@ -616,7 +624,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       const fresh = refRef.current.update({ t: now, ball, players });
       // THE FAR-SIDE KICK-IN from the GRASS EDGE (owner 12-07, option 1) — only without a pitch lock (a lock's own
       // exits take over): the ball clearly beyond the edge ≥ 1 s, not at a goal, not in someone's hands
-      if (!H && b?.detected) {
+      if (AUTO_LINE_RULES && !H && b?.detected) {
         const goals = landmarksDet.ready ? landmarksDet.getLandmarks().filter(g => g.cls === 'goal' && (g.score ?? 1) >= 0.45 && nowMs() - g.t < 3500).map(g => ({ x0: g.x - g.w / 2, x1: g.x + g.w / 2 })) : [];
         const out = farKickRef.current.update({ t: nowMs(), ball: { x: b.x, y: b.y + b.h / 2 }, top: topRef.current, goals, people: seen.map(p => p.box).filter(Boolean) });
         if (out) {
@@ -640,7 +648,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
         // used for the plays that need a second look, never for the whole game (the cost)
         const av = autoVarRef.current; const wall = performance.now();
         for (const sg of made) {
-          if ((sg.confidence ?? 1) < 0.65 && wall - av.last > 15000 && av.n < 20) { av.last = wall; av.n += 1; sg.autoVar = true; askVarRef.current?.(sg); break; }
+          if (AUTO_VAR && (sg.confidence ?? 1) < 0.65 && wall - av.last > 15000 && av.n < 20) { av.last = wall; av.n += 1; sg.autoVar = true; askVarRef.current?.(sg); break; }
         }
       }
       lastSeenRef.current = seen;
@@ -661,7 +669,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // anchoring below carries it (the camera's motion + the lines); a new good look corrects it. No lock for a while
   // (the camera on the crowd / a replay) or the players falling "outside" → back to the local metres.
   useEffect(() => {
-    if (!['colors', 'ready', 'live'].includes(step) || !landmarksDet.ready) return undefined;
+    if (!AUTO_LINE_RULES || !['colors', 'ready', 'live'].includes(step) || !landmarksDet.ready) return undefined;
     const id = setInterval(() => {
       const now = nowMs();
       const dets = landmarksDet.getLandmarks().filter(b => now - b.t < 3500);      // (one look every ~3 s; each look is used once — lookT)
@@ -1196,7 +1204,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
               ? (autoLock
                 ? (isHe ? `📐 המגרש ננעל אוטומטית${autoLock.how === 'confirmed' ? ' (אושר בשני מבטים)' : ''} לפי ${autoLock.n} נקודות עוגן (השער ה${autoLock.end === 'left' ? 'שמאלי' : 'ימני'} בצד הזה, סטייה ${autoLock.error.toFixed(1)} מ׳) — החלטות קו פעילות (ניסיוני)` : 'Pitch locked automatically (experimental)')
                 : (isHe ? '📐 קווי המגרש מכוילים — כל ההחלטות פעילות (כולל חוץ, קרן, בעיטת שער וגול)' : 'Pitch lines calibrated — all the rules on'))
-              : (isHe ? `📐 מחפש נקודות עוגן לנעילת המגרש${landmarksDet.ready ? '' : ' (המודל נטען…)'} — בינתיים: נגיעות, יד בקב, עבירות ושליטה בכדור פעילים${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'}; חוץ בצד הרחוק — לפי קצה הדשא (הקו המקווקו, ניסיוני); חוץ בצד הקרוב / קרן / בעיטת שער / גול — עדיין כבויים` : 'Looking for anchors to lock the pitch')}</div>
+              : (isHe ? `📐 אוטומטי: נגיעות ושליטה בכדור, עבירות${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'} · חוץ / קרן / בעיטת שער / גול / יד בקב — בכפתורים שלך (ההחלטות האוטומטיות על קווים כבויות: לא אמינות בצילום שזז) · VAR — רק כשאתה מבקש` : 'Automatic: touches, fouls · the line calls and the crutch hand-pass: your buttons · the VAR: on request')}</div>
           )}
           {step !== 'setup' && (
             <details className="text-xs text-gray-500">

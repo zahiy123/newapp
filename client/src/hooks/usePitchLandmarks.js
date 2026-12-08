@@ -7,7 +7,7 @@ import { KP_CLASSES } from '../engine/game/landmarkPose';
 // camera's motion carries the pitch between the looks (AmputeeRefereeScreen: the automatic pitch lock).
 const ALL = KP_CLASSES.map((_, i) => i);          // (one stable list — the detector's callbacks depend on it)
 
-export function usePitchLandmarks() {
-  const d = useBoxDetector({ model: 'pitch_kp_gpu.onnx', size: 640, classId: ALL, threshold: 0.4, minIntervalMs: 3000, priority: 'low', name: 'Landmarks' });
+export function usePitchLandmarks({ enabled = true } = {}) {
+  const d = useBoxDetector({ model: 'pitch_kp_gpu.onnx', size: 640, classId: ALL, threshold: 0.4, minIntervalMs: 3000, priority: 'low', name: 'Landmarks', enabled });
   return { ...d, getLandmarks: () => d.getBoxes().map(b => ({ ...b, cls: KP_CLASSES[b.classId] })) };
 }
