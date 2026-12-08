@@ -29,16 +29,23 @@ export function suggestionFamily(s) {
 /**
  * marks: [{ type, vt }], suggestions: [{ kind, offence, vt, ... }] → { matched: [{ mark, sug, dt }], missed: [mark],
  * extra: [sug], score: matched / marks (the 'other' marks are notes — never counted) }.
- * Each suggestion matches at most one mark: the nearest in time of the same family within `tol` seconds.
+ * Each suggestion matches at most one mark: the nearest in time of the same family inside the window.
+ * The window (owner 2026-12-07, game 1's first half): his mark is a REFERENCE around the play — often the restart,
+ * which comes up to ~10 s after the ball left (the system calls at the exit) — so a suggestion may come up to
+ * `before` s BEFORE the mark and `after` s after it. A number = the same both ways (the old ±tol).
+ * A mark with a `team` ('A' | 'B' — who gets the restart / the free kick) is checked against the suggestion's `to`:
+ * matched[].teamOk = true / false (null = one of them does not say).
  */
-export function compareMarks(marks, suggestions, tol = 4) {
-  // all (mark, suggestion) pairs of the same family within tol — assigned nearest first, one-to-one
+export const MATCH_WINDOW = { before: 12, after: 4 };
+export function compareMarks(marks, suggestions, tol = MATCH_WINDOW) {
+  const before = typeof tol === 'number' ? tol : tol.before; const after = typeof tol === 'number' ? tol : tol.after;
+  // all (mark, suggestion) pairs of the same family inside the window — assigned nearest first, one-to-one
   const counted = marks.filter(m => m.type !== 'other');
   const pairs = [];
   counted.forEach((m, mi) => suggestions.forEach((s, si) => {
     if (s.vt == null || suggestionFamily(s) !== m.type) return;
-    const d = Math.abs(s.vt - m.vt);
-    if (d <= tol) pairs.push({ mi, si, d });
+    const dt = s.vt - m.vt;
+    if (dt >= -before && dt <= after) pairs.push({ mi, si, d: Math.abs(dt) });
   }));
   pairs.sort((a, b) => a.d - b.d);
   const usedM = new Set(); const used = new Set(); const matched = [];
@@ -46,7 +53,8 @@ export function compareMarks(marks, suggestions, tol = 4) {
     if (usedM.has(p.mi) || used.has(p.si)) continue;
     usedM.add(p.mi); used.add(p.si);
     const m = counted[p.mi]; const sg = suggestions[p.si];
-    matched.push({ mark: m, sug: sg, dt: Math.round((sg.vt - m.vt) * 10) / 10 });
+    const teamOk = m.team && sg.to ? m.team === sg.to : null;
+    matched.push({ mark: m, sug: sg, dt: Math.round((sg.vt - m.vt) * 10) / 10, teamOk });
   }
   matched.sort((a, b) => a.mark.vt - b.mark.vt);
   const missed = counted.filter((m, i) => !usedM.has(i)).sort((a, b) => a.vt - b.vt);

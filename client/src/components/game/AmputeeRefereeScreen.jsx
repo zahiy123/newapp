@@ -31,6 +31,7 @@ import { createGroundScale } from '../../engine/game/groundScale';
 import { splitTeams, medianColour } from '../../engine/game/teamColors';
 import { OFFENCES, RESTARTS, WAFF, touchLineDecision } from '../../engine/game/amputeeRules';
 import { createFarKickIn } from '../../engine/game/farKickIn';
+import { createFollowCam } from '../../engine/game/followCam';
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -163,6 +164,9 @@ const KIND_TEXT = {
 export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile = null }) {
   const { user } = useAuth();
   const overlayRef = useRef(null);
+  const followRef = useRef(null);                        // the follow-cam's canvas
+  const lastSeenRef = useRef([]);                        // the last tracked players (with their team)
+  const [followOn, setFollowOn] = useState(true);
   const { videoRef, active: camOn, start: startCam, stop: stopCam } = useCamera();
   // A GAME VIDEO instead of the camera (owner 2026-12-03: analyse a whole recorded game exactly like live) — the same
   // calibration, lock, detectors, engine, suggestions, VAR and report; the video's end = the end of the game
@@ -269,7 +273,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       if (v.getAttribute('src') !== fileUrl) {
         v.srcObject = null; v.src = fileUrl; v.muted = true;
         v.onloadeddata = () => setFileOn(true);
-        v.onended = () => finishRef.current?.();
+        // the video's REAL end = the end of the game. Found 2026-12-07 (game 1, the joint check): Chromium fired
+        // 'ended' in the MIDDLE of the file (after 30 s – 17 min of play), which threw the referee into the report.
+        // An 'ended' far from the duration → resume from the same point (logged), never a finished game.
+        v.onended = () => {
+          const early = Number.isFinite(v.duration) && v.currentTime < v.duration - 2;
+          if (typeof window !== 'undefined') (window.__VIDEO_ENDED ||= []).push({ at: Math.round(v.currentTime * 10) / 10, duration: v.duration, early, error: v.error?.code ?? null });
+          if (early) { const at = v.currentTime; v.currentTime = at + 0.05; v.play().catch(() => {}); return; }
+          finishRef.current?.();
+        };
       }
     } else if (!v.srcObject) { stopCam(); startCam(); }
   }, [step, fileUrl]);                                                                              // eslint-disable-line react-hooks/exhaustive-deps
@@ -387,7 +399,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // the fouls work; the exits / the goal areas need the lines and stay off)
   const linesMode = H != null;
   useEffect(() => {
-    refRef.current = createAmputeeReferee({ pitch: linesMode ? pitch : OPEN_PITCH, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } });
+    // (autoCrutch off — owner 12-08: 15 false crutch calls in 13 min of game 1, each an automatic VAR; the referee
+    // marks a crutch hand-pass with the 🦯 buttons, and asks the VAR himself)
+    refRef.current = createAmputeeReferee({ pitch: linesMode ? pitch : OPEN_PITCH, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, autoCrutch: false });
   }, [aSide, pitch, linesMode]);
   const statsRef = useRef(null);
   const periodRef = useRef(1);
@@ -536,6 +550,37 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     }, 500);
     return () => clearInterval(id);
   }, [step, srcOn, freshMs]);                                                                       // eslint-disable-line react-hooks/exhaustive-deps
+  // THE FOLLOW-CAM (owner 2026-12-08, "like Veo Cam 3"): a broadcast-style crop of the frame that follows the ball and
+  // the players around it — steady (a dead zone, a smooth ease, a slow zoom) — drawn ~60× a second with the markings,
+  // all in the browser. The full frame keeps running underneath (the detectors read it).
+  useEffect(() => {
+    if (!followOn || !['ready', 'live'].includes(step)) return undefined;
+    const cam = createFollowCam(); let raf = 0;
+    const draw = () => {
+      raf = requestAnimationFrame(draw);
+      const v = videoRef.current; const cv = followRef.current;
+      if (!v?.videoWidth || !cv) return;
+      const host = cv.parentElement.getBoundingClientRect();
+      if (cv.width !== Math.round(host.width)) { cv.width = Math.round(host.width); cv.height = Math.round(host.height); }
+      const b = getBallData();
+      const seen = lastSeenRef.current || [];
+      const r = cam.update({ t: performance.now(), ball: b?.detected ? { x: b.x, y: b.y } : null, players: seen.filter(p => p.box && p.role !== 'ref').map(p => ({ x: p.box.x, y: p.box.y })) });
+      const ctx = cv.getContext('2d'); const vw = v.videoWidth; const vh = v.videoHeight;
+      ctx.drawImage(v, r.x0 * vw, r.y0 * vh, r.w * vw, r.h * vh, 0, 0, cv.width, cv.height);
+      const X = (u) => ((u - r.x0) / r.w) * cv.width; const Y = (y) => ((y - r.y0) / r.h) * cv.height;
+      ctx.font = 'bold 11px sans-serif';
+      for (const p of seen) {
+        const bx = p.box; if (!bx) continue;
+        const col = p.role === 'ref' ? '#facc15' : p.team === 'A' ? (kits.A ? `rgb(${kits.A.r},${kits.A.g},${kits.A.b})` : '#2563eb') : p.team === 'B' ? (kits.B ? `rgb(${kits.B.r},${kits.B.g},${kits.B.b})` : '#dc2626') : 'rgba(255,255,255,0.5)';
+        ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.strokeRect(X(bx.x - bx.w / 2), Y(bx.y - bx.h / 2), (bx.w / r.w) * cv.width, (bx.h / r.h) * cv.height);
+      }
+      if (b?.detected) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), Math.max(8, (b.w / r.w) * cv.width * 0.9), 0, Math.PI * 2); ctx.stroke(); }
+    };
+    draw();
+    return () => cancelAnimationFrame(raf);
+  }, [followOn, step, kits]);                                                                       // eslint-disable-line react-hooks/exhaustive-deps
+
   // THE ENGINE, 10 times a second, from the latest detections (players, crutches, ball) → suggestions
   useEffect(() => {
     if (step !== 'live' || !refRef.current || !running) return undefined;
@@ -562,7 +607,12 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       const b = getBallData();
       const ball = b?.detected ? toM(b.x, b.y + b.h / 2) : null;
       const now = nowMs() - t0.current;
-      if (typeof window !== 'undefined' && window.__REF_DEBUG) window.__REF_DEBUG.push({ t: Math.round(nowMs() - t0.current), ball, n: players.length, teamed: seen.filter(q => q.team).length, seenN: seen.length });
+      if (typeof window !== 'undefined' && window.__REF_DEBUG) {
+        // the test harness only: the video time, the ball in the image + the grass edge under it, every suggestion
+        const top = topRef.current; const col = b?.detected && top ? top[Math.max(0, Math.min(top.length - 1, Math.round(b.x * (top.length - 1))))] : null;
+        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, lt: refRef.current.lastTouch()?.team || null });
+        window.__REF_SUG = allSugRef.current;
+      }
       const fresh = refRef.current.update({ t: now, ball, players });
       // THE FAR-SIDE KICK-IN from the GRASS EDGE (owner 12-07, option 1) — only without a pitch lock (a lock's own
       // exits take over): the ball clearly beyond the edge ≥ 1 s, not at a goal, not in someone's hands
@@ -593,6 +643,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           if ((sg.confidence ?? 1) < 0.65 && wall - av.last > 15000 && av.n < 20) { av.last = wall; av.n += 1; sg.autoVar = true; askVarRef.current?.(sg); break; }
         }
       }
+      lastSeenRef.current = seen;
       drawOverlay(seen, b?.detected ? b : null);
     }, 100);
     return () => clearInterval(id);
@@ -600,7 +651,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // before the whistle the markings show too (the teams / the players found — checked by eye)
   useEffect(() => {
     if (!['colors', 'ready'].includes(step)) return undefined;
-    const id = setInterval(() => { const b = getBallData(); drawOverlay(trackedPlayers(), b?.detected ? b : null); }, 250);
+    const id = setInterval(() => { const b = getBallData(); const seen = trackedPlayers(); lastSeenRef.current = seen; drawOverlay(seen, b?.detected ? b : null); }, 250);
     return () => clearInterval(id);
   }, [step, kits, H]);                                                                           // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1049,7 +1100,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           )}
           <div className="relative bg-black rounded-xl overflow-hidden" style={{ aspectRatio: '16/9' }} onPointerDown={onTap}>
             <video ref={videoRef} className="w-full h-full object-contain" playsInline muted />
-            <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+            <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" style={{ visibility: followOn && ['ready', 'live'].includes(step) ? 'hidden' : 'visible' }} />
+            {followOn && ['ready', 'live'].includes(step) && <canvas ref={followRef} className="absolute inset-0 w-full h-full pointer-events-none bg-black" />}
+            {['ready', 'live'].includes(step) && (
+              <button onClick={(e) => { e.stopPropagation(); setFollowOn(f => !f); }} onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-2 left-2 text-xs font-bold rounded-full px-3 py-1 bg-black/70 text-white">{followOn ? (isHe ? '🎥 מעקב אוטומטי · פועל' : '🎥 Follow · on') : (isHe ? '🖼️ כל הפריים' : '🖼️ Full frame')}</button>
+            )}
             {tapHint && <div className="absolute top-2 inset-x-2 text-center"><span className="bg-black/75 text-white text-sm font-semibold rounded-lg px-3 py-1.5 inline-block">{tapHint}</span></div>}
             {step === 'calibrate' && markers.map((m, i) => (
               <span key={i} className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full bg-yellow-400 border-2 border-black pointer-events-none" style={{ left: m.left, top: m.top }} />
@@ -1062,6 +1117,22 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
               <div className="flex flex-wrap gap-1.5">
                 {landmarks.filter(l => !(taps.length ? lmIds : []).includes(l.id)).map(l => (
                   <button key={l.id} onClick={() => setLmPick(l.id)} className={`text-xs rounded-full px-2.5 py-1 border ${lmPick === l.id ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white'}`}>{l.he}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {fileUrl && step !== 'setup' && vid.dur > 0 && (
+            <div className="bg-white rounded-xl shadow px-3 py-2">
+              <div className="text-xs text-gray-500 mb-1">{isHe ? 'ציר הזמן — אירועי המערכת (🤖), ההחלטות שלך (✓ / ✕) וסימוני הבדיקה (📍). לחיצה = קפיצה 5 שניות לפני.' : 'The timeline — click = jump 5 s before'}</div>
+              <div className="relative h-7 bg-gray-100 rounded" dir="ltr">
+                <div className="absolute top-0 bottom-0 w-0.5 bg-gray-900" style={{ left: `${(100 * vid.t) / vid.dur}%` }} />
+                {[
+                  ...decided.filter(d => d.s.vt != null).map(d => ({ vt: d.s.vt, kind: d.s.kind, label: `${KIND_TEXT[d.s.kind]?.(d.s, teams) || d.s.kind} — ${d.verdict === 'confirmed' ? '✓' : '✕'}`, color: d.verdict === 'confirmed' ? '#059669' : '#9ca3af', row: 0 })),
+                  ...suggestions.filter(x => x.vt != null && x.kind !== 'manual').map(x => ({ vt: x.vt, label: `🤖 ${KIND_TEXT[x.kind]?.(x, teams) || x.kind}`, color: '#d97706', row: 0 })),
+                  ...marks.map(m => ({ vt: m.vt, label: `📍 ${MARK_TYPES.find(t => t.id === m.type)?.he || m.type}`, color: '#7c3aed', row: 1 })),
+                ].map((e, i) => (
+                  <button key={i} title={`${fmtClock(e.vt)} · ${e.label}`} onClick={() => { const v = videoRef.current; if (v) v.currentTime = Math.max(0, e.vt - 5); }}
+                    className="absolute w-2 h-3 rounded-sm -ml-1" style={{ left: `${(100 * e.vt) / vid.dur}%`, top: e.row ? 15 : 2, background: e.color }} />
                 ))}
               </div>
             </div>
@@ -1230,6 +1301,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
 
           {/* the referee's own decisions */}
           <div className="bg-white rounded-xl shadow p-3 space-y-2">
+            {/* 🦯 a crutch hand-pass — the referee's own call (the automatic crutch suggestions are off) */}
+            <div className="grid grid-cols-2 gap-1.5 text-sm">
+              {['A', 'B'].map(t => (
+                <div key={`ch${t}`} className="flex gap-1">
+                  <button onClick={() => manual({ type: 'foul', team: t, offence: 'crutch_handball', restart: 'DFK' })} className="flex-1 px-2 py-1.5 rounded-lg border border-amber-500 bg-amber-50 font-semibold">{'🦯'} {isHe ? `יד בקב — ${teams[t]}` : `Crutch hand-pass ${teams[t]}`}</button>
+                  <button onClick={() => { manual({ type: 'foul', team: t, offence: 'crutch_handball', restart: 'PK' }); manual({ type: 'penalty', team: t === 'A' ? 'B' : 'A' }); }} className="px-2 py-1.5 rounded-lg border border-red-500 bg-red-50 text-xs font-semibold" title={isHe ? 'ברחבה שלהם → פנדל' : 'In their area → penalty'}>{isHe ? 'ברחבה' : 'in area'}</button>
+                </div>
+              ))}
+            </div>
             <button onClick={manualVar} className="w-full py-2.5 rounded-lg bg-indigo-700 text-white font-bold">{'🎥'} {isHe ? 'VAR — הילוך חוזר + בדיקה של 4 השניות האחרונות' : 'VAR — replay + review the last 4 s'}</button>
             {/* 🧪 THE TEST MARKS (owner 2026-12-06): what REALLY happened, marked while the video plays — compared with
                 the system's suggestions in the report; they never change the match */}

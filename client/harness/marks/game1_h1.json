@@ -1,0 +1,257 @@
+{
+ "video": "סרטונים/1.mp4",
+ "half": 1,
+ "source": "owner, watched in a normal player, 2026-12-07",
+ "teams": {
+  "green": "MHA (green kit)",
+  "gray": "FCSB (dark navy/red kit)"
+ },
+ "semantics": "vt = a reference point around the play (the exit or the restart) — look several seconds before and after",
+ "marks": [
+  {
+   "vt": 553,
+   "clock": "09:13",
+   "type": "goal_kick",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 590,
+   "clock": "09:50",
+   "type": "kick_in",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 626,
+   "clock": "10:26",
+   "type": "kick_in",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 680,
+   "clock": "11:20",
+   "type": "kick_in",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 705,
+   "clock": "11:45",
+   "type": "kick_in",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 741,
+   "clock": "12:21",
+   "type": "corner",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 797,
+   "clock": "13:17",
+   "type": "corner",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 823,
+   "clock": "13:43",
+   "type": "kick_in",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 862,
+   "clock": "14:22",
+   "type": "foul",
+   "to": "gray",
+   "note": "-"
+  },
+  {
+   "vt": 916,
+   "clock": "15:16",
+   "type": "kick_in",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 933,
+   "clock": "15:33",
+   "type": "goal_kick",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 961,
+   "clock": "16:01",
+   "type": "goal",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 1013,
+   "clock": "16:53",
+   "type": "goal_kick",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 1123,
+   "clock": "18:43",
+   "type": "corner",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 1265,
+   "clock": "21:05",
+   "type": "other",
+   "to": null,
+   "note": "timeout"
+  },
+  {
+   "vt": 1398,
+   "clock": "23:18",
+   "type": "goal_kick",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 1444,
+   "clock": "24:04",
+   "type": "corner",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 1464,
+   "clock": "24:24",
+   "type": "crutch",
+   "to": "green",
+   "note": "crutch_touch_by_gray"
+  },
+  {
+   "vt": 1525,
+   "clock": "25:25",
+   "type": "foul",
+   "to": "gray",
+   "note": "slide_by_green"
+  },
+  {
+   "vt": 1547,
+   "clock": "25:47",
+   "type": "goal_kick",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 1578,
+   "clock": "26:18",
+   "type": "goal_kick",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 1615,
+   "clock": "26:55",
+   "type": "crutch",
+   "to": "green",
+   "note": "ball_touch_by_gray+timeout"
+  },
+  {
+   "vt": 1727,
+   "clock": "28:47",
+   "type": "other",
+   "to": "gray",
+   "note": "substitution"
+  },
+  {
+   "vt": 1786,
+   "clock": "29:46",
+   "type": "goal_kick",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 1842,
+   "clock": "30:42",
+   "type": "kick_in",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 1874,
+   "clock": "31:14",
+   "type": "corner",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 1898,
+   "clock": "31:38",
+   "type": "crutch",
+   "to": "green",
+   "note": "crutch_touch_by_gray"
+  },
+  {
+   "vt": 1917,
+   "clock": "31:57",
+   "type": "corner",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 1943,
+   "clock": "32:23",
+   "type": "kick_in",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 1965,
+   "clock": "32:45",
+   "type": "kick_in",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 1993,
+   "clock": "33:13",
+   "type": "corner",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 2028,
+   "clock": "33:48",
+   "type": "goal_kick",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 2065,
+   "clock": "34:25",
+   "type": "corner",
+   "to": "green",
+   "note": null
+  },
+  {
+   "vt": 2125,
+   "clock": "35:25",
+   "type": "goal_kick",
+   "to": "gray",
+   "note": null
+  },
+  {
+   "vt": 2158,
+   "clock": "35:58",
+   "type": "corner",
+   "to": "gray",
+   "note": null
+  }
+ ]
+}

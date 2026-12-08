@@ -249,3 +249,17 @@ describe('the crutch strike (owner\'s games 12-07: 28 false calls in 4 min from 
     expect(sim(ref, steps).find(s => s.offence === 'crutch_strike')).toMatchObject({ against: 'A', card: 'red' });
   });
 });
+
+describe('the automatic crutch suggestions can be switched off (owner 2026-12-08)', () => {
+  it('autoCrutch: false — the intentional hand-pass of test 7 makes no suggestion, but the crutch touch still counts', () => {
+    const ref = createAmputeeReferee({ autoCrutch: false });
+    const steps = [];
+    for (let i = 0; i < 4; i++) steps.push({ ball: { x: 44 + i * 2, y: 20 }, players: [field(55, 20.5, 'B', { crutchTips: [{ x: 54.2, y: 20.3 }] })] });
+    steps.push({ ball: { x: 52, y: 20 }, players: [field(55, 20.5, 'B', { crutchTips: [{ x: 53, y: 20.1 }] })] });
+    steps.push({ ball: { x: 52.6, y: 20.1 }, players: [field(55, 20.5, 'B', { crutchTips: [{ x: 52.7, y: 20.1 }] })] });
+    for (let i = 0; i < 10; i++) steps.push({ ball: { x: 53.5 + i * 0.05, y: 20.4 }, players: [field(54.2, 20.5, 'B', { crutchTips: [{ x: 53, y: 20.2 }] })] });
+    const s = sim(ref, steps);
+    expect(s.find(x => x.offence === 'crutch_handball' || x.offence === 'crutch_strike')).toBeUndefined();
+    expect(ref.lastTouch()).toMatchObject({ team: 'B' });
+  });
+});

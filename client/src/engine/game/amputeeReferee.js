@@ -58,7 +58,10 @@ export const T = {
 const other = (t) => (t === 'A' ? 'B' : 'A');
 const vote = (votes) => { let best = null; let n = 0; for (const [k, v] of Object.entries(votes)) if (v > n) { best = k; n = v; } return best; };
 
-export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left', B: 'right' } } = {}) {
+// autoCrutch (owner 2026-12-08): the AUTOMATIC crutch suggestions (a crutch hand-pass, a crutch strike) — off in the
+// app (15 false calls in 13 min of game 1, each also an automatic VAR); the crutch touch still counts as the last
+// touch, and the referee marks a crutch hand-pass / asks the VAR himself
+export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left', B: 'right' }, autoCrutch = true } = {}) {
   let nextId = 1;
   let seq = 1;
   const tracks = new Map();         // id → { id, foot, hist:[{t,x,y}], tips:[{t,pts}], lying, teamVotes, roleVotes, inAreaN, n, crutchN, last }
@@ -212,7 +215,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
       const effect = near > 0.6 || trapped || directed;
       const score = (approach ? 0.4 : 0) + (near > 0.6 ? 0.35 : 0) + (trapped ? 0.15 : 0) + (directed ? 0.15 : 0);
       if (approach && effect && after.length >= 3 && score >= 0.55) {
-        const s = offence(t, 'crutch_handball', tr, p.at, Math.min(0.95, 0.35 + score * 0.6),
+        const s = !autoCrutch ? null : offence(t, 'crutch_handball', tr, p.at, Math.min(0.95, 0.35 + score * 0.6),
           [approach && 'הקב נע אל הכדור', near > 0.6 && 'השחקן שלט בכדור אחרי המגע', trapped && 'הכדור נעצר על הקב', directed && 'הכדור הופנה קדימה'].filter(Boolean).join(' · '));
         if (s) out.push(s);
       }
@@ -366,7 +369,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
             if (first == null || t - first > 700) { strikeSeen.set(key, t); continue; }
             if (t - first < 100) continue;
             strikeSeen.delete(key);
-            if (cool(key, t, 4000)) { const s = offence(t, 'crutch_strike', tr, o.foot, 0.6, 'קב מונף במהירות אל יריב (יחסית לשחקן עצמו)'); if (s) out.push(s); }
+            if (autoCrutch && cool(key, t, 4000)) { const s = offence(t, 'crutch_strike', tr, o.foot, 0.6, 'קב מונף במהירות אל יריב (יחסית לשחקן עצמו)'); if (s) out.push(s); }
           }
         }
         // 8 — the goalkeeper actively playing outside the goal area (momentum / far from the ball: not penalised)
