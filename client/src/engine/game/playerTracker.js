@@ -87,7 +87,9 @@ export function createPlayerTracker(opts = {}) {
       const pairs = [];
       boxes.forEach((b, i) => {
         for (const tr of tracks.values()) {
-          const dt = Math.min(t - tr.t, 500);
+          // predicted over the time between the two DETECTIONS (the same detection looked at again → no move; 12-08: a
+          // prediction by the engine's clock moved every repeated box away from its own track → identities / votes swapped)
+          const dt = Math.min(Math.max(0, b.t != null && tr.box.t != null ? b.t - tr.box.t : t - tr.t), 500);
           const px = tr.box.x + tr.vx * dt; const py = tr.box.y + tr.vy * dt;
           const d = Math.hypot(b.x - px, b.y - py) / Math.max(b.h, tr.box.h, 1e-3);
           const size = Math.abs(Math.log(Math.max(b.h, 1e-4) / Math.max(tr.box.h, 1e-4)));
@@ -104,8 +106,13 @@ export function createPlayerTracker(opts = {}) {
         let tr = boxTrack[i];
         if (!tr) { tr = { id: nextId++, box: b, vx: 0, vy: 0, t, votes: {}, crutch: 0, area: 0, third: 0, goal: 0, n: 0 }; tracks.set(tr.id, tr); }
         else {
-          const dt = Math.max(t - tr.t, 1);
-          tr.vx = 0.6 * tr.vx + 0.4 * (b.x - tr.box.x) / dt; tr.vy = 0.6 * tr.vy + 0.4 * (b.y - tr.box.y) / dt;
+          // the velocity between two DIFFERENT detections, by their capture times (12-08: the engine looks 10× a second at
+          // the same detection — "no motion" in between had decayed every velocity to ~0)
+          const fresh = b.t != null && tr.box.t != null ? b.t > tr.box.t : true;
+          if (fresh) {
+            const dt = Math.max((b.t != null && tr.box.t != null ? b.t - tr.box.t : t - tr.t), 1);
+            tr.vx = 0.6 * tr.vx + 0.4 * (b.x - tr.box.x) / dt; tr.vy = 0.6 * tr.vy + 0.4 * (b.y - tr.box.y) / dt;
+          }
         }
         tr.box = b; tr.t = t; tr.n += 1;
         for (const k of Object.keys(tr.votes)) tr.votes[k] *= T.decay;
@@ -156,10 +163,12 @@ export function createPlayerTracker(opts = {}) {
           // real player out of the touches). A tap on the referee in the colours step still marks him.
           else if (AUTO_REFEREE && refLike > 0.6 && kitSteady > 0.6) role = 'ref';
         }
+        // nor does a person with NO crutches in a third kit (12-08 audit: the referee / a coach in the open were given the
+        // nearer team's letter — not a player of either team; nothing is guessed)
         // a keeper in a third kit has no team colour — none is guessed (not from proximity, not from his kit)
-        const team = role === 'ref' || (role === 'gk' && third > 0.6) ? null : colour === 'A' || colour === 'B' ? colour : null;
+        const team = role === 'ref' || (role === 'gk' && third > 0.6) || (noCrutch && third > 0.6) ? null : colour === 'A' || colour === 'B' ? colour : null;
         // (a third kit that is neither the keeper nor the referee: no team — none is guessed)
-        return { id: tr.id, team, role, gkScore: role === 'gk' ? tr.goal * third * kitSteady : 0, x: b.x };
+        return { id: tr.id, team, role, vx: tr.vx, vy: tr.vy, gkScore: role === 'gk' ? tr.goal * third * kitSteady : 0, x: b.x };
       });
       // ONE keeper per goal (game 1, 12-08: in an attack several players by the goal, their crutches missed, became
       // "keepers"): the strongest one keeps the role, the others by the same goal (within 0.3 of the frame) are players

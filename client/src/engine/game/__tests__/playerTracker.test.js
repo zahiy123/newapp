@@ -120,3 +120,35 @@ describe('the referee and a keeper in the SAME colour (game 1: both yellow, the 
     expect(r2[1].role).not.toBe('gk');
   });
 });
+
+describe('the velocity between two different detections (12-08)', () => {
+  it('the engine looks 10× a second at the same detection — the velocity is kept, not decayed to 0', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let k = 0; k < 4; k++) {                               // a new detection every 500 ms, moving 0.02 each time
+      const det = { ...box(0.3 + k * 0.02, RED), t: k * 500 };
+      for (let j = 0; j < 5; j++) r = tr.update([det], refs, k * 500 + j * 100);
+    }
+    expect(r[0].vx * 1000).toBeGreaterThan(0.025);             // ~0.04 / s (0.02 per 0.5 s), not ~0
+  });
+});
+
+describe('the prediction uses the detections\' own times (12-08)', () => {
+  it('two moving players crossing slowly keep their identities while the same detection is looked at 5× each', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let k = 0; k < 6; k++) {
+      const a = { ...box(0.30 + k * 0.01, RED), t: k * 500 }; const b = { ...box(0.36 - k * 0.002, RED), t: k * 500 };
+      for (let j = 0; j < 5; j++) r = tr.update([a, b], refs, k * 500 + j * 100);
+    }
+    expect(r[0].id).not.toBe(r[1].id);
+    const first = createPlayerTracker(); const r0 = first.update([{ ...box(0.3, RED), t: 0 }, { ...box(0.36, RED), t: 0 }], refs, 0);
+    expect(r.map(q => q.id)).toEqual(r0.map(q => q.id));
+  });
+});
+
+describe('no crutches + a third kit → no team (12-08)', () => {
+  it('a yellow person without crutches in the open gets no team letter', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let k = 0; k < 12; k++) r = tr.update([box(0.5, YELLOW, { crutch: false })], { A: RED, B: BLUE }, k * 500);
+    expect(r[0].team).toBe(null);
+  });
+});

@@ -64,13 +64,23 @@ function sampleColor(video, nx, ny, ctxRef) {
 // the SHIRT: a tight 3 × 3 grid at the middle of the torso (owner 2026-12-06 — a wide grid on a small, far player
 // caught the grass / the boards); a sample of the GRASS's own colour is dropped (it is not the shirt)
 let grassColour = null;
-function shirtSamples(img, W, H, b) {
+function shirtSamples(img, W, H, b, kits = null) {
   const out = [];
   const top = b.y - b.h / 2;
+  const px = (fx, fy) => { const x = Math.min(W - 1, Math.max(0, Math.round(fx * W))); const y = Math.min(H - 1, Math.max(0, Math.round(fy * H))); const i = (y * W + x) * 4; return { r: img[i], g: img[i + 1], b: img[i + 2] }; };
+  // the BACKGROUND beside the player at the torso's height (12-08 audit: a small far player's torso grid caught the white
+  // boards / the building behind him — a third, pale "colour" that pulled the learned kit grey and sent the green players
+  // to the wrong team); a torso sample of the background's own colour is not the shirt
+  const bg = [];
+  for (const fy of [0.26, 0.36]) for (const side of [-1, 1]) bg.push(px(b.x + side * (0.5 * b.w + Math.max(0.006, 0.25 * b.w)), top + fy * b.h));
+  const isKit = (c) => kits?.A && kits?.B && Math.min(colourDist(c, kits.A), colourDist(c, kits.B)) < 0.06;
   for (const fy of [0.24, 0.31, 0.38]) for (const fx of [-0.12, 0, 0.12]) {
     const x = Math.min(W - 1, Math.max(0, Math.round((b.x + fx * b.w) * W))); const y = Math.min(H - 1, Math.max(0, Math.round((top + fy * b.h) * H)));
     const i = (y * W + x) * 4; const c = { r: img[i], g: img[i + 1], b: img[i + 2] };
-    if (grassColour && colourDist(c, grassColour) < 0.035) continue;
+    // a grass-coloured sample is dropped — unless it is a team's own kit (12-08 audit: a GREEN kit near the grass's colour
+    // lost its shirt pixels, only the dark ones were left, and the green players voted for the dark team)
+    if (grassColour && colourDist(c, grassColour) < 0.035 && !isKit(c)) continue;
+    if (bg.some(q => colourDist(c, q) < 0.03) && !isKit(c)) continue;
     out.push(c);
   }
   return out;
@@ -461,6 +471,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
 
   // THE MARKINGS ON THE VIDEO (owner 2026-12-06: "which player belongs to which team"): a thin box in the TEAM'S
   // colour around each player (+ א / ב, a goalkeeper ש, the referee), a ring on the ball, the pitch's lines when known
+  // DISPLAY ONLY (12-08): a detection is up to ~0.6 s old when drawn — the box moved forward by its track's velocity
+  // (≤ 0.6 s, a still / unknown track stays put). The engine keeps the raw boxes (its ball is as old as its players).
+  const shown = (p, now) => {
+    const bx = p.box; if (!bx) return null;
+    const age = Math.min(600, Math.max(0, now - (bx.t ?? now)));
+    const vx = Number.isFinite(p.vx) ? p.vx : 0; const vy = Number.isFinite(p.vy) ? p.vy : 0;
+    if (Math.hypot(vx, vy) * 1000 > 0.6) return bx;                              // (an absurd velocity — an ID swap)
+    return { ...bx, x: bx.x + vx * age, y: bx.y + vy * age };
+  };
   function drawOverlay(seen, ball) {
     const cv = overlayRef.current; const v = videoRef.current;
     if (!cv || !v?.videoWidth) return;
@@ -485,8 +504,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     }
     const hex = (c, fb) => (c ? `rgb(${c.r},${c.g},${c.b})` : fb);
     ctx.font = 'bold 11px sans-serif';
+    const nowD = nowMs();
     for (const p of seen || []) {
-      const bx = p.box; if (!bx) continue;
+      const bx = shown(p, nowD); if (!bx) continue;
       const col = p.role === 'ref' ? '#facc15' : p.team === 'A' ? hex(kits.A, '#2563eb') : p.team === 'B' ? hex(kits.B, '#dc2626') : 'rgba(255,255,255,0.6)';
       ctx.strokeStyle = col; ctx.lineWidth = p.role === 'gk' ? 3 : 2;
       ctx.strokeRect(X(bx.x - bx.w / 2), Y(bx.y - bx.h / 2), bx.w * box.w, bx.h * box.h);
@@ -544,12 +564,12 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     const byGoal = (f) => goals.some(g => { const gy = g.y + g.h / 2; return Math.abs(f.x - g.x) <= Math.max(1.0 * g.w, 0.06) && f.y >= gy - 0.5 * g.h && f.y <= gy + 1.5 * g.h; });   // (tighter: the referee passing in front of a goal is not "by it" — 12-08 audit)
     const boxes = ps.map(p => {
       const foot = H ? toPitch(H, p.foot.x, p.foot.y) : null;
-      return { ...p.box, samples: img && (p.age ?? 0) < 500 ? shirtSamples(img, 320, 180, p.box) : [], crutch: p.crutchTips.length > 0,
+      return { ...p.box, samples: img && (p.age ?? 0) < 500 ? shirtSamples(img, 320, 180, p.box, kits) : [], crutch: p.crutchTips.length > 0,
         inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)), nearGoal: byGoal(p.foot) };
     });
     const who = trackerRef.current.update(boxes, kits.A && kits.B ? kits : {}, nowMs());
     lastSeenAtRef.current = nowMs();
-    return ps.map((p, i) => ({ ...p, ...who[i] }));
+    return ps.map((p, i) => ({ ...p, ...who[i], med: medianColour(boxes[i].samples) }));
   };
 
   useEffect(() => {
@@ -580,9 +600,12 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           // LOCKED once clear from enough looks (the 12-08 audit: re-clustering every 2 s sometimes came out flipped / pale and
           // the WHOLE team's labels switched mid-game) — the kits do not change during a game; "⇄ swap" still swaps them
           if (prev?.distinct && prev.locked) return prev;
-          if (!prev?.distinct) return { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB, locked: t.nA + t.nB >= 80 };
+          if (!prev?.distinct) return { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB, locked: false };
           const same = colourDist(t.A, prev.A) + colourDist(t.B, prev.B) <= colourDist(t.A, prev.B) + colourDist(t.B, prev.A);
-          const lock = t.nA + t.nB >= 80;
+          // locked only when this clear split AGREES with the previous one (the same two kits, ≥ 80 looks) — a single
+          // polluted split must not be frozen in
+          const agree = same ? colourDist(t.A, prev.A) < 0.03 && colourDist(t.B, prev.B) < 0.03 : colourDist(t.A, prev.B) < 0.03 && colourDist(t.B, prev.A) < 0.03;
+          const lock = t.nA + t.nB >= 80 && agree;
           return same ? { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB, locked: lock } : { A: t.B, B: t.A, distinct: true, n: t.nA + t.nB, locked: lock };
         });
       }
@@ -609,8 +632,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       ctx.drawImage(v, r.x0 * vw, r.y0 * vh, r.w * vw, r.h * vh, 0, 0, cv.width, cv.height);
       const X = (u) => ((u - r.x0) / r.w) * cv.width; const Y = (y) => ((y - r.y0) / r.h) * cv.height;
       ctx.font = 'bold 11px sans-serif';
+      const nowF = nowMs();
       for (const p of seen) {
-        const bx = p.box; if (!bx) continue;
+        const bx = shown(p, nowF); if (!bx) continue;
         const col = p.role === 'ref' ? '#facc15' : p.team === 'A' ? (kits.A ? `rgb(${kits.A.r},${kits.A.g},${kits.A.b})` : '#2563eb') : p.team === 'B' ? (kits.B ? `rgb(${kits.B.r},${kits.B.g},${kits.B.b})` : '#dc2626') : 'rgba(255,255,255,0.5)';
         ctx.strokeStyle = col; ctx.lineWidth = p.role === 'gk' ? 3 : 2;
         ctx.strokeRect(X(bx.x - bx.w / 2), Y(bx.y - bx.h / 2), (bx.w / r.w) * cv.width, (bx.h / r.h) * cv.height);
@@ -653,7 +677,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       if (typeof window !== 'undefined' && window.__REF_DEBUG) {
         // the test harness only: the video time, the ball in the image + the grass edge under it, every suggestion
         const top = topRef.current; const col = b?.detected && top ? top[Math.max(0, Math.min(top.length - 1, Math.round(b.x * (top.length - 1))))] : null;
-        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null, bx: tick % 5 === 0 ? seen.filter(q => q.box).map(q => [+q.box.x.toFixed(3), +q.box.y.toFixed(3), +q.box.w.toFixed(3), +q.box.h.toFixed(3), q.team || '-', q.role || 'field', q.id ?? -1]) : undefined });
+        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null, pt: Math.round(Math.max(0, ...playersDet.getPlayers().map(q => q.t || 0))), kits: tick % 20 === 0 ? [kits.A ? [kits.A.r, kits.A.g, kits.A.b].map(Math.round) : null, kits.B ? [kits.B.r, kits.B.g, kits.B.b].map(Math.round) : null, autoTeams?.locked ? 1 : 0] : undefined, tA: seen.filter(q => q.team === 'A').length, tB: seen.filter(q => q.team === 'B').length, bx: tick % 5 === 0 ? seen.filter(q => q.box).map(q => { const s2 = shown(q, nowMs()) || q.box; return [+q.box.x.toFixed(3), +q.box.y.toFixed(3), +q.box.w.toFixed(3), +q.box.h.toFixed(3), q.team || '-', q.role || 'field', q.id ?? -1, +s2.x.toFixed(3), +s2.y.toFixed(3), q.med ? [q.med.r, q.med.g, q.med.b].map(Math.round) : null, Math.round(q.age ?? -1)]; }) : undefined });
         window.__REF_SUG = allSugRef.current;
       }
       const fresh = refRef.current.update({ t: now, ball, players });
