@@ -15,7 +15,8 @@
 const DEFAULTS = {
   windowFrac: 0.5,       // the tracking window = this fraction of the frame's width and height
   growPerMiss: 0.25,     // each miss widens the window by this fraction
-  maxMisses: 3,          // then back to SEARCH (the whole frame)
+  maxMisses: 5,          // then back to SEARCH (the whole frame) — 3 → 5 (12-13 ball benchmark: the whole frame finds 52 % at 84 %
+                         // precision, a crop around the ball 64–68 % at 92–94 % — the ball stays in the crop's search longer)
   threshold: 0.5,        // the model's score
   gate: 0.12,            // in TRACK, a candidate farther than this (normalized) from the prediction is not "the ball"
   staleMs: 600,          // the last ball is still reported this long after it was seen
@@ -44,6 +45,7 @@ export function createBallTracker(opts = {}) {
   let ctx = { players: [], cam: null }; let camLast = null;
   let spots = [];             // { x, y, t0 (since nobody near), tLast } — where candidates stand still
   let searches = 0;           // the search looks so far (whole frame / the play crop alternate)
+  let lastWhy = null;         // the last update's candidates and why each was kept / dropped (diagnostics)
 
   const predict = (t) => {
     if (!last) return null;
@@ -83,7 +85,8 @@ export function createBallTracker(opts = {}) {
      * The detections of one run on `region` (each { x, y, w, h, score } in the REGION's 0–1 coordinates) →
      * the ball (frame coordinates) or null. isValid(x, yGround) = the pitch filter (optional).
      */
-    update(region, dets, t, isValid) {
+    update(region, dets, t, isValid, opts = {}) {
+      const th = opts.threshold ?? T.threshold;   // (the fast 384 track model's own threshold — 12-13)
       // the camera moved → the still spots move with the picture; a cut (unknown motion) → forget them
       const cam = ctx.cam;
       if (cam && camLast) {
@@ -97,9 +100,15 @@ export function createBallTracker(opts = {}) {
       camLast = cam ? { ...cam } : null;
       spots = spots.filter(s => t - s.tLast <= 4000);
       const players = ctx.players || [];
-      const cands = (dets || [])
-        .filter(d => d.score >= T.threshold)
-        .map(d => ({ x: region.x + d.x * region.w, y: region.y + d.y * region.h, w: d.w * region.w, h: d.h * region.h, score: d.score }))
+      // THE WHY of every candidate (owner 2026-12-13: "how many real balls does each filter drop") — kept for the diagnostics
+      const why = [];
+      const all = (dets || []).map(d => ({ x: region.x + d.x * region.w, y: region.y + d.y * region.h, w: d.w * region.w, h: d.h * region.h, score: d.score }));
+      for (const c of all) {
+        if (c.score < th) why.push({ x: c.x, y: c.y, s: c.score, r: 'low' });
+        else if (isValid && !isValid(c.x, c.y + c.h / 2)) why.push({ x: c.x, y: c.y, s: c.score, r: 'pitch' });
+      }
+      const cands = all
+        .filter(d => d.score >= th)
         .filter(c => !isValid || isValid(c.x, c.y + c.h / 2))
         .map(c => {
           const gy = c.y + c.h / 2;
@@ -117,6 +126,7 @@ export function createBallTracker(opts = {}) {
           return { ...c, active, spare, still: t - spot.t0, prio: c.score + (active ? T.activeBonus : 0) };
         });
       const live = cands.filter(c => !c.spare);
+      for (const c of cands) if (c.spare) why.push({ x: c.x, y: c.y, s: c.score, r: 'spare' });
       let pick = null;
       const p = mode === 'track' ? predict(t) : null;
       if (p) {
@@ -134,6 +144,8 @@ export function createBallTracker(opts = {}) {
       } else {
         for (const c of live) if (!pick || c.prio > pick.prio) pick = c;
       }
+      for (const c of live) why.push({ x: c.x, y: c.y, s: c.score, r: c === pick ? 'pick' : p ? 'gate' : 'other' });
+      lastWhy = { t, mode, region, why };
       if (pick) {
         if (last && t > last.t) {
           const dt = t - last.t;
@@ -167,6 +179,8 @@ export function createBallTracker(opts = {}) {
     },
 
     mode: () => mode,
+    /** The last update's candidates: { t, mode, region, why: [{ x, y, s (score), r: low|pitch|spare|gate|other|pick }] }. */
+    lastWhy: () => lastWhy,
     /** The spots where candidates stand still (for the screen's diagnostics). */
     spareSpots: (t) => spots.filter(s => t - s.t0 >= T.spareMs).map(s => ({ x: s.x, y: s.y })),
     reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; spots = []; camLast = null; searches = 0; },
