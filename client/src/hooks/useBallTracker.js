@@ -57,16 +57,21 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
   const runOnce = useCallback(async (video) => {
     const session = sessionRef.current; const canvas = canvasRef.current;
     if (!session || !canvas || !video || video.readyState < 2 || !video.videoWidth) return;
-    const t = nowMs();                                       // the frame's time (captured now — stamped with it)
-    const region = trackerRef.current.nextRegion(t);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const vw = video.videoWidth; const vh = video.videoHeight;
-    // the region of the video → the model's square input (the whole frame is squeezed exactly like in training)
-    ctx.drawImage(video, region.x * vw, region.y * vh, region.w * vw, region.h * vh, 0, 0, SIZE, SIZE);
-    const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
-    const t0 = performance.now();
-    const input = new ortModule.Tensor('float32', rfdetrInput(data, SIZE), [1, 3, SIZE, SIZE]);
-    const res = await runExclusive(() => session.run({ [session.inputNames[0]]: input }));
+    // the frame is taken WHEN THE BALL'S TURN COMES in the shared GPU queue (12-13 benchmark: taken before the wait, every
+    // detection was hundreds of ms old when used)
+    let t = 0; let region = null; let t0 = 0;
+    const res = await runExclusive(() => {
+      t = nowMs();                                           // the frame's time (captured now — stamped with it)
+      region = trackerRef.current.nextRegion(t);
+      // the region of the video → the model's square input (the whole frame is squeezed exactly like in training)
+      ctx.drawImage(video, region.x * vw, region.y * vh, region.w * vw, region.h * vh, 0, 0, SIZE, SIZE);
+      const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
+      t0 = performance.now();
+      const input = new ortModule.Tensor('float32', rfdetrInput(data, SIZE), [1, 3, SIZE, SIZE]);
+      return session.run({ [session.inputNames[0]]: input });
+    });
     const s = statsRef.current;
     s.ms = performance.now() - t0; s.runs += 1;
     const dets = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1, threshold: THRESHOLD })
@@ -100,7 +105,7 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
   /** The ball now, in the old hook's shape (x, y = the box centre, normalized). */
   const getBallData = useCallback(() => {
     const b = trackerRef.current.current(nowMs());
-    return b ? { detected: true, x: b.x, y: b.y, w: b.w, h: b.h, confidence: b.score, age: b.age } : { detected: false };
+    return b ? { detected: true, x: b.x, y: b.y, w: b.w, h: b.h, confidence: b.score, age: b.age, vx: b.vx, vy: b.vy } : { detected: false };
   }, []);
   /** The pitch filter: fn(x, yGround) → true when the point is on (or just off) the calibrated pitch. */
   const setValidator = useCallback((fn) => { validRef.current = fn; }, []);

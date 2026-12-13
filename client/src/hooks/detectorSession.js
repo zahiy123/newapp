@@ -124,8 +124,8 @@ function cpuWorker() {
 const ask = (msg, transfer) => new Promise((res, rej) => { const r = ++rid; waitingReplies.set(r, { res, rej }); cpuWorker().postMessage({ ...msg, rid: r }, transfer || []); });
 /** A tensor for the worker (the same shape as onnxruntime's: type, data, dims). */
 class CpuTensor { constructor(type, data, dims) { this.type = type; this.data = data; this.dims = dims; } }
-const cpuOrt = { Tensor: CpuTensor };
-async function createCpuSession(bytes) {
+export const cpuOrt = { Tensor: CpuTensor };
+export async function createCpuSession(bytes) {
   const id = nextSession++;
   const r = await ask({ op: 'create', id, bytes }, [bytes]);
   return {

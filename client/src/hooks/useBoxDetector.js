@@ -12,7 +12,8 @@ import { createDetectorSession, runExclusive, queueLoad, nowMs } from './detecto
 //   threshold — the score
 //   priority  — 'normal' | 'low': the ADAPTIVE CADENCE — when runs wait for their turn (a weak GPU), a normal
 //               detector pauses ~1× the wait between its runs, a low one ~3× (the ball, its own loop, keeps its rate)
-export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minIntervalMs = 0, priority = 'normal', name = 'Detector', enabled = true }) {
+export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minIntervalMs = 0, priority = 'normal', name = 'Detector', enabled = true, keepFrame = false }) {
+  const frameCanvasRef = useRef(null);
   const sessionRef = useRef(null);
   const ortRef = useRef(null);
   const canvasRef = useRef(null);
@@ -46,16 +47,30 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
     const session = sessionRef.current; const canvas = canvasRef.current; const ort = ortRef.current;
     if (!session || !canvas || !ort || !video || video.readyState < 2) return;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const tFrame = nowMs();                                  // the frame's time (the analysis clock)
-    ctx.drawImage(video, 0, 0, size, size);
-    const input = new ort.Tensor('float32', rfdetrInput(ctx.getImageData(0, 0, size, size).data, size), [1, 3, size, size]);
-    const t = performance.now();
-    const res = await runExclusive(() => session.run({ [session.inputNames[0]]: input }));
+    // THE FRAME IS TAKEN WHEN THIS MODEL'S TURN COMES (owner 2026-12-13, the benchmark): taken before the wait in the shared GPU
+    // queue, a box was ~400 ms old when used (the players moved, 15 points of coverage lost) — now only its own run's age
+    let tFrame = 0; let frame = null; let t = 0;
+    const res = await runExclusive(() => {
+      tFrame = nowMs();                                       // the frame's time (the analysis clock)
+      ctx.drawImage(video, 0, 0, size, size);
+      // keepFrame (12-10 benchmark): the SAME frame the model sees, at ≤ 640 wide, kept with its boxes — the shirt colours are
+      // read from it (from the current frame the boxes were 150–500 ms old: the camera pans, the sample points hit the grass)
+      if (keepFrame) {
+        const FW = Math.min(640, video.videoWidth || 640); const FH = Math.round(FW * (video.videoHeight || 360) / (video.videoWidth || 640));
+        if (!frameCanvasRef.current) frameCanvasRef.current = document.createElement('canvas');
+        const fc = frameCanvasRef.current; if (fc.width !== FW || fc.height !== FH) { fc.width = FW; fc.height = FH; }
+        const fctx = fc.getContext('2d', { willReadFrequently: true }); fctx.drawImage(video, 0, 0, FW, FH);
+        frame = { data: fctx.getImageData(0, 0, FW, FH).data, W: FW, H: FH };
+      }
+      const input = new ort.Tensor('float32', rfdetrInput(ctx.getImageData(0, 0, size, size).data, size), [1, 3, size, size]);
+      t = performance.now();
+      return session.run({ [session.inputNames[0]]: input });
+    });
     msRef.current = performance.now() - t;
     boxesRef.current = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1e6, threshold })
       .filter(d => (Array.isArray(classId) ? classId.includes(d.classId) : d.classId === classId))
-      .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score, t: tFrame, classId: d.classId }));
-  }, [size, classId, threshold]);
+      .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score, t: tFrame, classId: d.classId, ...(frame ? { frame } : {}) }));
+  }, [size, classId, threshold, keepFrame]);
 
   const startLoop = useCallback((video) => {
     if (!sessionRef.current || runningRef.current) return;
@@ -64,7 +79,9 @@ export function useBoxDetector({ model, size, classId = 0, threshold = 0.5, minI
       if (!runningRef.current) return;
       const t0 = performance.now();
       try { await detectOnce(video); } catch { /* a dropped frame */ }
-      const back = queueLoad().waitMs * (priority === 'low' ? 3 : 1);           // the adaptive cadence
+      // the adaptive cadence: only the LOW-priority models step back (12-13: the players waited the queue's load again after
+      // each run — their boxes were older still); the queue itself already shares the GPU
+      const back = priority === 'low' ? queueLoad().waitMs * 3 : 0;
       // on the CPU (one slow worker for all the models) the players / crutches run every ~6 s — the ball keeps most turns
       const floor = cpuRef.current ? Math.max(minIntervalMs, 6000) : minIntervalMs;
       if (runningRef.current) timerRef.current = setTimeout(tick, Math.max(0, Math.max(floor, back) - (performance.now() - t0)));

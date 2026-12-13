@@ -274,3 +274,13 @@ describe('without the pitch\'s lines nothing positional about the keeper (step 3
     expect(ref.rolesAndTeams()[0].team ?? null).toBeNull();
   });
 });
+
+describe('playing while fallen — only a field player of a known team (12-13)', () => {
+  it('a person down by the ball with no team and no crutches (a crouching cameraman) → no offence', () => {
+    const ref = createAmputeeReferee({ autoCrutch: false });
+    const steps = [];
+    for (let i = 0; i < 12; i++) steps.push({ ball: { x: 30 + i * 0.3, y: 20 }, players: [{ foot: { x: 30 + i * 0.3, y: 20.2 }, crutchTips: [], lying: true, team: null }] });
+    const s = sim(ref, steps);
+    expect(s.find(x => x.offence === 'fallen_play')).toBeUndefined();
+  });
+});

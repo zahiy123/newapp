@@ -33,6 +33,7 @@ import { OFFENCES, RESTARTS, WAFF, touchLineDecision } from '../../engine/game/a
 import { createFarKickIn } from '../../engine/game/farKickIn';
 import { createFollowCam } from '../../engine/game/followCam';
 import { createSceneFilter } from '../../engine/game/sceneFilter';
+import { useRoleNet } from '../../hooks/useRoleNet';
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -74,7 +75,9 @@ function shirtSamples(img, W, H, b, kits = null) {
   const bg = [];
   for (const fy of [0.26, 0.36]) for (const side of [-1, 1]) bg.push(px(b.x + side * (0.5 * b.w + Math.max(0.006, 0.25 * b.w)), top + fy * b.h));
   const isKit = (c) => kits?.A && kits?.B && Math.min(colourDist(c, kits.A), colourDist(c, kits.B)) < 0.06;
-  for (const fy of [0.24, 0.31, 0.38]) for (const fx of [-0.12, 0, 0.12]) {
+  // (12-10 benchmark: from the FULL frame, a denser 4 × 3 grid — on the 320 × 180 copy a far player's torso was a few pixels
+  // and one look's colour was right only 71 % of the time in game 3)
+  for (const fy of [0.22, 0.28, 0.34, 0.40]) for (const fx of [-0.14, 0, 0.14]) {
     const x = Math.min(W - 1, Math.max(0, Math.round((b.x + fx * b.w) * W))); const y = Math.min(H - 1, Math.max(0, Math.round((top + fy * b.h) * H)));
     const i = (y * W + x) * 4; const c = { r: img[i], g: img[i + 1], b: img[i + 2] };
     // a grass-coloured sample is dropped — unless it is a team's own kit (12-08 audit: a GREEN kit near the grass's colour
@@ -146,6 +149,7 @@ function invert3(H) {
 // → "the keeper outside his area" 2 false). Off: the far-side kick-in, the landmark model + the automatic lock (and so
 // every rule that needs the pitch's lines), the AUTOMATIC VAR (the referee's own VAR button stays). The line decisions
 // are the referee's buttons; a manual lines calibration (advanced) still turns the line rules on for a fixed camera.
+const LAG_FIX = false;                // the boxes / the ball moved by the camera's measured motion since detection (12-13)
 const AUTO_LINE_RULES = false;
 const AUTO_VAR = false;
 // STEP 3 (owner 2026-12-08): the landmark model runs ONLY for its GOALS (found in 32 / 32 frames of game 3) — the keeper
@@ -231,6 +235,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const landmarksDet = usePitchLandmarks({ enabled: AUTO_LINE_RULES || USE_GOAL_MODEL });
   // the ball: the RF-DETR ball model (the owner's data) through the smart tracker + the pitch filter (below)
   const ballTracker = useBallTracker({ windowFrac: 0.6 });
+  // OFF (12-10, measured on game 1 10:00–15:00): in the browser the classifier was far less sure than offline (the real
+  // keepers ~0.5–0.75, the yellow keeper often "referee") — as a new source of keepers it added none, as a veto it removed
+  // the referee / the wall but also most real keepers (27 % → 9–13 % of the frames). Kept for a better-trained version.
+  const USE_ROLE_NET = false;
+  const roleNet = useRoleNet({ enabled: USE_ROLE_NET });
   const { getBallData, stopLoop: stopBall, setValidator: setBallValidator, setContextSource: setBallContext } = ballTracker;
   const [ballInfo, setBallInfo] = useState(null);           // { ms, fps, mode, backend } — shown live
   // the PRE-GAME LOCK (owner 2026-12-03): after the colours, the refereeing starts only when players, crutches and
@@ -357,6 +366,21 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const lastLookRef = useRef(0);                            // the landmark look last used
   const pendingRef = useRef(null);                          // { corners, lookT } — a pose waiting for a 2nd look
   const camAccRef = useRef({ x: 0, y: 0, cut: 0 });       // the camera's accumulated motion (frame fractions) + cuts
+  // THE LAG FIX (owner 2026-12-13): the camera's accumulated motion over time (~4 measurements a second) → a detection made
+  // at time t is moved by how much the PICTURE moved since t (measured, not guessed). A cut / an unknown motion between t
+  // and now → no shift (nothing is known). The shirt colour is still read at the detection's own place in its own frame.
+  const camHistRef = useRef([]);
+  const camShiftSince = (t) => {
+    const h = camHistRef.current; const cur = camAccRef.current;
+    if (!h.length || t == null) return null;
+    let a = null; let b = null;
+    for (let i = h.length - 1; i >= 0; i--) { if (h[i].t <= t) { a = h[i]; b = h[i + 1] || null; break; } }
+    if (!a) return null;
+    if ((a.cut || 0) !== (cur.cut || 0)) return null;
+    let x = a.x; let y = a.y;
+    if (b && (b.cut || 0) === (a.cut || 0) && b.t > a.t) { const k = (t - a.t) / (b.t - a.t); x += k * (b.x - a.x); y += k * (b.y - a.y); }
+    return { dx: cur.x - x, dy: cur.y - y };
+  };
   const sceneFilterRef = useRef(createSceneFilter());     // flags / bystanders out of the players (step 2)
   const autoLockRef = useRef(null);
   useEffect(() => { autoLockRef.current = autoLock; }, [autoLock]);
@@ -391,7 +415,13 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     const ps = boxesToPlayers(persons, crutches, onPitchRef.current);
     const { keep } = sceneFilterRef.current.filter(ps.map(p => ({ ...p.box, crutch: p.crutchTips.length > 0, p })), now, camAccRef.current);
     // (age = how old the detection is: a stale box keeps the identity, but its colour is not sampled — 12-08 audit)
-    return keep.map(b => ({ ...b.p, age: now - (b.p.box.t ?? now) }));
+    return keep.map(b => {
+      const p = b.p; const age = now - (p.box.t ?? now);
+      const d = LAG_FIX ? camShiftSince(p.box.t) : null;
+      if (!d || (!d.dx && !d.dy)) return { ...p, age };
+      const mv = (q) => ({ ...q, x: q.x + d.dx, y: q.y + d.dy });
+      return { ...p, age, box: { ...mv(p.box), orig: p.box }, foot: mv(p.foot), crutchTips: p.crutchTips.map(mv), torso: p.torso ? mv(p.torso) : p.torso };
+    });
   };
   useEffect(() => {
     if (!ballTracker.ready) return undefined;
@@ -545,6 +575,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
 
   // the small frame copy the tracker reads the shirt colours from (one read per tick for every player)
   const frameCanvas = useRef(null);
+  // the FULL-resolution frame (≤ 640 wide) for the shirt colours (12-10 benchmark)
+  const fullCanvas = useRef(null); const fullSize = useRef([640, 360]);
+  const readFull = () => {
+    const v = videoRef.current;
+    if (!v?.videoWidth) return null;
+    const W = Math.min(640, v.videoWidth); const H = Math.round(W * v.videoHeight / v.videoWidth);
+    if (!fullCanvas.current || fullSize.current[0] !== W || fullSize.current[1] !== H) { const c = document.createElement('canvas'); c.width = W; c.height = H; fullCanvas.current = c.getContext('2d', { willReadFrequently: true }); fullSize.current = [W, H]; }
+    try { fullCanvas.current.drawImage(v, 0, 0, W, H); return fullCanvas.current.getImageData(0, 0, W, H).data; } catch { return null; }
+  };
   const readFrame = () => {
     const v = videoRef.current;
     if (!v?.videoWidth) return null;
@@ -557,14 +596,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     // a GAP in the person model's output (the shared GPU queue, ≤ 1.5 s — 17 % of the ticks had NO players in the 12-08
     // audit): the last tracked players, as they were (no new tracking, no new votes)
     if (!ps.length) return nowMs() - lastSeenAtRef.current <= 1500 ? lastSeenRef.current : [];
-    const img = readFrame();
+    const img = readFull(); const [FW, FH] = fullSize.current;
     // the goals the model sees now (step 3): a player's feet in front of one = "by a goal"
     const tg = nowMs();
     const goals = landmarksDet.ready ? landmarksDet.getLandmarks().filter(g => g.cls === 'goal' && (g.score ?? 1) >= 0.45 && tg - g.t < 4500) : [];
     const byGoal = (f) => goals.some(g => { const gy = g.y + g.h / 2; return Math.abs(f.x - g.x) <= Math.max(1.0 * g.w, 0.06) && f.y >= gy - 0.5 * g.h && f.y <= gy + 1.5 * g.h; });   // (tighter: the referee passing in front of a goal is not "by it" — 12-08 audit)
     const boxes = ps.map(p => {
       const foot = H ? toPitch(H, p.foot.x, p.foot.y) : null;
-      return { ...p.box, samples: img && (p.age ?? 0) < 500 ? shirtSamples(img, 320, 180, p.box, kits) : [], crutch: p.crutchTips.length > 0,
+      return { ...p.box, samples: (p.box.orig || p.box).frame ? shirtSamples((p.box.orig || p.box).frame.data, (p.box.orig || p.box).frame.W, (p.box.orig || p.box).frame.H, p.box.orig || p.box, kits) : img && (p.age ?? 0) < 500 ? shirtSamples(img, FW, FH, p.box.orig || p.box, kits) : [], crutch: p.crutchTips.length > 0,
         inArea: !!foot && (inGoalArea(foot, 'left', pitch, 0.5) || inGoalArea(foot, 'right', pitch, 0.5)), nearGoal: byGoal(p.foot) };
     });
     const who = trackerRef.current.update(boxes, kits.A && kits.B ? kits : {}, nowMs());
@@ -588,7 +627,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       // the TEAMS: the shirts of the players carrying crutches (the field players)
       for (const p of currentPlayers()) {
         if (!p.crutchTips.length || p.box.h < 0.07 || (p.age ?? 0) >= 500) continue;   // a field player, big enough, a FRESH box
-        const c = medianColour(shirtSamples(img, 320, 180, p.box)); if (c) teamSamplesRef.current.push(c);
+        const ob = p.box.orig || p.box;
+        const c = medianColour(ob.frame ? shirtSamples(ob.frame.data, ob.frame.W, ob.frame.H, ob) : shirtSamples(img, 320, 180, ob)); if (c) teamSamplesRef.current.push(c);
       }
       if (teamSamplesRef.current.length > 400) teamSamplesRef.current.splice(0, teamSamplesRef.current.length - 400);
       n += 1;
@@ -596,17 +636,18 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       if (n % 4 === 0) {
         const t = splitTeams(teamSamplesRef.current);
         if (t) setAutoTeams(prev => {
-          if (!t.distinct) return prev?.distinct ? { ...prev, n: t.nA + t.nB } : { A: t.A, B: t.B, distinct: false, n: t.nA + t.nB };
-          // LOCKED once clear from enough looks (the 12-08 audit: re-clustering every 2 s sometimes came out flipped / pale and
-          // the WHOLE team's labels switched mid-game) — the kits do not change during a game; "⇄ swap" still swaps them
           if (prev?.distinct && prev.locked) return prev;
-          if (!prev?.distinct) return { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB, locked: false };
-          const same = colourDist(t.A, prev.A) + colourDist(t.B, prev.B) <= colourDist(t.A, prev.B) + colourDist(t.B, prev.A);
-          // locked only when this clear split AGREES with the previous one (the same two kits, ≥ 80 looks) — a single
-          // polluted split must not be frozen in
-          const agree = same ? colourDist(t.A, prev.A) < 0.03 && colourDist(t.B, prev.B) < 0.03 : colourDist(t.A, prev.B) < 0.03 && colourDist(t.B, prev.A) < 0.03;
-          const lock = t.nA + t.nB >= 80 && agree;
-          return same ? { A: t.A, B: t.B, distinct: true, n: t.nA + t.nB, locked: lock } : { A: t.B, B: t.A, distinct: true, n: t.nA + t.nB, locked: lock };
+          const n2 = t.nA + t.nB;
+          if (!t.distinct) return prev?.distinct ? { ...prev, n: n2 } : { ...(prev || {}), distinct: false, n: n2 };
+          // SHOWN (offered for "continue") only when STABLE (owner 2026-12-13, game 3: a pair offered after 8 looks — both pale,
+          // the blue kit missed — was confirmed and frozen): ≥ 60 looks AND this clear split agrees with the previous one
+          const c = prev?.cand || (prev?.distinct ? prev : null);
+          const agreeOf = (a, b) => { const same = colourDist(a.A, b.A) + colourDist(a.B, b.B) <= colourDist(a.A, b.B) + colourDist(a.B, b.A); return { same, ok: same ? colourDist(a.A, b.A) < 0.03 && colourDist(a.B, b.B) < 0.03 : colourDist(a.A, b.B) < 0.03 && colourDist(a.B, b.A) < 0.03 }; };
+          const ag = c ? agreeOf(t, c) : { same: true, ok: false };
+          const pair = ag.same ? { A: t.A, B: t.B } : { A: t.B, B: t.A };
+          if (!(n2 >= 60 && ag.ok)) return prev?.distinct ? { ...prev, n: n2, cand: pair } : { distinct: false, n: n2, cand: pair };
+          // (locked when shown from ≥ 80 looks; the owner's "continue" locks what he saw)
+          return { ...pair, distinct: true, n: n2, locked: n2 >= 80, cand: pair };
         });
       }
     }, 500);
@@ -671,13 +712,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
         if (p.role === 'ref') { refs.push(foot); continue; }         // the referee: never a player
         players.push({ foot, crutchTips: p.crutchTips.map(t => toM(t.x, t.y)).filter(Boolean), lying: p.lying, team: p.team, role: p.role === 'gk' ? 'gk' : undefined });
       }
-      const b = getBallData();
+      const b0 = getBallData();
+      const bd = LAG_FIX && b0?.detected ? camShiftSince(nowMs() - (b0.age || 0)) : null;
+      const b = bd ? { ...b0, x: b0.x + bd.dx, y: b0.y + bd.dy } : b0;      // (the lag fix — as old as the players' boxes)
       const ball = b?.detected ? toM(b.x, b.y + b.h / 2) : null;
       const now = nowMs() - t0.current;
       if (typeof window !== 'undefined' && window.__REF_DEBUG) {
         // the test harness only: the video time, the ball in the image + the grass edge under it, every suggestion
         const top = topRef.current; const col = b?.detected && top ? top[Math.max(0, Math.min(top.length - 1, Math.round(b.x * (top.length - 1))))] : null;
-        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null, pt: Math.round(Math.max(0, ...playersDet.getPlayers().map(q => q.t || 0))), kits: tick % 20 === 0 ? [kits.A ? [kits.A.r, kits.A.g, kits.A.b].map(Math.round) : null, kits.B ? [kits.B.r, kits.B.g, kits.B.b].map(Math.round) : null, autoTeams?.locked ? 1 : 0] : undefined, tA: seen.filter(q => q.team === 'A').length, tB: seen.filter(q => q.team === 'B').length, bx: tick % 5 === 0 ? seen.filter(q => q.box).map(q => { const s2 = shown(q, nowMs()) || q.box; return [+q.box.x.toFixed(3), +q.box.y.toFixed(3), +q.box.w.toFixed(3), +q.box.h.toFixed(3), q.team || '-', q.role || 'field', q.id ?? -1, +s2.x.toFixed(3), +s2.y.toFixed(3), q.med ? [q.med.r, q.med.g, q.med.b].map(Math.round) : null, Math.round(q.age ?? -1)]; }) : undefined });
+        window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null, pms: Math.round(playersDet.lastMs?.() || 0), b0: b0?.detected ? [+b0.x.toFixed(4), +(b0.y + b0.h / 2).toFixed(4), Math.round(b0.age || 0), +((b0.vx || 0) * 1000).toFixed(4), +((b0.vy || 0) * 1000).toFixed(4), +b0.h.toFixed(4)] : null, cam: [+camAccRef.current.x.toFixed(4), +camAccRef.current.y.toFixed(4), camAccRef.current.cut || 0], pt: Math.round(Math.max(0, ...playersDet.getPlayers().map(q => q.t || 0))), kits: tick % 20 === 0 ? [kits.A ? [kits.A.r, kits.A.g, kits.A.b].map(Math.round) : null, kits.B ? [kits.B.r, kits.B.g, kits.B.b].map(Math.round) : null, autoTeams?.locked ? 1 : 0] : undefined, tA: seen.filter(q => q.team === 'A').length, tB: seen.filter(q => q.team === 'B').length, bx: tick % 2 === 0 ? seen.filter(q => q.box).map(q => { const s2 = shown(q, nowMs()) || q.box; return [+q.box.x.toFixed(3), +q.box.y.toFixed(3), +q.box.w.toFixed(3), +q.box.h.toFixed(3), q.team || '-', q.role || 'field', q.id ?? -1, +s2.x.toFixed(3), +s2.y.toFixed(3), q.med ? [q.med.r, q.med.g, q.med.b].map(Math.round) : null, Math.round(q.age ?? -1), q.box.orig ? +q.box.orig.x.toFixed(4) : null, q.box.orig ? +q.box.orig.y.toFixed(4) : null]; }) : undefined });
         window.__REF_SUG = allSugRef.current;
       }
       const fresh = refRef.current.update({ t: now, ball, players });
@@ -715,6 +758,27 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     }, 100);
     return () => clearInterval(id);
   }, [step, H, running, kits]);                                                                   // eslint-disable-line react-hooks/exhaustive-deps
+  // THE KEEPER BY HIS LOOK (owner 2026-12-10): twice a second the role classifier looks at the people WITHOUT crutches in
+  // fresh boxes (a field player has crutches — he is never asked) → its keeper probability goes onto the track (the
+  // tracker needs ≥ 3 sure looks; nothing positional is decided from it)
+  useEffect(() => {
+    if (!roleNet.ready || !['colors', 'ready', 'live'].includes(step)) return undefined;
+    const id = setInterval(async () => {
+      const v = videoRef.current; if (!v || v.paused) return;
+      // ≤ 3 crops a look (the classifier runs on the main thread — 8 a look slowed the detectors), the least-looked-at first;
+      // a track with 8 looks is decided
+      const tk = trackerRef.current;
+      const cand = (lastSeenRef.current || []).filter(p => p.box && p.id != null && !(p.crutchTips?.length) && (p.age ?? 0) < 500 && p.box.h >= 0.04 && tk.roleLooks(p.id) < 8)
+        .sort((a, b) => tk.roleLooks(a.id) - tk.roleLooks(b.id)).slice(0, 3);
+      if (!cand.length) return;
+      const t0 = performance.now();
+      const ps = await roleNet.keeperProbs(v, cand.map(p => p.box));
+      const ms = Math.round(performance.now() - t0);
+      if (ps) cand.forEach((p, k) => trackerRef.current.noteRole(p.id, ps[k].gk, ps[k].ref));
+      if (ps && window.__ROLE_DEBUG) window.__ROLE_DEBUG.push({ vt: +v.currentTime.toFixed(1), ms, r: cand.map((p, k) => [p.id, +ps[k].gk.toFixed(2), +ps[k].ref.toFixed(2), p.role || 'field', +p.box.x.toFixed(3), +p.box.y.toFixed(3), +p.box.h.toFixed(3)]) });
+    }, 500);
+    return () => clearInterval(id);
+  }, [roleNet.ready, step]);                                                                     // eslint-disable-line react-hooks/exhaustive-deps
   // before the whistle the markings show too (the teams / the players found — checked by eye)
   useEffect(() => {
     if (!['colors', 'ready'].includes(step)) return undefined;
@@ -804,6 +868,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
         // the camera's motion, accumulated (frame fractions): the ball's "spare spots" and the bystanders move with it
         if (m.conf > 0.15) { camAccRef.current = { x: camAccRef.current.x + m.dx / 80, y: camAccRef.current.y + m.dy / 45, cut: camAccRef.current.cut }; }
         else camAccRef.current = { ...camAccRef.current, cut: (camAccRef.current.cut || 0) + 1 };   // unknown motion (a cut)
+        const th = nowMs(); camHistRef.current.push({ t: th, ...camAccRef.current });
+        while (camHistRef.current.length && th - camHistRef.current[0].t > 3000) camHistRef.current.shift();
         if (pend) {
           if (m.conf > 0.15) pend.corners = pend.corners.map(([x, y]) => [x + m.dx / 80, y + m.dy / 45]);
           else pendingRef.current = null;                    // the motion is unknown (a cut / a flat frame) — start over
@@ -922,7 +988,9 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const skip = (sec) => { const v = videoRef.current; if (v) v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.5, v.currentTime + sec)); };
   // the lock and the live game need the video playing
   useEffect(() => { if (fileUrl && fileOn && (step === 'ready' || step === 'live')) videoRef.current?.play().catch(() => {}); }, [step, fileOn]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const goReady = () => { trackerRef.current.reset(); readinessRef.current.reset(); setReadiness(null); setStep('ready'); };
+  // the kits the owner SAW and CONFIRMED in the colours step are LOCKED for the game (the 12-10 benchmark: after "continue" the
+  // re-learning drifted the dark kit to a pale grey for the whole of game 1's segment — 68 % of the team letters right)
+  const goReady = () => { setAutoTeams(prev => (prev?.distinct ? { ...prev, locked: true } : prev)); trackerRef.current.reset(); readinessRef.current.reset(); setReadiness(null); setStep('ready'); };
 
   // ---------------- the referee's decisions ----------------
   const eventsOf = (s) => {

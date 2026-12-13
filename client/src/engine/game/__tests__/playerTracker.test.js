@@ -152,3 +152,41 @@ describe('no crutches + a third kit → no team (12-08)', () => {
     expect(r[0].team).toBe(null);
   });
 });
+
+describe('the keeper by the role classifier (12-10)', () => {
+  const run = (pGk, crutch) => {
+    const tr = createPlayerTracker(); let r;
+    for (let k = 0; k < 10; k++) { r = tr.update([box(0.5, RED, { crutch })], refs, k * 500); if (k >= 2) tr.noteRole(r[0].id, pGk); }
+    return tr.update([box(0.5, RED, { crutch })], refs, 5000)[0];
+  };
+  it('sure over several looks + no crutches → the keeper (away from any goal)', () => { expect(run(0.95, false).role).toBe('gk'); });
+  it('unsure → not a keeper; with crutches → never a keeper', () => {
+    expect(run(0.6, false).role).toBe('field');
+    expect(run(0.99, true).role).toBe('field');
+  });
+  it('one sure look is not enough', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let k = 0; k < 8; k++) r = tr.update([box(0.5, RED, { crutch: false })], refs, k * 500);
+    tr.noteRole(r[0].id, 0.99);
+    expect(tr.update([box(0.5, RED, { crutch: false })], refs, 4100)[0].role).toBe('field');
+  });
+});
+
+describe('the referee veto on the classifier keeper (12-10)', () => {
+  it('a person the classifier sees on average as a likely referee is never its keeper; one look does not veto', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let k = 0; k < 10; k++) { r = tr.update([box(0.5, RED, { crutch: false })], refs, k * 500); if (k >= 2) tr.noteRole(r[0].id, 0.95, 0.5); }
+    expect(tr.update([box(0.5, RED, { crutch: false })], refs, 5000)[0].role).toBe('field');
+    const t2 = createPlayerTracker();
+    for (let k = 0; k < 10; k++) { r = t2.update([box(0.5, RED, { crutch: false })], refs, k * 500); if (k >= 2) t2.noteRole(r[0].id, 0.95, k === 4 ? 0.4 : 0.01); }
+    expect(t2.update([box(0.5, RED, { crutch: false })], refs, 5000)[0].role).toBe('gk');
+  });
+});
+
+describe('the classifier vetoes the goal-rule keeper (12-10)', () => {
+  it('a yellow no-crutch person by the goal whom the classifier sure calls a field player → not a keeper', () => {
+    const tr = createPlayerTracker(); let r;
+    for (let k = 0; k < 14; k++) { r = tr.update([box(0.5, YELLOW, { crutch: false, nearGoal: true })], { A: RED, B: BLUE }, k * 500); if (k >= 6) tr.noteRole(r[0].id, 0.02, 0.01); }
+    expect(r[0].role).toBe('field');
+  });
+});

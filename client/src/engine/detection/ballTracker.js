@@ -19,6 +19,7 @@ const DEFAULTS = {
   threshold: 0.5,        // the model's score
   gate: 0.12,            // in TRACK, a candidate farther than this (normalized) from the prediction is not "the ball"
   staleMs: 600,          // the last ball is still reported this long after it was seen
+  reportMs: 400,         // … but SHOWN only this long, moved by its velocity (the 12-13 benchmark: up to 600 ms unmoved → false balls)
   maxSpeed: 2.5e-3,      // normalized frame-widths per ms (a kicked ball crosses a wide shot in ~0.4 s)
   // THE ACTIVE BALL FIRST (owner 2026-12-08, step 2): a ball near the players beats a ball standing alone; a ball still
   // for spareMs with NO player near it (a spare ball by the line, a false "ball" frozen on a sock / a logo) is set aside
@@ -26,6 +27,12 @@ const DEFAULTS = {
   activeBonus: 0.3,      // its score bonus
   spareMs: 3000,         // still this long with nobody near → set aside
   spareMove: 0.015,      // "still" = within this of its spot (after the camera's own motion is taken out)
+  // THE PLAY CROP (owner 2026-12-09, step 1 toward 90 %): while searching, every other look is a crop around the
+  // players (where the ball almost always is) — the model sees the ball ~2× bigger (a 3–6 px ball in a wide 640×360
+  // shot is under what it finds reliably); the whole frame still alternates, so a ball away from the players is found
+  // OFF (measured 12-09 on game 1: 40 frames, the 2× crops found a ball in 23, the whole frame in 22 — the misses are a
+  // blurred dot inside the players, which the model does not see at any scale; the looks it cost the whole frame were a loss)
+  playCrop: 0,           // the crop's fraction of the frame (0 = off)
 };
 
 export function createBallTracker(opts = {}) {
@@ -36,6 +43,7 @@ export function createBallTracker(opts = {}) {
   let misses = 0;
   let ctx = { players: [], cam: null }; let camLast = null;
   let spots = [];             // { x, y, t0 (since nobody near), tLast } — where candidates stand still
+  let searches = 0;           // the search looks so far (whole frame / the play crop alternate)
 
   const predict = (t) => {
     if (!last) return null;
@@ -54,6 +62,13 @@ export function createBallTracker(opts = {}) {
         const p = predict(t);
         const f = Math.min(1, T.windowFrac * (1 + T.growPerMiss * misses));
         if (f < 1) return { ...clampRegion(p.x, p.y, f, f), mode: 'track' };
+      }
+      searches += 1;
+      const ps = ctx.players || [];
+      if (T.playCrop > 0 && T.playCrop < 1 && ps.length >= 2 && searches % 2 === 0) {
+        // the middle of the play: the median of the players' feet (a far bystander / a keeper does not pull it)
+        const med = (a) => { const b = [...a].sort((p, q) => p - q); return b[b.length >> 1]; };
+        return { ...clampRegion(med(ps.map(p => p.x)), med(ps.map(p => p.y)), T.playCrop, T.playCrop), mode: 'search' };
       }
       return { x: 0, y: 0, w: 1, h: 1, mode: 'search' };
     },
@@ -143,12 +158,17 @@ export function createBallTracker(opts = {}) {
     /** The ball to report now: the last one seen within staleMs → { x, y, w, h, score, age } | null. */
     current(t) {
       if (!last || t - last.t > T.staleMs) return null;
-      return { x: last.x, y: last.y, w: last.w, h: last.h, score: last.score, age: t - last.t };
+      // NOW, not where it was (owner 2026-12-13): a detection is 200–600 ms old when used (the ball model's run + its turn in
+      // the GPU queue) — the ball is moved by its MEASURED velocity; older than reportMs → not reported (nothing is known).
+      // The raw position stays in rawX / rawY (the engine's evidence keeps the detection itself).
+      const age = t - last.t;
+      if (age > T.reportMs) return null;
+      return { x: last.x + vel.x * age, y: last.y + vel.y * age, rawX: last.x, rawY: last.y, w: last.w, h: last.h, score: last.score, age, vx: vel.x, vy: vel.y };
     },
 
     mode: () => mode,
     /** The spots where candidates stand still (for the screen's diagnostics). */
     spareSpots: (t) => spots.filter(s => t - s.t0 >= T.spareMs).map(s => ({ x: s.x, y: s.y })),
-    reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; spots = []; camLast = null; },
+    reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; spots = []; camLast = null; searches = 0; },
   };
 }

@@ -24,7 +24,7 @@ const DEFAULTS = {
   matchDist: 1.2,       // a box matches a track within this × the box height (centre to predicted centre)
   forgetMs: 1500,       // a track unseen this long is gone
   decay: 0.97,          // the votes' memory per frame (~30 frames)
-  minVotes: 3,          // a team / a role needs this much vote weight first
+  minVotes: 3,          // a team / a role needs this much vote weight first (2 tried 12-13: more "others" given a team in game 3 — kept 3)
   margin: 1.4,          // the winner must lead the runner-up by this factor
   lumaWeight: 0.35,     // how much the brightness counts next to the hue (chromaticity)
   clearRatio: 0.8,      // a frame's vote counts only when the nearest kit is this much nearer than the next
@@ -32,6 +32,8 @@ const DEFAULTS = {
   thirdKit: 0.07,       // a shirt this far (chromaticity) from BOTH team kits = a third kit (a keeper / an official)
   roleFrames: 6,        // a role needs this many looks first (the averages are start-corrected — 12-08 audit)
   goalMemory: 0.98,     // "near a goal" remembered ~5 s (the goal is not seen in every look)
+  gkNet: 0.8,           // the role classifier's average keeper probability that makes a keeper (≥ 3 looks)
+  refVeto: 0.35,        // … unless its AVERAGE referee probability for him is this high (the yellow referee / the yellow keeper)
   refTight: 0.05,       // the REFEREE's kit, learned: the dominant consistent third kit away from the goals (a striped
   refMinShare: 0.35,    // team shirt's median wanders — it never forms one tight colour); ≥ this share of the pool,
   refMinPool: 30,       // from ≥ this many looks
@@ -151,6 +153,10 @@ export function createPlayerTracker(opts = {}) {
         const noCrutch = tr.crutch < 0.15;
         // a keeper BY HIS GOAL first — a keeper may wear the referee's colour (game 1: the yellow keeper, the yellow referee)
         if (tr.n >= T.roleFrames && noCrutch && tr.goal > 0.15 && kitSteady > 0.6 && (third > 0.6 || colour === 'ref')) role = 'gk';
+        // THE KEEPER BY HIS LOOK (owner 2026-12-10): the role classifier on his crop (gloves, one arm, the keeper's stance —
+        // trained on the owner's labelled keepers; game 3, never trained on: 91 % right, 72 % found) — sure over SEVERAL
+        // looks (≥ 3, the average ≥ T.gkNet) and no crutches. Evidence on the track, never one look; nothing positional.
+        else if (tr.n >= T.roleFrames && noCrutch && (tr.gkNetN || 0) >= 3 && tr.gkNet >= T.gkNet && (tr.refNet || 0) < T.refVeto) role = 'gk';
         else if (colour === 'ref' && noCrutch) role = 'ref';                                // the referee's kit (tapped / learned)
         else if (tr.n >= T.roleFrames && tr.area > 0.7 && noCrutch) role = 'gk';           // in a goal area (a lines calibration)
         else if (tr.n >= T.roleFrames && noCrutch && third > 0.6) {
@@ -168,14 +174,33 @@ export function createPlayerTracker(opts = {}) {
         // a keeper in a third kit has no team colour — none is guessed (not from proximity, not from his kit)
         const team = role === 'ref' || (role === 'gk' && third > 0.6) || (noCrutch && third > 0.6) ? null : colour === 'A' || colour === 'B' ? colour : null;
         // (a third kit that is neither the keeper nor the referee: no team — none is guessed)
-        return { id: tr.id, team, role, vx: tr.vx, vy: tr.vy, gkScore: role === 'gk' ? tr.goal * third * kitSteady : 0, x: b.x };
+        return { id: tr.id, team, role, vx: tr.vx, vy: tr.vy, gkScore: role === 'gk' ? Math.max(tr.goal * third * kitSteady, (tr.gkNetN || 0) >= 3 ? tr.gkNet : 0) : 0, x: b.x };
       });
+      // THE CLASSIFIER'S VETO on every keeper (12-10, game 1: the yellow referee and players standing in a wall by the goal were
+      // "keepers" by the goal rule): over ≥ 3 looks it sees a likely REFEREE, or it is SURE he is a FIELD player (keeper ≤ 0.1)
+      for (const o of out) {
+        if (o.role !== 'gk') continue;
+        const tr = tracks.get(o.id);
+        if (((tr.gkNetN || 0) >= 3 && tr.refNet >= T.refVeto) || ((tr.gkNetN || 0) >= 3 && tr.gkNet <= 0.1)) o.role = 'field';
+      }
       // ONE keeper per goal (game 1, 12-08: in an attack several players by the goal, their crutches missed, became
       // "keepers"): the strongest one keeps the role, the others by the same goal (within 0.3 of the frame) are players
       const gks = out.filter(o => o.role === 'gk').sort((a, b) => b.gkScore - a.gkScore);
       const kept = [];
       for (const g of gks) { if (kept.some(k => Math.abs(k.x - g.x) < 0.3)) { g.role = 'field'; } else kept.push(g); }
       return out.map(({ gkScore, x, ...o }) => o);                                       // eslint-disable-line no-unused-vars
+    },
+    /** How many role-classifier looks track `id` has had (the screen asks the undecided first). */
+    roleLooks(id) { return tracks.get(id)?.gkNetN || 0; },
+    /** The role classifier's look at track `id`: p = its keeper probability (0–1). An average over the looks. */
+    noteRole(id, p, pRef = 0) {
+      const tr = tracks.get(id); if (!tr || !Number.isFinite(p)) return;
+      tr.gkNetN = (tr.gkNetN || 0) + 1;
+      tr.gkNet = tr.gkNetN === 1 ? p : 0.7 * tr.gkNet + 0.3 * p;
+      // the referee's probability, AVERAGED like the keeper's (a VETO — game 1, 12-10: the yellow referee was called a keeper;
+      // the highest single look vetoed the yellow KEEPER too — he looks like the referee now and then)
+      const r = Number.isFinite(pRef) ? pRef : 0;
+      tr.refNet = tr.gkNetN === 1 ? r : 0.7 * tr.refNet + 0.3 * r;
     },
     reset() { tracks.clear(); },
     /** The referee's kit learned so far (null until it is clear). */

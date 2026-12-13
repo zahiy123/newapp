@@ -302,7 +302,9 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
             lastTouch = touch;
             if (touch.by === 'crutch') pending.push(touch);            // 7 — judged after the intent window
             const tr = tracks.get(touch.trackId);
-            if (touch.lying && tr && roleOf(tr) !== 'gk' && cool(`fallen-${tr.id}`, t, 3000)) {
+            // only a FIELD PLAYER of a known team (crutches seen) — game 1, 11:21 (owner 2026-12-13): a crouching cameraman by the
+            // spare ball, wider than tall, was "a fallen player playing the ball" (also in the #124 version)
+            if (touch.lying && tr && roleOf(tr) !== 'gk' && teamOf(tr) && (tr.crutchN || 0) > 0 && cool(`fallen-${tr.id}`, t, 3000)) {
               const s = offence(t, 'fallen_play', tr, touch.at, 0.6); if (s) out.push(s);
             }
           }

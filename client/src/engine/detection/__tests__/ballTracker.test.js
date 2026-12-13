@@ -142,3 +142,32 @@ describe('"near a player" = near his FEET (game 1, 12-08: a time-out, a spectato
     expect(b).not.toBeNull();
   });
 });
+
+describe('the play crop while searching (12-09, off by default)', () => {
+  it('every other search look is a crop around the players; the whole frame alternates; no players → the whole frame', () => {
+    const tr = createBallTracker({ threshold: 0.5, playCrop: 0.5 });
+    tr.setContext({ players: [{ x: 0.7, y: 0.6, h: 0.1 }, { x: 0.75, y: 0.62, h: 0.1 }, { x: 0.8, y: 0.58, h: 0.1 }], cam: null });
+    const a = tr.nextRegion(0); const b = tr.nextRegion(100);
+    expect(a.w).toBe(1);
+    expect(b.w).toBe(0.5);
+    expect(b.x + b.w).toBeLessThanOrEqual(1);
+    expect(b.x).toBeGreaterThan(0.4);
+    // a ball found in the crop is mapped back to the frame
+    const got = tr.update(b, [{ x: 0.5, y: 0.5, w: 0.01, h: 0.01, score: 0.9 }], 100);
+    expect(got.x).toBeCloseTo(b.x + 0.25, 5);
+    const t2 = createBallTracker({ playCrop: 0.5 }); t2.setContext({ players: [], cam: null });
+    expect(t2.nextRegion(0).w).toBe(1); expect(t2.nextRegion(1).w).toBe(1);
+  });
+});
+
+describe('the ball NOW, not where it was (12-13)', () => {
+  it('moved by its measured velocity; older than 400 ms → not reported', () => {
+    const tr = createBallTracker({ threshold: 0.5 });
+    tr.update({ x: 0, y: 0, w: 1, h: 1 }, [{ x: 0.5, y: 0.5, w: 0.01, h: 0.01, score: 0.9 }], 0);
+    tr.update({ x: 0, y: 0, w: 1, h: 1 }, [{ x: 0.52, y: 0.5, w: 0.01, h: 0.01, score: 0.9 }], 100);
+    const b = tr.current(300);
+    expect(b.x).toBeGreaterThan(0.52);
+    expect(b.rawX).toBeCloseTo(0.52, 5);
+    expect(tr.current(600)).toBe(null);
+  });
+});
