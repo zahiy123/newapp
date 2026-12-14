@@ -8,5 +8,5 @@ export default defineConfig({
   resolve: { alias: [{ find: /^.*\/context\/AuthContext$/, replacement: fileURLToPath(new URL('./harness/AuthMock.jsx', import.meta.url)) }] },
   server: { port: 5288, strictPort: true },
   preview: { port: 5288, strictPort: true },
-  build: { outDir: 'dist-harness', rollupOptions: { input: 'harness/referee.html' } },
+  build: { outDir: 'dist-harness', rollupOptions: { input: ['harness/referee.html', 'harness/ballreplay.html'] } },
 });

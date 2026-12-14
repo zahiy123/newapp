@@ -21,6 +21,7 @@ const MODEL_FAST = 'ball_rfdetr_384_gpu.onnx';
 const SIZE_FAST = 384;
 const FAST_MAX_REGION = 0.4;
 const THRESHOLD_FAST = 0.3;
+const THRESHOLD_TILE = 0.7;
 const THRESHOLD = 0.6;
 
 let ortModule = null;
@@ -92,10 +93,11 @@ export function useBallTracker({ windowFrac = 0.6 } = {}) {
     const s = statsRef.current;
     s.ms = performance.now() - t0; s.runs += 1;
     // (decoded from 0.3 for the diagnostics — the tracker itself keeps only ≥ its threshold)
-    const dets = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1, threshold: typeof window !== 'undefined' && window.__BALL_DEBUG ? 0.25 : (fast ? THRESHOLD_FAST : THRESHOLD) })
+    const dets = decodeRfdetr(res.dets.data, res.labels.data, { queries: res.dets.dims[1], numClasses: 1, threshold: typeof window !== 'undefined' && window.__BALL_DEBUG ? 0.25 : (fast ? THRESHOLD_FAST : region.tile ? THRESHOLD_TILE : THRESHOLD) })
       .map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score }));
     if (ctxRef.current) trackerRef.current.setContext(ctxRef.current());
-    trackerRef.current.update(region, dets, t, validRef.current, { threshold: fast ? THRESHOLD_FAST : THRESHOLD });
+    // (a search TILE: 0.7 — the benchmark's 92 % precision point)
+    trackerRef.current.update(region, dets, t, validRef.current, { threshold: fast ? THRESHOLD_FAST : region.tile ? THRESHOLD_TILE : THRESHOLD, strong: !fast });
     s.fast = fast;
     if (typeof window !== 'undefined' && window.__BALL_DEBUG) { const w = trackerRef.current.lastWhy(); if (w) window.__BALL_DEBUG.push({ t: Math.round(w.t), m: w.mode, reg: [w.region.x, w.region.y, w.region.w].map(v => +v.toFixed(3)), f: fast ? 1 : 0, c: w.why.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +q.s.toFixed(2), q.r]) }); }
     s.mode = trackerRef.current.mode();

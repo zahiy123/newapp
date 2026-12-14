@@ -17,6 +17,7 @@ import Training from './pages/Training';
 import Stats from './pages/Stats';
 import Progress from './pages/Progress';
 import GameMode from './pages/GameMode';
+import { FEATURES } from './config/features';
 import RehabSelection from './pages/RehabSelection';
 import AnatomicScan from './pages/AnatomicScan';
 import ValidationReport from './pages/ValidationReport';
@@ -67,7 +68,7 @@ function App() {
               <Route path="/training" element={<Training />} />
               <Route path="/stats" element={<Stats />} />
               <Route path="/progress" element={<Progress />} />
-              <Route path="/game" element={<GameMode />} />
+              <Route path="/game" element={FEATURES.GAME_MODE ? <GameMode /> : <Navigate to="/" replace />} />
               <Route path="/scan" element={<AnatomicScan />} />
               <Route path="/validation" element={<ValidationReport />} />
             </Route>

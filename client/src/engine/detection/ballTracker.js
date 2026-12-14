@@ -15,6 +15,15 @@
 const DEFAULTS = {
   windowFrac: 0.5,       // the tracking window = this fraction of the frame's width and height
   growPerMiss: 0.25,     // each miss widens the window by this fraction
+  // OFF (12-14, the DETERMINISTIC replay, both games: 0.45 after a miss +1–2 balls but game 3 false 6 → 9): 0 = off
+  missWindow: 0,          // … and after a miss it is at least this (the 640 model)
+  // OFF (12-14, both games: 53 % / 80 % (11 false) and 33 % / 71 % (8) — worse than without): every Nth track look a 640 look …
+  confirmEvery: 0,
+  confirmMs: 0,          // … and a track with no STRONG look (opts.strong, ≥ strongScore) this long is dropped
+  strongScore: 0.6,
+  // OFF (12-14 replay: game 1 found 60 → 65 %, game 3 false 6 → 9, precision 81 → 74 %): the search in tiles
+  searchTiles: false,    // the search: left tile, right tile, the whole frame (in turn)
+  tile: 0.6, tileY: 0.3, // the tiles' size and top (the balls of both games: 0.37–0.86 of the frame's height)
   maxMisses: 5,          // then back to SEARCH (the whole frame) — 3 → 5 (12-13 ball benchmark: the whole frame finds 52 % at 84 %
                          // precision, a crop around the ball 64–68 % at 92–94 % — the ball stays in the crop's search longer)
   threshold: 0.5,        // the model's score
@@ -45,7 +54,8 @@ export function createBallTracker(opts = {}) {
   let ctx = { players: [], cam: null }; let camLast = null;
   let spots = [];             // { x, y, t0 (since nobody near), tLast } — where candidates stand still
   let searches = 0;           // the search looks so far (whole frame / the play crop alternate)
-  let lastWhy = null;         // the last update's candidates and why each was kept / dropped (diagnostics)
+  let lastWhy = null;
+  let trackLooks = 0; let lastStrong = -1e9;   // the track's looks; the last STRONG confirmation (12-14)         // the last update's candidates and why each was kept / dropped (diagnostics)
 
   const predict = (t) => {
     if (!last) return null;
@@ -62,7 +72,13 @@ export function createBallTracker(opts = {}) {
     nextRegion(t) {
       if (mode === 'track' && last) {
         const p = predict(t);
-        const f = Math.min(1, T.windowFrac * (1 + T.growPerMiss * misses));
+        // after a miss the WINDOW (only — the gate keeps its slow growth) is at least missWindow (12-14: from the fast 0.3 window
+        // → 0.45 = the 640 model, which on the frames where the tracker lost the ball finds 38 / 44 vs the fast model's 32)
+        // … and every confirmEvery-th track look too (the 640 model re-confirms the track — 12-14: a track kept only by the fast
+        // model's low threshold had followed a sock / a boot in game 3)
+        trackLooks += 1;
+        const confirm = T.confirmEvery > 0 && trackLooks % T.confirmEvery === 0;
+        const f = Math.min(1, Math.max(misses > 0 || confirm ? T.missWindow : 0, T.windowFrac * (1 + T.growPerMiss * misses)));
         if (f < 1) return { ...clampRegion(p.x, p.y, f, f), mode: 'track' };
       }
       searches += 1;
@@ -71,6 +87,14 @@ export function createBallTracker(opts = {}) {
         // the middle of the play: the median of the players' feet (a far bystander / a keeper does not pull it)
         const med = (a) => { const b = [...a].sort((p, q) => p - q); return b[b.length >> 1]; };
         return { ...clampRegion(med(ps.map(p => p.x)), med(ps.map(p => p.y)), T.playCrop, T.playCrop), mode: 'search' };
+      }
+      // THE SEARCH IN TILES (owner 2026-12-14, the 145-ball benchmark offline): two 0.6 tiles find 61 % at 92 % precision (8 false)
+      // vs the whole frame 52 % at 84 % (14 false) — ONE tile per look (the same cost as the whole frame: phones too), the
+      // whole frame every third look (a ball outside the tiles is still found)
+      if (T.searchTiles) {
+        const k = (searches - 1) % 3;
+        if (k === 0) return { x: 0, y: T.tileY, w: T.tile, h: T.tile, mode: 'search', tile: true };
+        if (k === 1) return { x: 1 - T.tile, y: T.tileY, w: T.tile, h: T.tile, mode: 'search', tile: true };
       }
       return { x: 0, y: 0, w: 1, h: 1, mode: 'search' };
     },
@@ -156,6 +180,10 @@ export function createBallTracker(opts = {}) {
         } else {
           vel = { x: 0, y: 0 };
         }
+        // a STRONG look (the 640 model, ≥ strongScore) confirms the track; none for confirmMs → the track is dropped (a search)
+        if (opts.strong && pick.score >= T.strongScore) lastStrong = t;
+        if (mode !== 'track') lastStrong = t;                     // (a new track: found by the search's own threshold)
+        if (T.confirmMs > 0 && t - lastStrong > T.confirmMs) { why.forEach(w => { if (w.r === 'pick') w.r = 'unconfirmed'; }); mode = 'search'; misses = 0; vel = { x: 0, y: 0 }; last = null; return null; }
         last = { ...pick, t };
         mode = 'track'; misses = 0;
         return { ...pick };
@@ -183,6 +211,6 @@ export function createBallTracker(opts = {}) {
     lastWhy: () => lastWhy,
     /** The spots where candidates stand still (for the screen's diagnostics). */
     spareSpots: (t) => spots.filter(s => t - s.t0 >= T.spareMs).map(s => ({ x: s.x, y: s.y })),
-    reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; spots = []; camLast = null; searches = 0; },
+    reset() { mode = 'search'; last = null; vel = { x: 0, y: 0 }; misses = 0; spots = []; camLast = null; searches = 0; trackLooks = 0; lastStrong = -1e9; },
   };
 }

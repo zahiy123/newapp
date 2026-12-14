@@ -28,4 +28,9 @@ export const FEATURES = Object.freeze({
   // questions). OFF by the owner (2026-11-03: "it does not work — skip it, only the coach speaks"): the mic
   // does not listen for commands; every action stays on the screen's buttons. On → restore points #85 / #86.
   VOICE_COMMANDS: false,
+  // GAME MODE (the assistant referee, the follow-cam, the match analysis — Stage 5): PARKED by the owner (2026-12-14: "put the
+  // game mode aside — kept, not deleted, not shown in the app — while we work on the UI / the mobile app; then back to the ball
+  // (the 640×360 limit), the players, the people around, the keepers and the referees, no skipping to step 4"). Off → no
+  // menu link, /game goes home; all its code, models, tests and the harness stay. On → back exactly as #126.
+  GAME_MODE: false,
 });
