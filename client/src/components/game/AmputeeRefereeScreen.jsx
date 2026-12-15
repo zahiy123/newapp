@@ -36,6 +36,8 @@ import { createSceneFilter } from '../../engine/game/sceneFilter';
 import { useRoleNet } from '../../hooks/useRoleNet';
 import { createTrackRecorder, CAMERA_MODES, LOCK } from '../../engine/game/cameraTrack';
 import { PLACEMENTS } from '../../engine/game/cameraFusion';
+import { usePhoneLink, newLinkCode } from '../../hooks/usePhoneLink';
+import { encodeFrame, decodeFrame, createClockSync, createLiveFusion } from '../../engine/game/liveLink';
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -285,6 +287,20 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const [autoLimb, setAutoLimb] = useState(true);
   const [phoneNo, setPhoneNo] = useState(1);
   const [placement, setPlacement] = useState('near_centre');
+  // TWO PHONES LIVE (owner 2026-12-15): the PRIMARY merges the two sides + runs the referee; the SECONDARY sends its
+  // pitch frames over a direct phone-to-phone channel (hooks/usePhoneLink.js, engine/game/liveLink.js)
+  const live = camMode === 'dual_live';
+  const [linkRole, setLinkRole] = useState('primary');
+  const [linkCode] = useState(() => newLinkCode());
+  const [joinCode, setJoinCode] = useState('');
+  const [remotePlacement, setRemotePlacement] = useState('far_centre');
+  const link = usePhoneLink({ enabled: live && step !== 'setup', role: linkRole, code: linkRole === 'primary' ? linkCode : joinCode, uid: user?.uid });
+  const linkClockRef = useRef(null); if (!linkClockRef.current) linkClockRef.current = createClockSync();
+  const liveRef = useRef(null);                            // the primary's live fusion
+  const track2Ref = useRef(null);                          // the primary's recording of what the secondary sent
+  const [linkInfo, setLinkInfo] = useState(null);          // the panel (refreshed every second)
+  const liveCfgRef = useRef({});
+  liveCfgRef.current = { live, linkRole, send: link.send };
   const trackRef = useRef(null);
   const [taps, setTaps] = useState([]);
   const [markers, setMarkers] = useState([]);              // the tapped points on screen (for the yellow dots)
@@ -497,6 +513,44 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     // never restarts it (an automatic lock refines itself several times a second)
     trackRef.current = createTrackRecorder({ mode: camMode, phone: camMode === 'dual' ? phoneNo : 1, placement, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, teams, pitch: { length: pitch.length, width: pitch.width } });
   }, [camMode, phoneNo, placement, aSide, pitch]);                                    // eslint-disable-line react-hooks/exhaustive-deps
+  // THE LIVE LINK — the primary's fusion (remade when the other phone says where it stands) + its recording
+  useEffect(() => {
+    if (!live || linkRole !== 'primary') { liveRef.current = null; track2Ref.current = null; return; }
+    liveRef.current = createLiveFusion({ placement: remotePlacement, primaryPlacement: placement, P: pitch });
+    track2Ref.current = createTrackRecorder({ mode: 'dual_live', phone: 2, placement: remotePlacement, received: true, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, teams, pitch: { length: pitch.length, width: pitch.width } });
+  }, [live, linkRole, remotePlacement, placement, pitch]);                                         // eslint-disable-line react-hooks/exhaustive-deps
+  // the messages: the secondary answers the clock pings; the primary takes 'hello' (where the other stands), the
+  // pongs (the clock) and the frames (onto its own clock → the fusion + the recording)
+  useEffect(() => {
+    link.onMessage.current = (m) => {
+      if (!m?.k) return;
+      if (linkRole === 'secondary') { if (m.k === 'ping') link.send({ k: 'pong', t0: m.t0, t1: nowMs() }); return; }
+      if (m.k === 'hello' && PLACEMENTS[m.placement]) { if (m.placement !== remotePlacement) setRemotePlacement(m.placement); }
+      else if (m.k === 'pong') linkClockRef.current.add(m.t0, m.t1, nowMs());
+      else if (m.k === 'f' && linkClockRef.current.ready() && liveRef.current && t0.current) {
+        const tl = linkClockRef.current.toLocal(m.t) - t0.current; const fr = decodeFrame(m);
+        liveRef.current.push(fr, tl, nowMs() - t0.current);
+        track2Ref.current?.push(tl, fr, fr.lock);
+      }
+    };
+  });
+  // the primary pings every second (the clock); the secondary says where it stands every 3 s
+  useEffect(() => {
+    if (!live || link.status !== 'connected') return undefined;
+    const hello = () => link.send({ k: 'hello', role: 'secondary', placement });
+    if (linkRole === 'secondary') hello();
+    const id = setInterval(() => (linkRole === 'primary' ? link.send({ k: 'ping', t0: nowMs() }) : hello()), linkRole === 'primary' ? 1000 : 3000);
+    return () => clearInterval(id);
+  }, [live, link.status, linkRole, placement]);                                                 // eslint-disable-line react-hooks/exhaustive-deps
+  // the panel
+  useEffect(() => {
+    if (!live || step === 'setup') return undefined;
+    const id = setInterval(() => {
+      const lf = liveRef.current; const tn = nowMs() - t0.current;
+      setLinkInfo(lf ? { state: lf.state(tn), remoteLock: lf.remoteLock(), rtt: linkClockRef.current.rtt(), teams: lf.teams(), stats: lf.stats() } : { state: 'none' });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [live, step]);
   const statsRef = useRef(null);
   const periodRef = useRef(1);
   useEffect(() => { statsRef.current = createMatchStats({ pitchLength: pitch.length, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide, pitch]);
@@ -749,9 +803,15 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
         window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null, bm: ballTracker.getStats?.().mode || null, bfps: +(ballTracker.getStats?.().fps || 0).toFixed(2), bms: Math.round(ballTracker.getStats?.().ms || 0), pms: Math.round(playersDet.lastMs?.() || 0), b0: b0?.detected ? [+b0.x.toFixed(4), +(b0.y + b0.h / 2).toFixed(4), Math.round(b0.age || 0), +((b0.vx || 0) * 1000).toFixed(4), +((b0.vy || 0) * 1000).toFixed(4), +b0.h.toFixed(4)] : null, cam: [+camAccRef.current.x.toFixed(4), +camAccRef.current.y.toFixed(4), camAccRef.current.cut || 0], pt: Math.round(Math.max(0, ...playersDet.getPlayers().map(q => q.t || 0))), kits: tick % 20 === 0 ? [kits.A ? [kits.A.r, kits.A.g, kits.A.b].map(Math.round) : null, kits.B ? [kits.B.r, kits.B.g, kits.B.b].map(Math.round) : null, autoTeams?.locked ? 1 : 0] : undefined, tA: seen.filter(q => q.team === 'A').length, tB: seen.filter(q => q.team === 'B').length, bx: tick % 2 === 0 ? seen.filter(q => q.box).map(q => { const s2 = shown(q, nowMs()) || q.box; return [+q.box.x.toFixed(3), +q.box.y.toFixed(3), +q.box.w.toFixed(3), +q.box.h.toFixed(3), q.team || '-', q.role || 'field', q.id ?? -1, +s2.x.toFixed(3), +s2.y.toFixed(3), q.med ? [q.med.r, q.med.g, q.med.b].map(Math.round) : null, Math.round(q.age ?? -1), q.box.orig ? +q.box.orig.x.toFixed(4) : null, q.box.orig ? +q.box.orig.y.toFixed(4) : null]; }) : undefined });
         window.__REF_SUG = allSugRef.current;
       }
-      trackRef.current?.push(fileUrl && v ? v.currentTime * 1000 : now, { ball, players }, H ? (autoLockRef.current ? LOCK.auto : LOCK.manual) : LOCK.none);
+      const lockNow = H ? (autoLockRef.current ? LOCK.auto : LOCK.manual) : LOCK.none;
+      const lc = liveCfgRef.current;
+      // (live two phones: both recordings on the primary's engine clock — re-analysed later with no lag)
+      trackRef.current?.push(fileUrl && v && !lc.live ? v.currentTime * 1000 : now, { ball, players }, lockNow);
       if (tick % 10 === 0) setLockPct(trackRef.current?.lockPct() ?? 0);
-      const fresh = refRef.current.update({ t: now, ball, players });
+      // TWO PHONES LIVE: the secondary sends this frame (its own clock + its lock); the primary judges the MERGED frame
+      if (lc.live && lc.linkRole === 'secondary') lc.send(encodeFrame(nowMs(), { ball, players }, lockNow));
+      const merged = lc.live && lc.linkRole === 'primary' && liveRef.current ? liveRef.current.fuse({ t: now, ball, players }, now, !!H) : null;
+      const fresh = refRef.current.update(merged?.frame || { t: now, ball, players });
       // THE FAR-SIDE KICK-IN from the GRASS EDGE (owner 12-07, option 1) — only without a pitch lock (a lock's own
       // exits take over): the ball clearly beyond the edge ≥ 1 s, not at a goal, not in someone's hands
       if (AUTO_LINE_RULES && !H && b?.detected) {
@@ -1175,11 +1235,20 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // the camera track → a JSON file on the device (for the two-phone analysis)
   function saveTrack() {
     const rec = trackRef.current; if (!rec) return;
-    const data = { ...rec.toJSON(), savedAt: new Date().toISOString(), teams, video: fileUrl ? { name: initialFile?.name || null } : { live: true } };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `camera-track${camMode === 'dual' ? `-phone${phoneNo}` : ''}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const download = (obj, name) => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(obj)], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    };
+    // the system's suggestions + the referee's verdicts (no pictures) — what worked and what did not
+    const pick = (x) => ({ id: x.id, t: x.t, vt: x.vt, kind: x.kind, offence: x.offence, restart: x.restart, to: x.to, against: x.against, card: x.card, confidence: x.confidence, note: x.note });
+    const events = { suggestions: (allSugRef.current || []).map(pick), decided: decided.map(d => ({ id: d.s?.id, kind: d.s?.kind, offence: d.s?.offence, verdict: d.verdict })), live: live ? { role: linkRole, link: link.status, ...(liveRef.current ? { fusion: liveRef.current.stats(), teams: liveRef.current.teams() } : {}) } : null };
+    const base = { savedAt: new Date().toISOString(), teams, video: fileUrl ? { name: initialFile?.name || null } : { live: true } };
+    const tag = camMode === 'dual' ? `-phone${phoneNo}` : live ? (linkRole === 'primary' ? '-live-primary' : '-live-secondary') : '';
+    download({ ...rec.toJSON(), ...base, events }, `camera-track${tag}-${stamp}.json`);
+    // the primary also keeps what the SECONDARY sent (on the primary's clock — the two files re-analyse with no lag)
+    if (live && linkRole === 'primary' && track2Ref.current?.size()) setTimeout(() => download({ ...track2Ref.current.toJSON(), ...base }, `camera-track-live-secondary-received-${stamp}.json`), 400);
   }
 
   if (step === 'report' && report) {
@@ -1282,7 +1351,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           <div className="text-xs text-gray-500">{isHe ? `חוקים: ${WAFF.players} מול ${WAFF.players} · 2×${WAFF.halfMin} דק׳ · אין נבדל · חוץ בבעיטה · קב = יד · אסור תיקול גלישה · השוער לא יוצא מהרחבה (10×8 מ׳) · פסק זמן אחד לקבוצה במחצית (דקה) · עד 2 חילופים בבת אחת, רק בעצירה · בעיטה חופשית: 6 מ׳ · הארכה 2×10 · שוער שהורחק — יוצא גם שחקן שדה (חוק 10)` : ''}</div>
           <div className="rounded-lg bg-gray-50 p-2 text-sm space-y-1">
             <div className="font-semibold">{isHe ? 'מצב צילום' : 'Filming'}</div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {Object.entries(CAMERA_MODES).map(([id, m]) => (
                 <button key={id} type="button" onClick={() => setCamMode(id)} className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${camMode === id ? 'border-emerald-700 bg-emerald-50 text-emerald-800' : 'bg-white'}`}>{m.he}</button>
               ))}
@@ -1301,6 +1370,23 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
                 </label>
               </div>
             )}
+            {live && (
+              <div className="space-y-2 rounded-lg border border-indigo-200 bg-indigo-50 p-2">
+                <div className="grid grid-cols-2 gap-2">
+                  {[['primary', isHe ? 'טלפון ראשי — מאחד ושופט' : 'Primary'], ['secondary', isHe ? 'טלפון משני — שולח לראשי' : 'Secondary']].map(([r, l]) => (
+                    <button key={r} type="button" onClick={() => { setLinkRole(r); setPlacement(r === 'primary' ? 'near_centre' : 'far_centre'); }} className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${linkRole === r ? 'border-indigo-700 bg-white text-indigo-800' : 'bg-white/60'}`}>{l}</button>
+                  ))}
+                </div>
+                {linkRole === 'primary'
+                  ? <div className="text-xs">{isHe ? 'קוד החיבור: ' : 'The code: '}<b className="text-lg tabular-nums tracking-widest">{linkCode}</b>{isHe ? ' — בטלפון השני: אותו חשבון → מצב משחק → "שני טלפונים בזמן אמת" → "טלפון משני" → הקוד הזה' : ''}</div>
+                  : <label htmlFor="ref-join" className="text-xs block">{isHe ? 'הקוד מהטלפון הראשי (6 ספרות)' : 'The primary\'s code'}<input id="ref-join" inputMode="numeric" maxLength={6} value={joinCode} onChange={e => setJoinCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className="w-full border rounded-lg px-2 py-1.5 text-lg tabular-nums tracking-widest" /></label>}
+                <label htmlFor="ref-live-place" className="text-xs block">{isHe ? 'איפה הטלפון הזה עומד' : 'Where this phone stands'}
+                  <select id="ref-live-place" value={placement} onChange={e => setPlacement(e.target.value)} className="w-full border rounded-lg px-2 py-1.5">
+                    {Object.entries(PLACEMENTS).filter(([id]) => (linkRole === 'primary' ? id.startsWith('near') : true)).map(([id, pl]) => <option key={id} value={id}>{pl.he}</option>)}
+                  </select>
+                </label>
+              </div>
+            )}
             <ul className="text-xs text-gray-600 list-disc ps-4">{CAMERA_MODES[camMode].tips.map(t => <li key={t}>{t}</li>)}</ul>
             <div className="text-xs text-gray-600">{tripod ? (isHe ? '🔒 נעילת מגרש אוטומטית: בלי לסמן נקודות — המערכת מוצאת את השערים, הרחבות ועיגול האמצע ונועלת לבד; תראה במסך מתי נעול ומתי לא.' : 'Automatic pitch lock — no taps') : (isHe ? 'מצלמה שזזה: בלי נעילה אוטומטית (כמו קודם) — החלטות קו בכפתורים שלך או בכיול ידני.' : 'A moving camera: no automatic lock')}</div>
             <label htmlFor="ref-autolimb" className="flex items-center gap-2 text-xs">
@@ -1314,7 +1400,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
             <input id="ref-file" type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) { stopCam(); setFileOn(false); setFileUrl(URL.createObjectURL(f)); } }} className="text-xs" />
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setStep('colors')} className="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-bold">{isHe ? 'המשך' : 'Next'}</button>
+            <button disabled={live && linkRole === 'secondary' && joinCode.length !== 6} onClick={() => setStep('colors')} className="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-bold disabled:opacity-40">{isHe ? 'המשך' : 'Next'}</button>
             <button onClick={onExit} className="px-4 py-2.5 rounded-xl border">{isHe ? 'חזרה' : 'Back'}</button>
           </div>
         </div>
@@ -1433,6 +1519,19 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
               : tripod
                 ? (isHe ? `🔓 אין נעילת מגרש כרגע — מחפש שערים, רחבות ועיגול אמצע (צריך לראות לפחות 5 נקודות עוגן). עד הנעילה: נגיעות ועבירות בלבד; חוץ / קרן / בעיטת שער / גול נדלקים לבד כשהמגרש ננעל.${lockPct ? ` נעול ${lockPct}% מהזמן עד עכשיו.` : ''}` : 'No pitch lock yet — searching; the line rules turn on when it locks')
               : (isHe ? `📐 אוטומטי: נגיעות ושליטה בכדור, עבירות${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'} · חוץ / קרן / בעיטת שער / גול / יד בקב — בכפתורים שלך (ההחלטות האוטומטיות על קווים כבויות: לא אמינות בצילום שזז) · VAR — רק כשאתה מבקש` : 'Automatic: touches, fouls · the line calls and the crutch hand-pass: your buttons · the VAR: on request')}</div>
+          )}
+          {live && step !== 'setup' && (
+            <div className={`rounded-lg border px-3 py-2 text-xs space-y-1 ${link.status === 'connected' && linkInfo?.state !== 'stale' ? 'bg-emerald-50 border-emerald-200' : ['disconnected', 'failed'].includes(link.status) ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}`}>
+              <div className="font-bold">{'📡'} {isHe ? `שני טלפונים בזמן אמת — ${linkRole === 'primary' ? 'הטלפון הראשי (מאחד ושופט)' : 'הטלפון המשני (שולח לראשי)'}` : 'Two phones live'}</div>
+              {linkRole === 'primary' && ['waiting', 'idle'].includes(link.status) && <div>{isHe ? 'קוד החיבור: ' : 'Code: '}<b className="text-base tabular-nums tracking-widest">{linkCode}</b>{isHe ? ' — הקלד אותו בטלפון השני' : ''}</div>}
+              <div>{isHe ? ({ idle: '⏳ מתחיל…', waiting: '⏳ ממתין לטלפון השני…', connecting: '🔄 מתחבר…', connected: linkRole === 'secondary' ? '✅ מחובר לטלפון הראשי — שולח אליו' : linkInfo?.state === 'stale' ? '⚠️ לא מגיעים נתונים מהטלפון השני (נסגר / נתקע / עוד לא בשלב המשחק) — ממשיך עם הטלפון הזה בלבד' : (linkInfo?.state === 'none' ? '✅ מחובר — ממתין לנתונים הראשונים…' : '✅ הטלפון השני מחובר ושולח'), disconnected: '❌ הטלפון השני מנותק — ממשיך עם הטלפון הזה בלבד', failed: '❌ החיבור נכשל' }[link.status] || link.status) : link.status}</div>
+              {linkRole === 'primary' && linkInfo && (
+                <div>{isHe ? `צד 1 (הטלפון הזה): ${H ? '🔒 נעול' : '🔓 לא נעול'} · צד 2: ${linkInfo.remoteLock == null ? '—' : linkInfo.remoteLock ? '🔒 נעול' : '🔓 לא נעול'} · שעון: ${linkInfo.rtt != null ? `מסונכרן (±${Math.round(linkInfo.rtt / 2)} מ״ש)` : 'מסתנכרן…'} · קבוצות: ${linkInfo.teams?.n ? `${linkInfo.teams.swapped ? 'האותיות של צד 2 הוחלפו' : 'מיושרות'} (${linkInfo.teams.agree}% התאמה)` : 'עוד לא נבדק'}${linkInfo.stats ? ` · ${linkInfo.stats.fused} רגעים אוחדו, הכדור הגיע רק מצד 2 ב-${linkInfo.stats.remoteOnlyBall}` : ''}${!H ? ' · האיחוד מחכה לנעילה של הטלפון הזה' : ''}` : ''}</div>
+              )}
+              {linkRole === 'secondary' && <div>{isHe ? `הצד הזה: ${H ? '🔒 נעול' : '🔓 לא נעול'} · ההחלטות מוצגות בטלפון הראשי` : ''}</div>}
+              {link.error && <div className="text-red-700">{link.error}</div>}
+              {['disconnected', 'failed'].includes(link.status) && <button onClick={link.reconnect} className="underline font-bold">{isHe ? 'התחבר מחדש' : 'Reconnect'}</button>}
+            </div>
           )}
           {step !== 'setup' && (
             <details className="text-xs text-gray-500">
