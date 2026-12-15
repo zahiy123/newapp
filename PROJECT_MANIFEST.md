@@ -1,5 +1,5 @@
 # Project Manifest — AI Kinetic Training Platform
-## Last Updated: 2026-12-15
+## Last Updated: 2026-12-15 (the community plan)
 
 ---
 
@@ -661,6 +661,8 @@ The platform coaches like a REAL coach for every sport: an exact kinematic analy
 
 | 12-15 e | The direct link still shows 'failed' between a computer and a phone: a fallback through the app's server / room, the exact failure reason while connecting, the transfer + merge testable with 🔓 or on a CPU | DEPLOYED #130 (`a79f7b6`, bundle `index-BtBuura2.js`); tested with two tabs: the direct link blocked → the reason shown → the relay by itself (424 frames, ~230 ms), the plain direct link still direct (~14 ms; 2 moments truly merged when both tabs locked) |
 
+| 12-15 f | Game mode set aside, kept exactly as it is (#130) until he says otherwise; plan (no code, no UI) the community, co-training (incl. a coach with 2 trainees + personal feedback), session invitations (accept / counter-propose / final confirmation) and the virtual pitch (2v2 / 3v3 → 6v6, VR-ready); all the sports + accessibility; where it plugs into the UI later with staged safe tests; save it in the project + the manifest so nothing is forgotten | `COMMUNITY_PLAN.md` written; Stage 6 expanded to 6.0–6.9 in the roadmap; Stage 5 marked frozen (#130); waiting for the owner to approve the first sub-stage |
+
 ---
 
 ### 6. Session Summaries — exactly what was done, round by round (owner, 2026-10-14: "add every summary to our page so nothing is forgotten")
@@ -1054,6 +1056,13 @@ Every round ends with its summary HERE (what was asked → what was found → wh
 - Verified: client 1222 + the 23 known (+1: the late remote frame merged after the delay, the monitor); build OK; lint clean; two tabs on game 3: the direct link BLOCKED → the reason 'this device got no public address (STUN blocked)…' → the relay by itself → 424 frames at ~230 ms, the secondary closed → 'no data, going on alone', both files saved; the direct link not blocked → still direct (~14 ms, 196 frames) and, both tabs locked for a moment, 2 moments truly merged with the ball only from side 2; the clean snapshot in a worktree (24 = the 23 + the mediapipe line-ending artifact), the junction removed first.
 - Limits: the relay needs the internet on both devices (Firestore) and the same account; ~2 writes + ~2 reads a second while relaying (Firestore's free daily quota covers a test game, not many full games a day); the decisions come ~1.5 s later through the relay; the wall clocks must be on the network time (automatic time on both devices); the merge for the decisions still needs both sides 🔒 (the manual 4-point calibration on each device makes 🔒 for a merge test).
 
+
+**Round 12-15 f — the community plan (no code)**
+- Asked: put game mode aside as it is; a structured work plan (no code, no UI) for the community, co-training, future session invitations and the virtual pitch (VR-ready), inside the big plan, saved in the project + the manifest; all the platform's sports and modes with accessibility; sharing between two trainees / groups / the community with privacy and the personal pain window; a remote coach with 2 trainees and personal feedback; invite → accept or counter-propose → final confirmation; the virtual pitch from 2v2 / 3v3 to 6v6 with roles and a game feel, layered for VR; where it plugs into the UI later, with staged safe tests.
+- Done: `COMMUNITY_PLAN.md` (14 chapters: the state + red lines; principles; the sports × mobility table + accessibility; the community + the 4 privacy levels + what is NEVER shared + safety + the Firestore model; co-training — what runs where (each device's unchanged workout, a shared events layer, the coach's note through the trainee's coach brain), the coach console, "the same workout, different levels"; invitations — the state machine, checks, reminders; the shared room; the virtual pitch — sizes, actions per sport and classification relative to one's own baseline, roles, safety, the 5 layers that make VR a view + input swap, the multi-device room; the UI plug-in points; QA; sub-stages 6.0–6.9 and their links to Stages 3 / 4 / 4B / 5 / 7; 8 open decisions with my recommendation; risks + costs; the decision log). The manifest: the roadmap rows 5 (frozen #130) and 6 (planned, 6.0–6.9), the Stage 6 section with the sub-stage table.
+- Not done (on purpose): no code, no UI, no deploy — production stays #130.
+- Next: the owner picks the first sub-stage (recommended 6.0 → 6.2 → 6.4) and answers the open decisions (age, who may message whom, the human coach's access, live video, a real-time server for 6v6, e-mail reminders, the community's name).
+
 ## The finish order — APPROVED by the owner (2026-11-01: "I go with you, let's build it as you wrote")
 
 Production stays at the #74 coach (the owner: "the way it coached there was perfect, nothing to add"); the free server stays until the end of the pilot; more fixes come from the pilot, after everything is finished.
@@ -1095,8 +1104,8 @@ Status today: 32 patterns (26 expert, 6 generic), 10 sport contexts, ~325 variat
 | 3 | Kinetic Coach Core — Hybrid Architecture | **IN PROGRESS — NOT COMPLETE** (3.0 DONE ✅ owner-verified; **3.1 — code + tests done, NOT complete until the owner verifies on the device** — see the Owner Verification Board above) | Approved 2026-10-05. Includes the **scan-calibrated Ghost**, **Sport-Specific Rehab tracks**, **Adaptive Coach Styles**, **Two-way voice**, **Critical-only feedback**, **Pain Traffic Light**, **Personal-baseline analysis**, **Coach Notebook** |
 | 4 | Analytics Report + Load Adaptation | PENDING | Blocked by 3. Produces the reports the Physio Portal (4B) displays |
 | 4B | **Physiotherapist Portal (B2B Dashboard)** | PENDING | Blocked by 3, 4. Full permission isolation (Firestore rules), clinical reports, clinician-set limits enforced in real time |
-| 5 | Game Mode + Real-Time Refereeing | PENDING | Blocked by 3. Re-scoped to **community games** (not pro teams) |
-| 6 | Social Platform + Battle Arenas | PENDING | Blocked by 4. Includes **community groups + B2B organization accounts** |
+| 5 | Game Mode + Real-Time Refereeing | **FROZEN AS IS — live as #130** (owner 2026-12-15: kept exactly as it is until he tests it at a real game he attends) | Tripod auto-lock, one / two phones live (+ the relay), tracks + analysis. Re-scoped to **community games** (not pro teams) |
+| 6 | Social Platform — **Community, co-training, session invitations, the virtual pitch (+ VR-ready)** | **PLANNED (2026-12-15) — the plan in `COMMUNITY_PLAN.md`; no code until the owner approves a sub-stage** | Sub-stages 6.0–6.9 (below). Includes community groups + B2B organization accounts |
 | 7 | Full Mobile App (PWA / React Native) | PENDING | Blocked by 4, 5 |
 
 ---
@@ -2137,6 +2146,20 @@ Two critical corrections to the existing onboarding (Stages 1B/1C), completed **
 5. VAR review with confidence scores.
 
 ### Stage 6: Social Platform + Battle Arenas
+**[owner 2026-12-15] THE COMMUNITY PLAN — `COMMUNITY_PLAN.md` (the full plan, Hebrew; the source of truth for this stage, its decisions and its open questions).** No code / no UI until the owner approves a sub-stage; every sub-stage behind its own feature flag, preview → flag off on the site → the owner's device check → on + a restore point. Red lines: the rehab training, physio, coach, warm-up, the per-rep image and the pain window unchanged; restore points #127–#130 untouched; pain / medical data never shared.
+| Sub-stage | Content | Depends on | Flag |
+|---|---|---|---|
+| 6.0 | Foundations: the data model, the security rules + their tests, the flags, the community profile + privacy levels (only me / one partner / my group / everyone; pain, physio notes, scan, rep images NEVER) | — | COMMUNITY |
+| 6.1 | The sports × mobility classification layer over the existing profile (football, amputee football, basketball, wheelchair basketball, tennis, wheelchair tennis, fitness, rehab through a sport, rehab) + a compatibility score | 6.0 | — |
+| 6.2 | Friends + the 1:1 conversation + shared progress cards | 6.0 | COMMUNITY |
+| 6.3 | Groups + the feed (incl. rehab-centre groups — B2B on the clinician portal) | 6.2, 4B | COMMUNITY_GROUPS |
+| 6.4 | Session invitations: invite → accept / counter-propose (≤ 3 rounds) → final confirmation = booked; time zones; .ics; in-app reminders | 6.2 | SESSIONS |
+| 6.5 | Co-training: a pair, and a human coach + 2 trainees (events / metrics only, no video; each trainee's own device runs the unchanged workout; the coach's note delivered THROUGH the trainee's coach brain) | 6.4, Stage 3 | CO_TRAINING |
+| 6.6 | The shared training room (≤ 6) + a live group challenge | 6.5 | CO_TRAINING |
+| 6.7 | The virtual pitch: 1v1 vs a bot → 2v2 → 3v3 (a pure simulation, input adapters from the camera, a 2D view; actions judged relative to each player's own baseline and classification) | 6.6 | VIRTUAL_PITCH |
+| 6.8 | Up to 6v6 — after the owner's decision on a real-time server (the direct mesh + the Firestore relay do not scale to 12 devices) | 6.7 + decision | VIRTUAL_PITCH |
+| 6.9 | VR preparation: a 3D view + a WebXR prototype over the SAME simulation (layers: data / network / simulation / input / view) | 6.7 | VR_PREVIEW |
+*(The older items below stay as the stage's long-term scope.)*
 1. Multiplayer battle system.
 2. Competitions between athletes (community-level).
 3. Leaderboards, challenges, achievements. **[Strategy 2026-09]** Fairness by classification (compare trainees with similar limitations, or compare each trainee with their own baseline).
