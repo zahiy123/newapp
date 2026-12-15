@@ -34,6 +34,8 @@ import { createFarKickIn } from '../../engine/game/farKickIn';
 import { createFollowCam } from '../../engine/game/followCam';
 import { createSceneFilter } from '../../engine/game/sceneFilter';
 import { useRoleNet } from '../../hooks/useRoleNet';
+import { createTrackRecorder, CAMERA_MODES, LOCK } from '../../engine/game/cameraTrack';
+import { PLACEMENTS } from '../../engine/game/cameraFusion';
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -151,6 +153,12 @@ function invert3(H) {
 // are the referee's buttons; a manual lines calibration (advanced) still turns the line rules on for a fixed camera.
 const LAG_FIX = false;                // the boxes / the ball moved by the camera's measured motion since detection (12-13)
 const AUTO_LINE_RULES = false;
+// THE AUTOMATIC PITCH LOCK ON A TRIPOD (owner 2026-12-15: "full automatic detection, no manual 4-point calibration"):
+// back ON for a STILL phone (one phone on a tripod / two phones) — the 12-08 failures were on a panning, zooming broadcast;
+// a still camera keeps its lock. Off for the 'broadcast' filming mode (= exactly as before). Under an automatic lock the
+// keeper-outside-his-area call stays off (keeperArea — the 2 false calls of 12-08); the far-side kick-in and the
+// automatic VAR stay off.
+const TRIPOD_AUTO_LOCK = true;
 const AUTO_VAR = false;
 // STEP 3 (owner 2026-12-08): the landmark model runs ONLY for its GOALS (found in 32 / 32 frames of game 3) — the keeper
 // is a player without crutches, in a third kit, by a goal it sees; no lock, no line rule comes from it
@@ -268,6 +276,16 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const autoVarRef = useRef({ last: -1e9, n: 0 });
   const askVarRef = useRef(null);                          // (the engine tick calls the latest askVar)
   const [aSide, setASide] = useState('left');
+  // THE FILMING MODE (owner 2026-12-15): one wide / high camera, or two phones at once (each video runs here once; its
+  // CAMERA TRACK — the pitch frames in metres — is saved for the two-phone analysis)
+  const [camMode, setCamMode] = useState('single');
+  const tripod = camMode !== 'broadcast';
+  // the automatic crutch / stump hand-pass + crutch-strike suggestions (off since 12-08: 15 false calls on game 1) —
+  // a switch for the owner's own test on his footage
+  const [autoLimb, setAutoLimb] = useState(true);
+  const [phoneNo, setPhoneNo] = useState(1);
+  const [placement, setPlacement] = useState('near_centre');
+  const trackRef = useRef(null);
   const [taps, setTaps] = useState([]);
   const [markers, setMarkers] = useState([]);              // the tapped points on screen (for the yellow dots)
   const [H, setH] = useState(null);
@@ -363,6 +381,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const modelPtsLock = useMemo(() => modelPoints(pitch), [pitch]);
   const farKickRef = useRef(createFarKickIn());              // the far-side kick-in from the grass edge (no lock)
   const [autoLock, setAutoLock] = useState(null);           // { at, error, n, end, how } — the last automatic lock
+  const autoLockOn = !!autoLock;
+  const [lockPct, setLockPct] = useState(0);                // the share of the recorded moments with a pitch lock
   const lastLookRef = useRef(0);                            // the landmark look last used
   const pendingRef = useRef(null);                          // { corners, lookT } — a pose waiting for a 2nd look
   const camAccRef = useRef({ x: 0, y: 0, cut: 0 });       // the camera's accumulated motion (frame fractions) + cuts
@@ -469,8 +489,14 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   useEffect(() => {
     // (autoCrutch off — owner 12-08: 15 false crutch calls in 13 min of game 1, each an automatic VAR; the referee
     // marks a crutch hand-pass with the 🦯 buttons, and asks the VAR himself)
-    refRef.current = createAmputeeReferee({ pitch: linesMode ? pitch : OPEN_PITCH, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, autoCrutch: false, lines: linesMode });
-  }, [aSide, pitch, linesMode]);
+    refRef.current = createAmputeeReferee({ pitch: linesMode ? pitch : OPEN_PITCH, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, autoCrutch: autoLimb, lines: linesMode, keeperArea: linesMode && !autoLockOn });
+  }, [aSide, pitch, linesMode, autoLimb, autoLockOn]);
+  // the camera track starts again at a (re)calibration — frames in the lines' metres never mix with the local metres
+  useEffect(() => {
+    // ONE recording for the whole game — each moment carries its own lock (none / automatic / manual); a (re)lock
+    // never restarts it (an automatic lock refines itself several times a second)
+    trackRef.current = createTrackRecorder({ mode: camMode, phone: camMode === 'dual' ? phoneNo : 1, placement, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' }, teams, pitch: { length: pitch.length, width: pitch.width } });
+  }, [camMode, phoneNo, placement, aSide, pitch]);                                    // eslint-disable-line react-hooks/exhaustive-deps
   const statsRef = useRef(null);
   const periodRef = useRef(1);
   useEffect(() => { statsRef.current = createMatchStats({ pitchLength: pitch.length, sides: { A: aSide, B: aSide === 'left' ? 'right' : 'left' } }); }, [aSide, pitch]);
@@ -723,6 +749,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
         window.__REF_DEBUG.push({ t: Math.round(now), vt: fileUrl && v ? Math.round(v.currentTime * 10) / 10 : null, ball, bi: b?.detected ? [+b.x.toFixed(3), +(b.y + b.h / 2).toFixed(3)] : null, edge: col != null ? +(col / 180).toFixed(3) : null, n: players.length, teamed: seen.filter(q => q.team).length, gk: seen.filter(q => q.role === 'gk').length, rf: seen.filter(q => q.role === 'ref').length, lt: refRef.current.lastTouch()?.team || null, bm: ballTracker.getStats?.().mode || null, bfps: +(ballTracker.getStats?.().fps || 0).toFixed(2), bms: Math.round(ballTracker.getStats?.().ms || 0), pms: Math.round(playersDet.lastMs?.() || 0), b0: b0?.detected ? [+b0.x.toFixed(4), +(b0.y + b0.h / 2).toFixed(4), Math.round(b0.age || 0), +((b0.vx || 0) * 1000).toFixed(4), +((b0.vy || 0) * 1000).toFixed(4), +b0.h.toFixed(4)] : null, cam: [+camAccRef.current.x.toFixed(4), +camAccRef.current.y.toFixed(4), camAccRef.current.cut || 0], pt: Math.round(Math.max(0, ...playersDet.getPlayers().map(q => q.t || 0))), kits: tick % 20 === 0 ? [kits.A ? [kits.A.r, kits.A.g, kits.A.b].map(Math.round) : null, kits.B ? [kits.B.r, kits.B.g, kits.B.b].map(Math.round) : null, autoTeams?.locked ? 1 : 0] : undefined, tA: seen.filter(q => q.team === 'A').length, tB: seen.filter(q => q.team === 'B').length, bx: tick % 2 === 0 ? seen.filter(q => q.box).map(q => { const s2 = shown(q, nowMs()) || q.box; return [+q.box.x.toFixed(3), +q.box.y.toFixed(3), +q.box.w.toFixed(3), +q.box.h.toFixed(3), q.team || '-', q.role || 'field', q.id ?? -1, +s2.x.toFixed(3), +s2.y.toFixed(3), q.med ? [q.med.r, q.med.g, q.med.b].map(Math.round) : null, Math.round(q.age ?? -1), q.box.orig ? +q.box.orig.x.toFixed(4) : null, q.box.orig ? +q.box.orig.y.toFixed(4) : null]; }) : undefined });
         window.__REF_SUG = allSugRef.current;
       }
+      trackRef.current?.push(fileUrl && v ? v.currentTime * 1000 : now, { ball, players }, H ? (autoLockRef.current ? LOCK.auto : LOCK.manual) : LOCK.none);
+      if (tick % 10 === 0) setLockPct(trackRef.current?.lockPct() ?? 0);
       const fresh = refRef.current.update({ t: now, ball, players });
       // THE FAR-SIDE KICK-IN from the GRASS EDGE (owner 12-07, option 1) — only without a pitch lock (a lock's own
       // exits take over): the ball clearly beyond the edge ≥ 1 s, not at a goal, not in someone's hands
@@ -792,7 +820,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   // anchoring below carries it (the camera's motion + the lines); a new good look corrects it. No lock for a while
   // (the camera on the crowd / a replay) or the players falling "outside" → back to the local metres.
   useEffect(() => {
-    if (!AUTO_LINE_RULES || !['colors', 'ready', 'live'].includes(step) || !landmarksDet.ready) return undefined;
+    if (!(AUTO_LINE_RULES || (TRIPOD_AUTO_LOCK && tripod)) || !['colors', 'ready', 'live'].includes(step) || !landmarksDet.ready) return undefined;
     const id = setInterval(() => {
       const now = nowMs();
       const dets = landmarksDet.getLandmarks().filter(b => now - b.t < 3500);      // (one look every ~3 s; each look is used once — lookT)
@@ -804,7 +832,30 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       const dbg = typeof window !== 'undefined' ? window.__LOCK_DEBUG : null;
       const mark = (k, v) => { if (dbg) { dbg[k] = (dbg[k] || 0) + 1; if (v != null) (dbg[k + '_v'] = dbg[k + '_v'] || []).push(v); } };
       mark('looks', dets.map(d => d.cls).join('+'));
-      const pose = poseFromLandmarks(dets, pitch, { minScore: 0.45, maxError: 0.6 });
+      let pose = poseFromLandmarks(dets, pitch, { minScore: 0.45, maxError: 0.6 });
+      // AN AMBIGUOUS VIEW ON A TRIPOD (owner 2026-12-15, a still frame of game 3: 8 / 8 looks "ambiguous" — two assignments
+      // of the same points fit as well): the pitch each one draws is laid over the frame's own white lines — one clearly
+      // on them (≤ 3 px) and the other clearly not (≥ 1.5 px worse) → that one; else no lock (a wrong lock is worse)
+      if (pose?.ambiguous && tripod && pose.rivals?.length > 1) {
+        const img0 = readFrame();
+        if (img0) {
+          const dt0 = distanceTransform(clearBoxes(maskToPitch(lineRidges(img0, 320, 180), 320, 180, pitchTop(img0, 320, 180)), 320, 180, playersDet.getPlayers().filter(b => now - b.t < freshMs + 200)), 320, 180);
+          const quad0 = [[0, 0], [pitch.length, 0], [pitch.length, pitch.width], [0, pitch.width]];
+          const scored = pose.rivals.map(r => {
+            const iv = invert3(r.H); if (!iv) return null;
+            const cs = quad0.map(([X, Y]) => { const q = toPitch(iv, X, Y); return q ? [q.x, q.y] : null; });
+            if (cs.some(c => !c)) return null;
+            // each option first NUDGED onto the frame's lines (the same refinement that keeps a lock when the camera moves)
+            const rc = refineCorners(cs, quad0, modelPtsLock, dt0, 320, 180);
+            const cr = rc?.corners || cs;
+            const hr = homography(cr, quad0); if (!hr) return null;
+            return { r: { ...r, H: hr, corners: cr }, fit: fitScore(cr, quad0, modelPtsLock, dt0, 320, 180).score };
+          }).filter(Boolean).sort((x, y) => x.fit - y.fit);
+          if (scored.length && scored[0].fit <= 3.0 && (scored.length === 1 || scored[1].fit >= scored[0].fit + 1.5)) { pose = scored[0].r; mark('ambiguousByLines', Math.round(scored[0].fit * 10) / 10); }
+          else mark('ambiguous', scored.map(x => Math.round(x.fit * 10) / 10).join('/'));
+          if (dbg) dbg.ambCorners = scored.map(x => x.r.corners.map(c => c.map(v => Math.round(v * 1000) / 1000)));
+        }
+      }
       if (!pose) mark('noPose'); else if (pose.rejected) mark('rejected', Math.round(pose.error * 10) / 10); else if (pose.n < 5) mark('few', pose.n);
       // ≥ 5 points (an OVER-determined fit): 4 points always fit exactly, and two looks of a still camera repeat the same
       // wrong 4-point assignment — "confirmed" a wrong end on game 1 (12-07), so 4-point poses never lock
@@ -851,7 +902,7 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       setAnchor({ state: 'landmarks', score: pose.error });
     }, 1000);
     return () => clearInterval(id);
-  }, [step, landmarksDet.ready, pitch, freshMs]);                                                   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, landmarksDet.ready, pitch, freshMs, tripod]);                                           // eslint-disable-line react-hooks/exhaustive-deps
 
   // the PENDING pose (waiting for a second look) moves with the camera: the frame's global shift ~4× a second
   useEffect(() => {
@@ -1121,6 +1172,16 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     ? (isHe ? `הקש על נקודה ${taps.length + 1} מתוך 4: ${['השמאלית הרחוקה', 'הימנית הרחוקה', 'הימנית הקרובה', 'השמאלית הקרובה'][taps.length]} של ${preset === 'full' ? 'המגרש' : 'חצי המגרש'}` : `Tap point ${taps.length + 1} of 4`)
     : step === 'colors' && byTap && !colors.B ? (isHe ? `הקש על החולצה של שחקן מ${colors.A ? teams.B : teams.A}` : 'Tap a player’s shirt') : null;
 
+  // the camera track → a JSON file on the device (for the two-phone analysis)
+  function saveTrack() {
+    const rec = trackRef.current; if (!rec) return;
+    const data = { ...rec.toJSON(), savedAt: new Date().toISOString(), teams, video: fileUrl ? { name: initialFile?.name || null } : { live: true } };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `camera-track${camMode === 'dual' ? `-phone${phoneNo}` : ''}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
   if (step === 'report' && report) {
     return (
       <div dir={isHe ? 'rtl' : 'ltr'} className="max-w-2xl mx-auto space-y-4 p-4">
@@ -1178,6 +1239,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           ))}
           {!report.deep.length && <div className="text-sm text-gray-500">{isHe ? 'לא היו אירועים שסומנו.' : 'No flagged incidents.'}</div>}
         </div>
+        <div className="bg-white rounded-xl shadow p-4 space-y-2 text-sm">
+          <div className="font-bold">{'🎥'} {isHe ? `מסלול המצלמה${camMode === 'dual' ? ` — טלפון ${phoneNo}` : ''}` : 'The camera track'}</div>
+          <div className="text-xs text-gray-600">{isHe ? `${trackRef.current?.size() || 0} רגעים נשמרו · נעול על המגרש ${trackRef.current?.lockPct() ?? 0}% מהזמן (רק רגעים נעולים מאוחדים בין שני טלפונים). הקובץ משמש ל"ניתוח שני טלפונים" במסך מצב המשחק.` : ''}</div>
+          <button onClick={saveTrack} className="w-full py-2 rounded-lg bg-indigo-700 text-white font-bold">{isHe ? '💾 שמור מסלול מצלמה' : 'Save the camera track'}</button>
+        </div>
         <button onClick={onExit} className="w-full py-3 rounded-xl bg-gray-900 text-white font-bold">{isHe ? 'סיום' : 'Done'}</button>
       </div>
     );
@@ -1214,6 +1280,34 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
             </label>
           </div>
           <div className="text-xs text-gray-500">{isHe ? `חוקים: ${WAFF.players} מול ${WAFF.players} · 2×${WAFF.halfMin} דק׳ · אין נבדל · חוץ בבעיטה · קב = יד · אסור תיקול גלישה · השוער לא יוצא מהרחבה (10×8 מ׳) · פסק זמן אחד לקבוצה במחצית (דקה) · עד 2 חילופים בבת אחת, רק בעצירה · בעיטה חופשית: 6 מ׳ · הארכה 2×10 · שוער שהורחק — יוצא גם שחקן שדה (חוק 10)` : ''}</div>
+          <div className="rounded-lg bg-gray-50 p-2 text-sm space-y-1">
+            <div className="font-semibold">{isHe ? 'מצב צילום' : 'Filming'}</div>
+            <div className="grid grid-cols-3 gap-2">
+              {Object.entries(CAMERA_MODES).map(([id, m]) => (
+                <button key={id} type="button" onClick={() => setCamMode(id)} className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${camMode === id ? 'border-emerald-700 bg-emerald-50 text-emerald-800' : 'bg-white'}`}>{m.he}</button>
+              ))}
+            </div>
+            {camMode === 'dual' && (
+              <div className="grid grid-cols-2 gap-2">
+                <label htmlFor="ref-phone" className="text-xs">{isHe ? 'הסרטון הזה צולם ב' : 'This video is'}
+                  <select id="ref-phone" value={phoneNo} onChange={e => { const n = Number(e.target.value); setPhoneNo(n); setPlacement(n === 1 ? 'near_centre' : 'far_centre'); }} className="w-full border rounded-lg px-2 py-1.5">
+                    <option value={1}>{isHe ? 'טלפון 1' : 'Phone 1'}</option><option value={2}>{isHe ? 'טלפון 2' : 'Phone 2'}</option>
+                  </select>
+                </label>
+                <label htmlFor="ref-place" className="text-xs">{isHe ? 'איפה הוא עמד' : 'Where it stood'}
+                  <select id="ref-place" value={placement} onChange={e => setPlacement(e.target.value)} className="w-full border rounded-lg px-2 py-1.5">
+                    {Object.entries(PLACEMENTS).filter(([id]) => (phoneNo === 1 ? id.startsWith('near') : true)).map(([id, pl]) => <option key={id} value={id}>{pl.he}</option>)}
+                  </select>
+                </label>
+              </div>
+            )}
+            <ul className="text-xs text-gray-600 list-disc ps-4">{CAMERA_MODES[camMode].tips.map(t => <li key={t}>{t}</li>)}</ul>
+            <div className="text-xs text-gray-600">{tripod ? (isHe ? '🔒 נעילת מגרש אוטומטית: בלי לסמן נקודות — המערכת מוצאת את השערים, הרחבות ועיגול האמצע ונועלת לבד; תראה במסך מתי נעול ומתי לא.' : 'Automatic pitch lock — no taps') : (isHe ? 'מצלמה שזזה: בלי נעילה אוטומטית (כמו קודם) — החלטות קו בכפתורים שלך או בכיול ידני.' : 'A moving camera: no automatic lock')}</div>
+            <label htmlFor="ref-autolimb" className="flex items-center gap-2 text-xs">
+              <input id="ref-autolimb" type="checkbox" checked={autoLimb} onChange={e => setAutoLimb(e.target.checked)} />
+              {isHe ? 'הצעות אוטומטיות ליד בקב / בגדם ולמכת קב (ניסיוני — לבדיקה על הצילומים שלך)' : 'Automatic crutch / stump hand-pass and crutch-strike suggestions (experimental)'}
+            </label>
+          </div>
           <div className="rounded-lg bg-gray-50 p-2 text-sm space-y-1">
             <div className="font-semibold">{isHe ? 'מקור הווידאו' : 'The video source'}</div>
             <div className="text-xs text-gray-600">{fileUrl ? (isHe ? '🎞️ סרטון משחק נבחר — ינותח בדיוק כמו משחק חי, והדוח ייווצר בסוף הסרטון' : 'A game video') : (isHe ? '📷 המצלמה (משחק חי) — או בחר סרטון משחק מהמכשיר:' : 'The camera — or choose a game video:')}</div>
@@ -1334,8 +1428,10 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
           {['ready', 'live'].includes(step) && (
             <div className="text-xs text-gray-600">{H
               ? (autoLock
-                ? (isHe ? `📐 המגרש ננעל אוטומטית${autoLock.how === 'confirmed' ? ' (אושר בשני מבטים)' : ''} לפי ${autoLock.n} נקודות עוגן (השער ה${autoLock.end === 'left' ? 'שמאלי' : 'ימני'} בצד הזה, סטייה ${autoLock.error.toFixed(1)} מ׳) — החלטות קו פעילות (ניסיוני)` : 'Pitch locked automatically (experimental)')
+                ? (isHe ? `🔒 המגרש נעול אוטומטית${autoLock.how === 'confirmed' ? ' (אושר בשני מבטים)' : ''} לפי ${autoLock.n} נקודות עוגן (השער ה${autoLock.end === 'left' ? 'שמאלי' : 'ימני'} בצד הזה, סטייה ${autoLock.error.toFixed(1)} מ׳) — חוץ / קרן / בעיטת שער / גול פעילים · שוער מחוץ לרחבה: רק בכיול ידני · נעול ${lockPct}% מהזמן` : 'Pitch locked automatically')
                 : (isHe ? '📐 קווי המגרש מכוילים — כל ההחלטות פעילות (כולל חוץ, קרן, בעיטת שער וגול)' : 'Pitch lines calibrated — all the rules on'))
+              : tripod
+                ? (isHe ? `🔓 אין נעילת מגרש כרגע — מחפש שערים, רחבות ועיגול אמצע (צריך לראות לפחות 5 נקודות עוגן). עד הנעילה: נגיעות ועבירות בלבד; חוץ / קרן / בעיטת שער / גול נדלקים לבד כשהמגרש ננעל.${lockPct ? ` נעול ${lockPct}% מהזמן עד עכשיו.` : ''}` : 'No pitch lock yet — searching; the line rules turn on when it locks')
               : (isHe ? `📐 אוטומטי: נגיעות ושליטה בכדור, עבירות${groundOk ? '' : ' (לומד את קנה המידה מהשחקנים…)'} · חוץ / קרן / בעיטת שער / גול / יד בקב — בכפתורים שלך (ההחלטות האוטומטיות על קווים כבויות: לא אמינות בצילום שזז) · VAR — רק כשאתה מבקש` : 'Automatic: touches, fouls · the line calls and the crutch hand-pass: your buttons · the VAR: on request')}</div>
           )}
           {step !== 'setup' && (

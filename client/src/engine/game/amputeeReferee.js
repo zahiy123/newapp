@@ -34,6 +34,8 @@ export const T = {
   footReach: 1.5,           // m — the toucher's foot within this of the ball
   crutchReach: 0.35,        // m — a crutch tip within this = a crutch contact (owner 12-06: was 0.6 — a crutch merely
                             //     passing by the ball was flagged; now a TIGHT contact only)
+  stumpReach: 0.35,        // m — a residual-limb point (the stump) within this = a stump contact (9.2.3; only when a
+                            //     detector gives the stump's point — players[].stumpTips; none does yet)
   crutchFootMargin: 0.4,    // m — … and the tip clearly closer to the ball than any foot that could have played it
   touchMaxGap: 500,         // ms — the 3 ball samples of a crutch contact must be continuous (no detection gap)
   tipFresh: 300,            // ms — the crutch tip seen at the moment of the contact (not a stale box)
@@ -64,7 +66,9 @@ const vote = (votes) => { let best = null; let n = 0; for (const [k, v] of Objec
 // lines (owner 2026-12-08, step 3): the pitch's real lines are known (a lines calibration). Without them (the local
 // metres) NOTHING positional is said about the keeper — no "outside his area" (16 false calls in 5 min of game 1 once the
 // keeper was recognised), and his team is not taken from the pitch's side (no team is guessed)
-export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left', B: 'right' }, autoCrutch = true, lines = true } = {}) {
+// keeperArea (owner 2026-12-15, the automatic pitch lock back for a tripod): "the keeper outside his area" only under a
+// MANUAL lines calibration — an automatic lock's error near the goal area made 2 false calls on game 1 (12-08)
+export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left', B: 'right' }, autoCrutch = true, lines = true, keeperArea = true } = {}) {
   let nextId = 1;
   let seq = 1;
   const tracks = new Map();         // id → { id, foot, hist:[{t,x,y}], tips:[{t,pts}], lying, teamVotes, roleVotes, inAreaN, n, crutchN, last }
@@ -124,13 +128,18 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
         const d = dist(tr.foot, p.foot);
         if (d < bd) { bd = d; best = tr; }
       }
-      const tr = best || { id: nextId++, hist: [], tips: [], teamVotes: {}, roleVotes: {}, inAreaN: 0, n: 0, crutchN: 0 };
+      const tr = best || { id: nextId++, hist: [], tips: [], stumps: [], teamVotes: {}, roleVotes: {}, inAreaN: 0, n: 0, crutchN: 0 };
       used.add(tr.id);
       tr.foot = { ...p.foot }; tr.last = t; tr.lying = !!p.lying; tr.n += 1;
       tr.hist.push({ t, x: p.foot.x, y: p.foot.y }); if (tr.hist.length > 30) tr.hist.shift();
       const tips = (p.crutchTips || []).filter(Boolean);
       tr.tips.push({ t, pts: tips }); if (tr.tips.length > 15) tr.tips.shift();
       if (tips.length) tr.crutchN += 1;
+      // the RESIDUAL LIMB (owner 2026-12-15): the stump's lowest point, when a detector provides it (none does yet — the
+      // rule waits for it); the same intent test as a crutch
+      const stumps = (p.stumpTips || []).filter(Boolean);
+      if (!tr.stumps) tr.stumps = [];
+      tr.stumps.push({ t, pts: stumps }); if (tr.stumps.length > 15) tr.stumps.shift();
       if (inGoalArea(p.foot, 'left', pitch, 0.5) || inGoalArea(p.foot, 'right', pitch, 0.5)) tr.inAreaN += 1;
       if (p.team) tr.teamVotes[p.team] = (tr.teamVotes[p.team] || 0) + 1;
       if (p.role) tr.roleVotes[p.role] = (tr.roleVotes[p.role] || 0) + 1;
@@ -139,13 +148,14 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     for (const [id, tr] of tracks) if (t - tr.last > T.trackForget) tracks.delete(id);
   }
 
-  // the nearest crutch tip of a track to a point, and how fast that tip moved toward it
-  function tipNear(tr, pt) {
-    const cur = tr.tips[tr.tips.length - 1];
+  // the nearest crutch tip (or the stump's point: key 'stumps') of a track to a point, and how fast it moved toward it
+  function tipNear(tr, pt, key = 'tips') {
+    const list = tr[key] || [];
+    const cur = list[list.length - 1];
     if (!cur?.pts.length) return null;
     let best = null; let bd = Infinity;
     for (const tip of cur.pts) { const d = dist(tip, pt); if (d < bd) { bd = d; best = tip; } }
-    const prev = [...tr.tips].reverse().find(x => cur.t - x.t >= 150 && x.pts.length);
+    const prev = [...list].reverse().find(x => cur.t - x.t >= 150 && x.pts.length);
     let speed = 0; let toward = 0; let rel = 0;
     if (prev) {
       const pp = prev.pts.reduce((a, b) => (dist(a, best) < dist(b, best) ? a : b));
@@ -176,7 +186,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     const pts = [{ x: b.x, y: b.y }, { x: c.x, y: c.y }];
     // a CRUTCH contact needs continuous ball samples (a detection gap can fake a direction change)
     const continuous = b.t - a.t <= T.touchMaxGap && c.t - b.t <= T.touchMaxGap;
-    let foot = null; let footD = T.footReach; let crutch = null;
+    let foot = null; let footD = T.footReach; let crutch = null; let stump = null;
     for (const tr of tracks.values()) {
       const d = Math.min(...pts.map(q => dist(tr.foot, q)));
       if (d < footD) { footD = d; foot = tr; }
@@ -189,6 +199,17 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
         const tn = tipNear(tr, q);
         if (tn && tn.d < T.crutchReach && (!crutch || tn.d < crutch.tn.d)) crutch = { tr, tn };
       }
+      const cs = tr.stumps?.[tr.stumps.length - 1];
+      if (cs?.pts.length && Math.abs(cs.t - c.t) <= T.tipFresh) {
+        for (const q of pts) {
+          const tn = tipNear(tr, q, 'stumps');
+          if (tn && tn.d < T.stumpReach && (!stump || tn.d < stump.tn.d)) stump = { tr, tn };
+        }
+      }
+    }
+    // a STUMP contact: the residual limb closer than any foot (and than a crutch) — judged like a crutch hand-pass
+    if (stump && (!foot || stump.tn.d < footD - T.crutchFootMargin) && (!crutch || stump.tn.d <= crutch.tn.d)) {
+      return { t: b.t, trackId: stump.tr.id, team: teamOf(stump.tr), by: 'stump', at, speedBefore: s1, tip: stump.tn, lying: stump.tr.lying };
     }
     // a crutch contact: the tip closer than any foot that could have played it
     if (crutch && (!foot || crutch.tn.d < footD - T.crutchFootMargin)) {
@@ -218,8 +239,9 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
       const effect = near > 0.6 || trapped || directed;
       const score = (approach ? 0.4 : 0) + (near > 0.6 ? 0.35 : 0) + (trapped ? 0.15 : 0) + (directed ? 0.15 : 0);
       if (approach && effect && after.length >= 3 && score >= 0.55) {
-        const s = !autoCrutch ? null : offence(t, 'crutch_handball', tr, p.at, Math.min(0.95, 0.35 + score * 0.6),
-          [approach && 'הקב נע אל הכדור', near > 0.6 && 'השחקן שלט בכדור אחרי המגע', trapped && 'הכדור נעצר על הקב', directed && 'הכדור הופנה קדימה'].filter(Boolean).join(' · '));
+        const byStump = p.by === 'stump';
+        const s = !autoCrutch ? null : offence(t, byStump ? 'stump_handball' : 'crutch_handball', tr, p.at, Math.min(0.95, 0.35 + score * 0.6),
+          [approach && (byStump ? 'הגדם נע אל הכדור' : 'הקב נע אל הכדור'), near > 0.6 && 'השחקן שלט בכדור אחרי המגע', trapped && 'הכדור נעצר על הקב', directed && 'הכדור הופנה קדימה'].filter(Boolean).join(' · '));
         if (s) out.push(s);
       }
     }
@@ -242,7 +264,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
     rolesAndTeams: () => [...tracks.values()].map(tr => ({ id: tr.id, team: teamOf(tr), role: roleOf(tr), foot: tr.foot })),
 
     /**
-     * One frame. frame = { t (ms), ball: {x,y} | null, players: [{ foot:{x,y}, crutchTips:[{x,y}], lying, team, role }] }
+     * One frame. frame = { t (ms), ball: {x,y} | null, players: [{ foot:{x,y}, crutchTips:[{x,y}], stumpTips?:[{x,y}], lying, team, role }] }
      * Returns the NEW suggestions of this frame (usually none).
      */
     update(frame) {
@@ -300,7 +322,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
           const touch = detectTouch();
           if (touch && (!lastTouch || touch.t - lastTouch.t > 250)) {
             lastTouch = touch;
-            if (touch.by === 'crutch') pending.push(touch);            // 7 — judged after the intent window
+            if (touch.by === 'crutch' || touch.by === 'stump') pending.push(touch);   // 7 / 9.2.3 — judged after the intent window
             const tr = tracks.get(touch.trackId);
             // only a FIELD PLAYER of a known team (crutches seen) — game 1, 11:21 (owner 2026-12-13): a crouching cameraman by the
             // spare ball, wider than tall, was "a fallen player playing the ball" (also in the #124 version)
@@ -378,7 +400,7 @@ export function createAmputeeReferee({ pitch = AMPUTEE_PITCH, sides = { A: 'left
           }
         }
         // 8 — the goalkeeper actively playing outside the goal area (momentum / far from the ball: not penalised)
-        if (lines && role === 'gk') {
+        if (lines && keeperArea && role === 'gk') {
           const own = defendedSide(state.sides, team);
           const outside = !inGoalArea(tr.foot, own, pitch, T.gkOutside);
           const active = ballPt && dist(ballPt, tr.foot) < T.gkActive;

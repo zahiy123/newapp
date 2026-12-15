@@ -16,6 +16,7 @@ import { FieldAnchorTracker } from '../utils/fieldAnchor';
 import { TeamDetector } from '../utils/teamDetection';
 import { FoulTriggerEngine } from '../utils/foulTrigger';
 import AmputeeRefereeScreen from '../components/game/AmputeeRefereeScreen';
+import DualCameraAnalysis from '../components/game/DualCameraAnalysis';
 
 const GAME_PHASE = {
   SETUP_SPORT: 'setup_sport',
@@ -30,6 +31,7 @@ const GAME_PHASE = {
   VIDEO_ANALYZING: 'video_analyzing',
   VIDEO_REVIEW: 'video_review',
   ASSISTANT_REF: 'assistant_ref',       // Stage 5: the amputee-football assistant referee (WAFF laws)
+  DUAL_ANALYSIS: 'dual_analysis',       // two phones' camera tracks → one pitch → one referee (owner 2026-12-15)
 };
 
 export default function GameMode() {
@@ -572,6 +574,10 @@ export default function GameMode() {
   // amputee football: both modes (live / a video) run the WAFF assistant referee
   const isAmputee = selectedSport?.key === 'footballAmputee';
 
+  if (gamePhase === GAME_PHASE.DUAL_ANALYSIS) {
+    return <DualCameraAnalysis onExit={() => setGamePhase(GAME_PHASE.CHOOSE_MODE)} />;
+  }
+
   if (gamePhase === GAME_PHASE.ASSISTANT_REF) {
     return <AmputeeRefereeScreen isHe={isHe} initialFile={refFile} onExit={() => { setRefFile(null); setGamePhase(GAME_PHASE.CHOOSE_MODE); }} />;
   }
@@ -643,6 +649,11 @@ export default function GameMode() {
               <div className="font-bold">{'🧑‍⚖️'} {isHe ? 'בשני המצבים: שופט עזר חכם לפי חוקי WAFF' : 'Both modes: the smart assistant referee (WAFF laws)'}</div>
               <div>{isHe ? 'הצעות לגולים, חוצים בבעיטה, קרנות ובעיטות שער, יד בקב, גלישות, שוער מחוץ לרחבה ופנדלים — אתה מאשר או דוחה כל החלטה, עם VAR ודוח אנליטי בסוף.' : 'Goals, kick-ins, corners, goal kicks, crutch handballs, slides, the keeper outside his area, penalties — you confirm every decision; VAR and an analytic report.'}</div>
             </div>
+          )}
+          {isAmputee && (
+            <button onClick={() => setGamePhase(GAME_PHASE.DUAL_ANALYSIS)} className="w-full p-3 rounded-xl border-2 border-gray-200 hover:border-indigo-500 text-sm font-bold text-gray-800">
+              {'🎥🎥'} {isHe ? 'ניתוח שני טלפונים (או מצלמה אחת) ממסלולי מצלמה שנשמרו' : 'Two-phone analysis from saved camera tracks'}
+            </button>
           )}
 
           <button

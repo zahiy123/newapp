@@ -111,6 +111,29 @@ describe('The assistant referee — the 8 points', () => {
     const s = sim(ref, steps);
     expect(s.find(x => x.offence === 'crutch_handball')).toBeUndefined();
   });
+  it('9.2.3 — a STUMP (residual limb) moving to the ball and controlling it → a stump handball (a penalty in his own area)', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    for (let i = 0; i < 4; i++) steps.push({ ball: { x: 44 + i * 2, y: 20 }, players: [field(55, 20.5, 'B', { stumpTips: [{ x: 54.2, y: 20.3 }] })] });
+    steps.push({ ball: { x: 52, y: 20 }, players: [field(55, 20.5, 'B', { stumpTips: [{ x: 53, y: 20.1 }] })] });
+    steps.push({ ball: { x: 52.6, y: 20.1 }, players: [field(55, 20.5, 'B', { stumpTips: [{ x: 52.7, y: 20.1 }] })] });
+    for (let i = 0; i < 10; i++) steps.push({ ball: { x: 53.5 + i * 0.05, y: 20.4 }, players: [field(54.2, 20.5, 'B', { stumpTips: [{ x: 53, y: 20.2 }] })] });
+    const s = sim(ref, steps);
+    const h = s.find(x => x.offence === 'stump_handball');
+    expect(h).toMatchObject({ against: 'B', to: 'A', restart: 'PK', kind: 'penalty' });
+    expect(h.note).toContain('הגדם');
+  });
+  it('9.2.3 — a static stump the ball merely rolls past is not an offence; no stump points → never a stump call', () => {
+    const ref = createAmputeeReferee();
+    const steps = [];
+    for (let i = 0; i < 4; i++) steps.push({ ball: { x: 20 + i * 2, y: 20 }, players: [field(30, 21.5, 'B', { stumpTips: [{ x: 28.2, y: 20.2 }] })] });
+    steps.push({ ball: { x: 28, y: 20 }, players: [field(30, 21.5, 'B', { stumpTips: [{ x: 28.2, y: 20.2 }] })] });
+    for (let i = 0; i < 10; i++) steps.push({ ball: { x: 29 + i * 1.2, y: 18 - i * 0.8 }, players: [field(30, 21.5, 'B', { stumpTips: [{ x: 28.2, y: 20.2 }] })] });
+    expect(sim(ref, steps).find(x => x.offence === 'stump_handball')).toBeUndefined();
+    const ref2 = createAmputeeReferee();
+    const plain = steps.map(st => ({ ...st, players: st.players.map(({ stumpTips, ...p }) => p) }));      // eslint-disable-line no-unused-vars
+    expect(sim(ref2, plain).find(x => x.offence === 'stump_handball')).toBeUndefined();
+  });
   it('1 — a slide tackle: an outfield player down at speed at an opponent → a DFK + a yellow', () => {
     const ref = createAmputeeReferee();
     const steps = [];
@@ -128,6 +151,13 @@ describe('The assistant referee — the 8 points', () => {
     expect(gk).toMatchObject({ against: 'A', card: 'yellow', restart: 'DFK' });
     ref.confirm(gk);
     expect(ref.gkIncidents().A).toBe(1);
+  });
+  it('8 — under an AUTOMATIC pitch lock (keeperArea off) the keeper-outside call is never made', () => {
+    const ref = createAmputeeReferee({ keeperArea: false });
+    const steps = [];
+    for (let i = 0; i < 12; i++) steps.push({ ball: { x: 10, y: 20 }, players: [keeper(i < 10 ? 2 : 10.5, 20, 'A')] });
+    for (let i = 0; i < 8; i++) steps.push({ ball: { x: 11, y: 20 }, players: [keeper(10.6, 20, 'A')] });
+    expect(sim(ref, steps).find(x => x.offence === 'gk_outside')).toBeUndefined();
   });
   it('the GOALKEEPER handling the ball in his own area is legal — the same play that is a penalty for a field player', () => {
     // the INTENTIONAL hand-pass scene of test 7, but by B's keeper (in his area, a spurious crutch tip near him)

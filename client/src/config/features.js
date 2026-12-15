@@ -32,5 +32,8 @@ export const FEATURES = Object.freeze({
   // game mode aside — kept, not deleted, not shown in the app — while we work on the UI / the mobile app; then back to the ball
   // (the 640×360 limit), the players, the people around, the keepers and the referees, no skipping to step 4"). Off → no
   // menu link, /game goes home; all its code, models, tests and the harness stay. On → back exactly as #126.
-  GAME_MODE: false,
+  // BACK ON (owner 2026-12-15: "bring game mode back with everything built now, reachable on the site and in the app — to try
+  // it in a real game"): the automatic pitch lock on a tripod, one phone / two phones, the camera tracks + the two-phone
+  // analysis. Off → exactly #127 (no link, /game goes home).
+  GAME_MODE: true,
 });

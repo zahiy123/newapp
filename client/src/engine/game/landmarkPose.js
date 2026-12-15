@@ -141,6 +141,7 @@ export function poseFromLandmarks(dets, P = AMPUTEE_PITCH, { minScore = 0.4, max
   const at = (H) => toPitch(H, 0.5, 0.75);
   const b0 = at(best.H);
   const rival = found.slice(1).find(f => f.n === best.n && f.error < best.error + 0.3 && (() => { const q = at(f.H); return !q || !b0 || Math.hypot(q.x - b0.x, q.y - b0.y) > 3; })());
-  return rival ? { ...best, rejected: true, ambiguous: true } : best;
+  // (the rivals are returned: a STILL camera can tell them apart by the pitch's lines in the frame — the referee screen)
+  return rival ? { ...best, rejected: true, ambiguous: true, rivals: found.filter(f => f.n === best.n && f.error < best.error + 0.3).slice(0, 4) } : best;
 }
 
