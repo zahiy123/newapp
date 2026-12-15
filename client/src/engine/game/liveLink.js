@@ -69,7 +69,8 @@ export function createLiveFusion({ placement = 'far_centre', primaryPlacement = 
   const team = { pairs: [], swapped: false };
   let prevBall = null; let prevT = null;
   const pos1 = cameraPosition(primaryPlacement, P); const pos2 = cameraPosition(placement, P);
-  const stats = { received: 0, fused: 0, alone: 0, remoteOnlyBall: 0 };
+  const stats = { received: 0, fused: 0, alone: 0, remoteOnlyBall: 0, latencyMs: null, lastPlayers: 0, lastBall: false, lastLock: null };
+  const queue = [];                      // the primary's own frames waiting for the relay's late remote frames (fuseDelayed)
 
   function teamPairs(a, b) {
     for (const p of a.players) {
@@ -91,12 +92,16 @@ export function createLiveFusion({ placement = 'far_centre', primaryPlacement = 
     /** A frame from the secondary (decoded), already on the primary's clock (tLocal); nowLocal = when it arrived. */
     push(frame, tLocal, nowLocal) {
       stats.received += 1; lastAt = nowLocal;
+      // THE TRANSFER MONITOR (works with 🔓 / on a CPU too): how late the frames arrive, what they carry
+      const lat = Math.max(0, nowLocal - tLocal);
+      stats.latencyMs = stats.latencyMs == null ? lat : Math.round(stats.latencyMs * 0.8 + lat * 0.2);
+      stats.lastPlayers = (frame.players || []).length; stats.lastBall = !!frame.ball; stats.lastLock = frame.lock;
       const f = { ...toMaster({ ...frame, t: tLocal }, placement, P), lock: frame.lock };
       buf.push(f);
       while (buf.length && nowLocal - buf[0].t > keepMs) buf.shift();
     },
-    /** 'none' (never heard) / 'live' / 'stale' (no frame for staleMs). */
-    state(nowLocal) { return lastAt == null ? 'none' : nowLocal - lastAt > staleMs ? 'stale' : 'live'; },
+    /** 'none' (never heard) / 'live' / 'stale' (no frame for staleMs — the relay passes its own, longer limit). */
+    state(nowLocal, limit = staleMs) { return lastAt == null ? 'none' : nowLocal - lastAt > limit ? 'stale' : 'live'; },
     /** The secondary's latest lock (for the 🔒 / 🔓 of its side). */
     remoteLock() { return buf.length ? buf[buf.length - 1].lock : null; },
     teams: () => ({ swapped: team.swapped, n: team.pairs.length, agree: team.pairs.length ? Math.round((100 * team.pairs.reduce((s, v) => s + v, 0)) / team.pairs.length) : null }),
@@ -121,6 +126,17 @@ export function createLiveFusion({ placement = 'far_centre', primaryPlacement = 
       stats.fused += 1;
       prevBall = f.ball || prevBall; prevT = t;
       return { frame: { t, ball: f.ball, players: f.players }, fused: true, remote: aligned, src: f.src };
+    },
+    /**
+     * THE RELAY (the frames arrive ~0.5–1.5 s late): the primary's own frame waits delayMs, then is merged with the remote
+     * frames that arrived meanwhile. Returns the merged frames now due (in time order — usually one, none at the start).
+     */
+    fuseDelayed(local, t, localLocked, delayMs = 1500) {
+      queue.push({ local, t, localLocked });
+      const out = [];
+      while (queue.length && queue[0].t <= t - delayMs) { const q = queue.shift(); out.push(this.fuse(q.local, q.t, q.localLocked)); }
+      while (queue.length > 200) queue.shift();
+      return out;
     },
   };
 }

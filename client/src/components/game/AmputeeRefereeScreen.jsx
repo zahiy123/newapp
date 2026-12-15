@@ -300,7 +300,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
   const track2Ref = useRef(null);                          // the primary's recording of what the secondary sent
   const [linkInfo, setLinkInfo] = useState(null);          // the panel (refreshed every second)
   const liveCfgRef = useRef({});
-  liveCfgRef.current = { live, linkRole, send: link.send };
+  liveCfgRef.current = { live, linkRole, send: link.send, transport: link.transport };
+  const sentRef = useRef(0);                                // the secondary's frames sent (the monitor)
   const trackRef = useRef(null);
   const [taps, setTaps] = useState([]);
   const [markers, setMarkers] = useState([]);              // the tapped points on screen (for the yellow dots)
@@ -527,8 +528,11 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       if (linkRole === 'secondary') { if (m.k === 'ping') link.send({ k: 'pong', t0: m.t0, t1: nowMs() }); return; }
       if (m.k === 'hello' && PLACEMENTS[m.placement]) { if (m.placement !== remotePlacement) setRemotePlacement(m.placement); }
       else if (m.k === 'pong') linkClockRef.current.add(m.t0, m.t1, nowMs());
-      else if (m.k === 'f' && linkClockRef.current.ready() && liveRef.current && t0.current) {
-        const tl = linkClockRef.current.toLocal(m.t) - t0.current; const fr = decodeFrame(m);
+      else if (m.k === 'f' && liveRef.current && t0.current && (m.w || linkClockRef.current.ready())) {
+        // the remote moment on this device's clock: the pings' offset on the direct link; through the RELAY (round trips
+        // of ~1 s spoil the pings) the two devices' own wall clocks (phones / computers keep them to the network time)
+        const useWall = m.w && (link.transport === 'relay' || !linkClockRef.current.ready());
+        const tl = (useWall ? m.w - Date.now() + nowMs() : linkClockRef.current.toLocal(m.t)) - t0.current; const fr = decodeFrame(m);
         liveRef.current.push(fr, tl, nowMs() - t0.current);
         track2Ref.current?.push(tl, fr, fr.lock);
       }
@@ -547,7 +551,8 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
     if (!live || step === 'setup') return undefined;
     const id = setInterval(() => {
       const lf = liveRef.current; const tn = nowMs() - t0.current;
-      setLinkInfo(lf ? { state: lf.state(tn), remoteLock: lf.remoteLock(), rtt: linkClockRef.current.rtt(), teams: lf.teams(), stats: lf.stats() } : { state: 'none' });
+      const relay = liveCfgRef.current.transport === 'relay';
+      setLinkInfo(lf ? { state: lf.state(tn, relay ? 4000 : 1500), remoteLock: lf.remoteLock(), rtt: linkClockRef.current.rtt(), teams: lf.teams(), stats: lf.stats() } : { state: 'none', sent: sentRef.current });
     }, 1000);
     return () => clearInterval(id);
   }, [live, step]);
@@ -809,9 +814,13 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
       trackRef.current?.push(fileUrl && v && !lc.live ? v.currentTime * 1000 : now, { ball, players }, lockNow);
       if (tick % 10 === 0) setLockPct(trackRef.current?.lockPct() ?? 0);
       // TWO PHONES LIVE: the secondary sends this frame (its own clock + its lock); the primary judges the MERGED frame
-      if (lc.live && lc.linkRole === 'secondary') lc.send(encodeFrame(nowMs(), { ball, players }, lockNow));
-      const merged = lc.live && lc.linkRole === 'primary' && liveRef.current ? liveRef.current.fuse({ t: now, ball, players }, now, !!H) : null;
-      const fresh = refRef.current.update(merged?.frame || { t: now, ball, players });
+      if (lc.live && lc.linkRole === 'secondary' && lc.send({ ...encodeFrame(nowMs(), { ball, players }, lockNow), w: Date.now() })) sentRef.current += 1;
+      let fresh;
+      if (lc.live && lc.linkRole === 'primary' && liveRef.current) {
+        // through the RELAY the other side's frames arrive ~1 s late: this device's frame waits 1.5 s, then both merge
+        if (lc.transport === 'relay') { fresh = []; for (const r of liveRef.current.fuseDelayed({ t: now, ball, players }, now, !!H, 1500)) fresh.push(...refRef.current.update(r.frame)); }
+        else fresh = refRef.current.update(liveRef.current.fuse({ t: now, ball, players }, now, !!H).frame);
+      } else fresh = refRef.current.update({ t: now, ball, players });
       // THE FAR-SIDE KICK-IN from the GRASS EDGE (owner 12-07, option 1) — only without a pitch lock (a lock's own
       // exits take over): the ball clearly beyond the edge ≥ 1 s, not at a goal, not in someone's hands
       if (AUTO_LINE_RULES && !H && b?.detected) {
@@ -1529,8 +1538,22 @@ export default function AmputeeRefereeScreen({ isHe = true, onExit, initialFile 
                 <div>{isHe ? `צד 1 (הטלפון הזה): ${H ? '🔒 נעול' : '🔓 לא נעול'} · צד 2: ${linkInfo.remoteLock == null ? '—' : linkInfo.remoteLock ? '🔒 נעול' : '🔓 לא נעול'} · שעון: ${linkInfo.rtt != null ? `מסונכרן (±${Math.round(linkInfo.rtt / 2)} מ״ש)` : 'מסתנכרן…'} · קבוצות: ${linkInfo.teams?.n ? `${linkInfo.teams.swapped ? 'האותיות של צד 2 הוחלפו' : 'מיושרות'} (${linkInfo.teams.agree}% התאמה)` : 'עוד לא נבדק'}${linkInfo.stats ? ` · ${linkInfo.stats.fused} רגעים אוחדו, הכדור הגיע רק מצד 2 ב-${linkInfo.stats.remoteOnlyBall}` : ''}${!H ? ' · האיחוד מחכה לנעילה של הטלפון הזה' : ''}` : ''}</div>
               )}
               {linkRole === 'secondary' && <div>{isHe ? `הצד הזה: ${H ? '🔒 נעול' : '🔓 לא נעול'} · ההחלטות מוצגות בטלפון הראשי` : ''}</div>}
+              {link.transport && <div>{link.transport === 'direct' ? (isHe ? '🔗 חיבור ישיר בין המכשירים' : 'Direct link') : (isHe ? '🛰️ חיבור דרך השרת של האפליקציה (החיבור הישיר נחסם) — ההחלטות מתעכבות ~1.5 ש׳ כדי לאחד את שני הצדדים' : 'Through the app\'s server')}</div>}
+              {link.reason && <div className="text-amber-900">{isHe ? `סיבת הכשל של החיבור הישיר: ${link.reason}` : link.reason}</div>}
+              {linkRole === 'primary' && linkInfo?.stats && (
+                <div className="text-gray-700">{isHe ? `📥 העברת נתונים: התקבלו ${linkInfo.stats.received} מסגרות${linkInfo.stats.latencyMs != null ? ` · עיכוב ~${linkInfo.stats.latencyMs} מ״ש` : ''} · במסגרת האחרונה: ${linkInfo.stats.lastPlayers} שחקנים, כדור ${linkInfo.stats.lastBall ? 'כן' : 'לא'}, ${linkInfo.stats.lastLock ? '🔒' : '🔓'} (ההעברה נבדקת גם בלי נעילה; האיחוד להחלטות — רק כששני הצדדים 🔒; לבדיקת איחוד כשהנעילה האוטומטית לא תופסת: "כיול קווי מגרש" ידני בכל מכשיר)` : ''}</div>
+              )}
+              {linkRole === 'secondary' && link.status === 'connected' && <div className="text-gray-700">{isHe ? `📤 נשלחו ${sentRef.current} מסגרות לטלפון הראשי (ההעברה עובדת גם בלי נעילה וגם על מעבד)` : ''}</div>}
               {link.error && <div className="text-red-700">{link.error}</div>}
-              {['disconnected', 'failed'].includes(link.status) && <button onClick={link.reconnect} className="underline font-bold">{isHe ? 'התחבר מחדש' : 'Reconnect'}</button>}
+              <div className="flex flex-wrap gap-3">
+                {link.transport !== 'relay' && link.status !== 'idle' && <button onClick={link.useRelay} className="underline font-bold">{isHe ? '🛰️ חבר דרך השרת' : 'Use the relay'}</button>}
+                {['disconnected', 'failed'].includes(link.status) && <button onClick={link.reconnect} className="underline font-bold">{isHe ? 'התחבר מחדש' : 'Reconnect'}</button>}
+              </div>
+              {link.diag?.steps?.length > 0 && (
+                <details><summary className="cursor-pointer text-gray-500">{isHe ? 'פרטי החיבור (לאבחון)' : 'Connection details'}</summary>
+                  <div className="font-mono text-[11px] text-gray-600" dir="rtl">{link.diag.steps.map((x, i) => <div key={i}>{x}</div>)}</div>
+                </details>
+              )}
             </div>
           )}
           {step !== 'setup' && (

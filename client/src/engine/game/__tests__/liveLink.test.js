@@ -79,3 +79,22 @@ describe('Live link — the fusion on the primary', () => {
     expect(calls.find(s => s.kind === 'kick_in')).toMatchObject({ to: 'B' });
   });
 });
+
+describe('Live link — the relay (late frames)', () => {
+  it('the primary\'s frame waits for the late remote frame, then they merge; the monitor shows the delay and the content', () => {
+    const lf = createLiveFusion({ placement: 'far_centre', P });
+    const out = [];
+    for (let i = 0; i < 30; i++) {
+      const t = i * 100;
+      // the remote frame of moment t arrives 1 s late (the relay)
+      if (i >= 10) { const tr = t - 1000; lf.push({ lock: 1, ball: rot({ x: 20, y: 20 }), players: [{ ...pl(0, 0, 'A'), foot: rot({ x: 19.6, y: 20 }) }] }, tr, t); }
+      out.push(...lf.fuseDelayed({ t, ball: null, players: [pl(19.5, 20, 'A')] }, t, true, 1500));
+    }
+    expect(out.length).toBe(15);                       // the frames of 0 … 1.4 s are judged at 1.5 … 2.9 s
+    expect(out.filter(r => r.fused).length).toBeGreaterThan(10);
+    expect(out[out.length - 1].frame.ball).toEqual({ x: 20, y: 20 });
+    expect(lf.stats().latencyMs).toBeGreaterThan(900);
+    expect(lf.stats()).toMatchObject({ lastPlayers: 1, lastBall: true, lastLock: 1 });
+    expect(lf.state(3000, 4000)).toBe('live');
+  });
+});
