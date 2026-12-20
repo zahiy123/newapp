@@ -1,0 +1,25 @@
+// THE COMMUNITY's OWN entry (Stage 6.0, owner 2026-12-20) — NOT the app's entry (src/main.jsx / App.jsx are not
+// touched): it mounts the community's routes /community and /co-training by itself. Today it is opened only by the
+// UI preview (harness/community/index.html). Wiring these routes into the app is a later step that needs the
+// owner's approval (it would change the app's App.jsx — the IRON LAW: stop and ask first).
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from '../context/AuthContext';
+import CommunityHome from './CommunityHome';
+import CoTrainingPlaceholder from './CoTrainingPlaceholder';
+import '../index.css';
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <AuthProvider>
+      <HashRouter>
+        <Routes>
+          <Route path="/community" element={<CommunityHome />} />
+          <Route path="/co-training" element={<CoTrainingPlaceholder />} />
+          <Route path="*" element={<Navigate to="/community" replace />} />
+        </Routes>
+      </HashRouter>
+    </AuthProvider>
+  </StrictMode>,
+);

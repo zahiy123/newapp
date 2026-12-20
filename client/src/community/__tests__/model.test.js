@@ -1,0 +1,77 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ageBandOf, levelsFor, buildProfile, buildShare, forbiddenKeys, pairId, DEFAULT_PRIVACY, PRIVACY_LEVELS } from '../model.js';
+import { COMMUNITY_FLAGS, communityOn } from '../flags.js';
+
+describe('Community 6.0 — the switch', () => {
+  it('every community switch is OFF', () => {
+    expect(Object.values(COMMUNITY_FLAGS).every(v => v === false)).toBe(true);
+    expect(communityOn()).toBe(false);
+  });
+});
+
+describe('Community 6.0 — age 14+', () => {
+  it('the band from the profile\'s age: under 14 / unknown → no community', () => {
+    expect(ageBandOf(30)).toBe('18+'); expect(ageBandOf(18)).toBe('18+');
+    expect(ageBandOf(14)).toBe('14-17'); expect(ageBandOf(17)).toBe('14-17');
+    expect(ageBandOf(13)).toBeNull(); expect(ageBandOf(undefined)).toBeNull(); expect(ageBandOf('abc')).toBeNull();
+    expect(levelsFor('18+')).toEqual(PRIVACY_LEVELS); expect(levelsFor('14-17')).toEqual(['only_me', 'friend']); expect(levelsFor(null)).toEqual([]);
+  });
+});
+
+describe('Community 6.0 — the profile', () => {
+  it('the visibility defaults to ONLY ME; a 14–17 profile is at most friend-visible; under 14 is refused', () => {
+    const a = buildProfile({ age: 30, displayName: 'דני' });
+    expect(a.ok).toBe(true); expect(a.doc).toEqual({ displayName: 'דני', visibility: DEFAULT_PRIVACY, ageBand: '18+' });
+    expect(buildProfile({ age: 15, displayName: 'נועה', visibility: 'forum' }).ok).toBe(false);
+    expect(buildProfile({ age: 15, displayName: 'נועה', visibility: 'friend' }).ok).toBe(true);
+    expect(buildProfile({ age: 12, displayName: 'קטן' }).errors[0]).toContain('14');
+    expect(buildProfile({ age: 30, displayName: 'x', photoUrl: 'data:image/png;base64,AA' }).ok).toBe(false);
+  });
+});
+
+describe('Community 6.0 — shares: privacy + never medical', () => {
+  const base = { owner: 'u1', ageBand: '18+', kind: 'progress_card' };
+  it('the level defaults to only me; friend needs a friend; group needs a group', () => {
+    expect(buildShare({ ...base, payload: { minutes: 30 } }).doc.level).toBe('only_me');
+    expect(buildShare({ ...base, level: 'friend', payload: {} }).ok).toBe(false);
+    expect(buildShare({ ...base, level: 'friend', to: 'u2', payload: {} }).ok).toBe(true);
+    expect(buildShare({ ...base, level: 'group', payload: {} }).ok).toBe(false);
+  });
+  it('a 14–17 user shares only with himself / a friend', () => {
+    expect(buildShare({ ...base, ageBand: '14-17', level: 'forum', payload: {} }).ok).toBe(false);
+    expect(buildShare({ ...base, ageBand: '14-17', level: 'friend', to: 'u2', payload: {} }).ok).toBe(true);
+    expect(buildShare({ ...base, ageBand: null, payload: {} }).ok).toBe(false);
+  });
+  it('pain / physio / scan / images are refused — by the whitelist AND by the deep scan', () => {
+    for (const bad of [{ painLevel: 4 }, { physioNotes: 'x' }, { scan: { knee: 90 } }, { repImage: 'data:image/jpeg;base64,xx' }, { clinicalLimits: 1 }, { video: 'x' }]) {
+      const r = buildShare({ ...base, payload: { minutes: 30, ...bad } });
+      expect(r.ok).toBe(false);
+    }
+    expect(forbiddenKeys({ a: { b: { painLog: [] } }, photoUrl: 'https://x' })).toEqual(['a.b.painLog']);
+    expect(forbiddenKeys({ text: 'data:image/png;base64,AA' })).toEqual(['text (data:)']);
+    expect(buildShare({ ...base, payload: { minutes: 30, workouts: 4, accuracyPct: 84, title: 'השבוע שלי', exercises: ['פלאנק'] } }).ok).toBe(true);
+  });
+  it('a pair id is the same from both sides', () => {
+    expect(pairId('bob', 'alice')).toBe('alice_bob'); expect(pairId('alice', 'bob')).toBe('alice_bob');
+  });
+});
+
+describe('Community 6.0 — the IRON LAW: complete separation', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const communityDir = join(here, '..');
+  const srcDir = join(communityDir, '..');
+  const files = (dir) => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : [p]; });
+  it('the community imports nothing from solo training or game mode', () => {
+    const forbidden = /from ['"][^'"]*(pages\/Training|engine\/(coachBrain|exercise|training|game|scan|clinical|catalog)|components\/(game|clinic)|hooks\/(usePose|useSpeech|useAICoach|useBallTracker|usePhoneLink)|config\/features)/;
+    for (const f of files(communityDir).filter(f => /\.(js|jsx)$/.test(f) && !f.includes('__tests__'))) {
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(forbidden);
+    }
+  });
+  it('nothing in the app imports the community (it is not in the app\'s build)', () => {
+    const app = files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir));
+    for (const f of app) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from ['"][^'"]*community\//);
+  });
+});

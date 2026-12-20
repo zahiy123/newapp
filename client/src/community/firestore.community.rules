@@ -1,0 +1,135 @@
+    // ============================================================
+    // THE COMMUNITY — Stage 6.0 (owner 2026-12-20). NEW COLLECTIONS ONLY — the rules above (users/{uid} and the
+    // portal) are NOT changed by this block. Kept as a separate fragment (client/src/community/) and merged into
+    // firestore.rules only when the owner approves deploying the community; tested merged on the emulator
+    // (firestore-tests/community.rules.test.js).
+    //   • AGE 14+: a community profile exists only for a user whose own profile (users/{uid}.age) is ≥ 14, with the band
+    //     that age gives ('14-17' / '18+'); no profile → no community write at all
+    //   • PRIVACY: 4 levels (only_me / friend / group / forum); a 14–17 user's profile and shares: only_me / friend
+    //   • NEVER medical: every document is a whitelist of fields (hasOnly) — pain, physio, scan, images cannot be written
+    //   • messages only between ACCEPTED friends; forum topics are server-made; a 14–17 user posts only in moderated
+    //     topics open to minors, held (approved = false) until the server's moderator approves
+    // ============================================================
+    function cSignedIn() { return request.auth != null; }
+    function cAge(uid) { return get(/databases/$(database)/documents/users/$(uid)).data.get('age', 0); }
+    function cBandFor(uid) { return cAge(uid) >= 18 ? '18+' : '14-17'; }
+    function cOldEnough(uid) { return exists(/databases/$(database)/documents/users/$(uid)) && cAge(uid) is number && cAge(uid) >= 14; }
+    function cMember(uid) { return exists(/databases/$(database)/documents/communityProfiles/$(uid)); }
+    function cBand(uid) { return get(/databases/$(database)/documents/communityProfiles/$(uid)).data.ageBand; }
+    function cPair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function cFriends(a, b) {
+      return exists(/databases/$(database)/documents/communityFriendships/$(cPair(a, b)))
+        && get(/databases/$(database)/documents/communityFriendships/$(cPair(a, b))).data.status == 'accepted';
+    }
+    function cLevels() { return ['only_me', 'friend', 'group', 'forum']; }
+    function cLevelOk(level, band) { return level in cLevels() && (band == '18+' || level in ['only_me', 'friend']); }
+    function cStr(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    match /communityProfiles/{uid} {
+      function profileOk(d) {
+        return d.keys().hasOnly(['displayName', 'sport', 'about', 'photoUrl', 'visibility', 'ageBand', 'createdAt', 'updatedAt'])
+          && d.keys().hasAll(['displayName', 'visibility', 'ageBand'])
+          && cStr(d.displayName, 40)
+          && d.ageBand == cBandFor(uid)
+          && cLevelOk(d.visibility, d.ageBand)
+          && (!('sport' in d) || d.sport in ['football', 'footballAmputee', 'basketball', 'basketballWheelchair', 'tennis', 'tennisWheelchair', 'fitness', 'rehabSport', 'rehab'])
+          && (!('about' in d) || (d.about is string && d.about.size() <= 200))
+          && (!('photoUrl' in d) || d.photoUrl == null || (d.photoUrl is string && d.photoUrl.matches('^https://.*') && d.photoUrl.size() <= 500));
+      }
+      allow create, update: if cSignedIn() && request.auth.uid == uid && cOldEnough(uid) && profileOk(request.resource.data);
+      allow delete: if cSignedIn() && request.auth.uid == uid;
+      allow read: if cSignedIn() && (request.auth.uid == uid
+        || (resource.data.visibility == 'friend' && cFriends(request.auth.uid, uid))
+        || (resource.data.visibility == 'forum' && resource.data.ageBand == '18+' && cMember(request.auth.uid)));
+    }
+
+    match /communityFriendships/{pid} {
+      function friendshipFieldsOk(d) {
+        return d.keys().hasOnly(['a', 'b', 'requestedBy', 'status', 'blockedBy', 'createdAt', 'updatedAt'])
+          && d.a is string && d.b is string && d.a < d.b && pid == d.a + '_' + d.b;
+      }
+      allow create: if cSignedIn() && cMember(request.auth.uid)
+        && friendshipFieldsOk(request.resource.data)
+        && request.auth.uid in [request.resource.data.a, request.resource.data.b]
+        && cMember(request.resource.data.a) && cMember(request.resource.data.b)
+        && request.resource.data.requestedBy == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && !('blockedBy' in request.resource.data);
+      allow update: if cSignedIn() && request.auth.uid in [resource.data.a, resource.data.b]
+        && friendshipFieldsOk(request.resource.data)
+        && request.resource.data.a == resource.data.a && request.resource.data.b == resource.data.b
+        && request.resource.data.requestedBy == resource.data.requestedBy
+        && (
+          // the OTHER side accepts a pending request
+          (resource.data.status == 'pending' && request.resource.data.status == 'accepted' && request.auth.uid != resource.data.requestedBy && !('blockedBy' in request.resource.data))
+          // either side blocks, at any time (and only the one who blocked may lift it — by deleting the doc)
+          || (request.resource.data.status == 'blocked' && request.resource.data.blockedBy == request.auth.uid)
+        );
+      allow read: if cSignedIn() && request.auth.uid in [resource.data.a, resource.data.b];
+      allow delete: if cSignedIn() && request.auth.uid in [resource.data.a, resource.data.b]
+        && (resource.data.status != 'blocked' || resource.data.blockedBy == request.auth.uid);
+    }
+
+    match /communityShares/{id} {
+      function payloadOk(p) {
+        return p is map && p.keys().hasOnly(['title', 'text', 'minutes', 'workouts', 'streakWeeks', 'accuracyPct', 'sport', 'exercises', 'periodDays'])
+          && (!('title' in p) || (p.title is string && p.title.size() <= 80))
+          && (!('text' in p) || (p.text is string && p.text.size() <= 280))
+          && (!('sport' in p) || (p.sport is string && p.sport.size() <= 280))
+          && (!('minutes' in p) || p.minutes is number) && (!('workouts' in p) || p.workouts is number)
+          && (!('streakWeeks' in p) || p.streakWeeks is number) && (!('accuracyPct' in p) || p.accuracyPct is number)
+          && (!('periodDays' in p) || p.periodDays is number)
+          && (!('exercises' in p) || (p.exercises is list && p.exercises.size() <= 10));
+      }
+      function shareOk(d) {
+        return d.keys().hasOnly(['owner', 'level', 'to', 'groupId', 'kind', 'payload', 'createdAt'])
+          && d.owner == request.auth.uid
+          && cLevelOk(d.level, cBand(request.auth.uid))
+          && d.kind in ['progress_card', 'workout_done', 'text']
+          && payloadOk(d.payload)
+          && (d.level != 'friend' || ('to' in d && d.to is string && cFriends(request.auth.uid, d.to)))
+          && (d.level != 'group' || ('groupId' in d && d.groupId is string));
+      }
+      allow create, update: if cSignedIn() && cMember(request.auth.uid) && shareOk(request.resource.data)
+        && (resource == null || resource.data.owner == request.auth.uid);
+      allow delete: if cSignedIn() && resource.data.owner == request.auth.uid;
+      // (the 'group' level: groups arrive in 6.3 — until then a group share is seen by its owner only)
+      allow read: if cSignedIn() && (resource.data.owner == request.auth.uid
+        || (resource.data.level == 'friend' && resource.data.to == request.auth.uid && cFriends(request.auth.uid, resource.data.owner))
+        || (resource.data.level == 'forum' && cMember(request.auth.uid)));
+    }
+
+    // private messages — ONLY between accepted friends (for everyone; this is also the 14–17 rule)
+    match /communityConversations/{pid}/messages/{mid} {
+      function inPair() { return request.auth.uid == pid.split('_')[0] || request.auth.uid == pid.split('_')[1]; }
+      function pairFriends() { return pid.split('_').size() == 2 && cFriends(pid.split('_')[0], pid.split('_')[1]); }
+      allow create: if cSignedIn() && inPair() && pairFriends()
+        && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && cStr(request.resource.data.text, 1000);
+      allow read: if cSignedIn() && inPair() && pairFriends();
+      allow update, delete: if false;
+    }
+
+    // the forum — the topics are made by the server (the owner as moderator); posts by members
+    match /communityForumTopics/{tid} {
+      allow read: if cSignedIn() && cMember(request.auth.uid);
+      allow write: if false;
+    }
+    match /communityForumPosts/{postId} {
+      function topic(t) { return get(/databases/$(database)/documents/communityForumTopics/$(t)).data; }
+      allow create: if cSignedIn() && cMember(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['author', 'topicId', 'text', 'approved', 'createdAt'])
+        && request.resource.data.author == request.auth.uid
+        && request.resource.data.topicId is string
+        && exists(/databases/$(database)/documents/communityForumTopics/$(request.resource.data.topicId))
+        && cStr(request.resource.data.text, 2000)
+        && request.resource.data.approved is bool
+        && (cBand(request.auth.uid) == '18+'
+          ? (request.resource.data.approved == false || !topic(request.resource.data.topicId).moderated)
+          : (topic(request.resource.data.topicId).minorsAllowed == true && topic(request.resource.data.topicId).moderated == true && request.resource.data.approved == false));
+      allow read: if cSignedIn() && cMember(request.auth.uid) && (resource.data.author == request.auth.uid
+        || (resource.data.approved == true && (cBand(request.auth.uid) == '18+' || topic(resource.data.topicId).minorsAllowed == true)));
+      allow delete: if cSignedIn() && resource.data.author == request.auth.uid;
+      allow update: if false;                      // (the moderator approves through the server)
+    }
