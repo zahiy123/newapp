@@ -246,3 +246,70 @@ test('6.5 CO-TRAINING: only two ACCEPTED friends open a session (the leader crea
   await assertFails(updateDoc(doc(as('bob'), 'communityCoSessions/123456'), { partner: 'carol' }));
   await assertFails(updateDoc(doc(as('alice'), 'communityCoSessions/123456'), { video: 'data:...' }));
 });
+
+// ---------- 6.4 TRAINING INVITATIONS ----------
+const HOUR = 3600000;
+const invite = (from, to, extra = {}) => ({ from, to, status: 'proposed', turn: to, rounds: 0, start: Date.now() + 26 * HOUR, minutes: 45, tz: 'Asia/Jerusalem', kind: 'co_training', sport: 'footballAmputee', lastBy: from, ...extra });
+
+test('6.4 INVITE: only to an ACCEPTED friend (a stranger / pending / blocked / a minor\'s non-friend cannot); a sane future time; never medical', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['carol', '18+'], ['dave', '18+'], ['teen', '14-17']);
+  await friends('alice', 'bob'); await friends('alice', 'carol', 'pending'); await friends('alice', 'dave', 'blocked'); await friends('teen', 'alice');
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityInvites/i1'), invite('alice', 'bob')));
+  await assertSucceeds(setDoc(doc(as('teen'), 'communityInvites/i2'), invite('teen', 'alice')));              // a minor → his accepted friend
+  await assertFails(setDoc(doc(as('teen'), 'communityInvites/i3'), invite('teen', 'bob')));                   // a minor → not his friend
+  await assertFails(setDoc(doc(as('alice'), 'communityInvites/i4'), invite('alice', 'carol')));               // pending
+  await assertFails(setDoc(doc(as('alice'), 'communityInvites/i5'), invite('alice', 'dave')));                // blocked
+  await assertFails(setDoc(doc(as('bob'), 'communityInvites/i6'), invite('alice', 'bob')));                   // in someone else's name
+  await assertFails(setDoc(doc(as('alice'), 'communityInvites/i7'), invite('alice', 'bob', { status: 'scheduled' })));   // self-accepted
+  await assertFails(setDoc(doc(as('alice'), 'communityInvites/i8'), invite('alice', 'bob', { start: Date.now() - HOUR })));   // the past
+  await assertFails(setDoc(doc(as('alice'), 'communityInvites/i9'), invite('alice', 'bob', { minutes: 300 })));
+  for (const bad of [{ painLevel: 6 }, { physioLimits: 'knee 90' }, { note: 'כואב לי 7 בברך' }, { note: 'data:image/png;base64,AA' }, { location: 'Tel Aviv street 5' }]) {
+    await assertFails(setDoc(doc(as('alice'), 'communityInvites/ibad'), invite('alice', 'bob', bad)));
+  }
+  await assertSucceeds(getDoc(doc(as('bob'), 'communityInvites/i1')));
+  await assertFails(getDoc(doc(as('carol'), 'communityInvites/i1')));                                         // a third person
+});
+
+test('6.4 FLOW: invite → another time → another time → the FINAL OK (the right side each time; at most 3 counters); cancel; decline', async () => {
+  await members(['alice', '18+'], ['bob', '18+']);
+  await friends('alice', 'bob');
+  const ref = (who) => doc(as(who), 'communityInvites/f1');
+  await assertSucceeds(setDoc(ref('alice'), invite('alice', 'bob')));
+  await assertFails(updateDoc(ref('alice'), { status: 'scheduled', lastBy: 'alice' }));                       // not her turn
+  const t1 = Date.now() + 50 * HOUR;
+  await assertFails(updateDoc(ref('bob'), { status: 'countered', turn: 'bob', rounds: 1, start: t1, lastBy: 'bob' }));   // the turn must move
+  await assertSucceeds(updateDoc(ref('bob'), { status: 'countered', turn: 'alice', rounds: 1, start: t1, lastBy: 'bob' }));
+  await assertFails(updateDoc(ref('bob'), { status: 'scheduled', lastBy: 'bob' }));                           // now alice's turn
+  await assertSucceeds(updateDoc(ref('alice'), { status: 'countered', turn: 'bob', rounds: 2, start: t1 + HOUR, lastBy: 'alice' }));
+  await assertSucceeds(updateDoc(ref('bob'), { status: 'countered', turn: 'alice', rounds: 3, start: t1 + 2 * HOUR, lastBy: 'bob' }));
+  await assertFails(updateDoc(ref('alice'), { status: 'countered', turn: 'bob', rounds: 4, start: t1 + 3 * HOUR, lastBy: 'alice' }));   // a 4th
+  await assertFails(updateDoc(ref('alice'), { status: 'scheduled', lastBy: 'alice', start: t1 }));           // accept must not move the time
+  await assertSucceeds(updateDoc(ref('alice'), { status: 'scheduled', lastBy: 'alice' }));                   // the final OK
+  await assertFails(updateDoc(ref('bob'), { status: 'countered', turn: 'alice', rounds: 3, start: t1, lastBy: 'bob' }));   // scheduled: no counter
+  await assertFails(updateDoc(ref('bob'), { status: 'cancelled', lastBy: 'alice' }));                         // in her name
+  await assertSucceeds(updateDoc(ref('bob'), { status: 'cancelled', lastBy: 'bob' }));                       // either cancels a scheduled one
+  await assertFails(updateDoc(ref('alice'), { status: 'scheduled', lastBy: 'alice' }));                       // closed
+  await assertFails(deleteDoc(ref('alice')));                                                                  // kept as history
+  // decline by the invitee; the inviter may only WITHDRAW an open one (not decline it)
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityInvites/f2'), invite('alice', 'bob')));
+  await assertFails(updateDoc(doc(as('alice'), 'communityInvites/f2'), { status: 'declined', lastBy: 'alice' }));
+  await assertSucceeds(updateDoc(doc(as('bob'), 'communityInvites/f2'), { status: 'declined', lastBy: 'bob' }));
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityInvites/f3'), invite('alice', 'bob')));
+  await assertFails(updateDoc(doc(as('bob'), 'communityInvites/f3'), { status: 'cancelled', lastBy: 'bob' }));   // his turn: decline, not withdraw
+  await assertSucceeds(updateDoc(doc(as('alice'), 'communityInvites/f3'), { status: 'cancelled', lastBy: 'alice' }));
+});
+
+test('6.4 LISTS: each one lists only his own invitations (sent / received); a block stops a pending one from being accepted', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['carol', '18+']);
+  await friends('alice', 'bob'); await friends('carol', 'bob');
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityInvites/l1'), invite('alice', 'bob')));
+  await assertSucceeds(setDoc(doc(as('carol'), 'communityInvites/l2'), invite('carol', 'bob')));
+  const { query, where } = await import('firebase/firestore');
+  await assertSucceeds(getDocs(query(collection(as('alice'), 'communityInvites'), where('from', '==', 'alice'))));
+  await assertSucceeds(getDocs(query(collection(as('bob'), 'communityInvites'), where('to', '==', 'bob'))));
+  await assertFails(getDocs(query(collection(as('alice'), 'communityInvites'), where('to', '==', 'bob'))));   // not hers
+  await assertFails(getDocs(collection(as('alice'), 'communityInvites')));                                    // no blanket read
+  await seed(async (db) => updateDoc(doc(db, 'communityFriendships/alice_bob'), { status: 'blocked', blockedBy: 'bob' }));
+  await assertFails(updateDoc(doc(as('bob'), 'communityInvites/l1'), { status: 'scheduled', lastBy: 'bob' }));
+  await assertSucceeds(updateDoc(doc(as('bob'), 'communityInvites/l1'), { status: 'declined', lastBy: 'bob' }));
+});

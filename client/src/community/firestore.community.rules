@@ -144,6 +144,54 @@
       allow read, delete: if cSignedIn() && request.auth.uid in [resource.data.leader, resource.data.partner];
     }
 
+    // (6.4) TRAINING INVITATIONS — only between ACCEPTED friends (for everyone; also the 14–17 rule). The same state
+    // machine as sessions/invite.js: proposed → (whose turn) accept → scheduled | counter (another time, the turn moves,
+    // at most 3) → … | decline; the waiting side withdraws an open one; either side cancels a scheduled one.
+    // ONLY who / when / the sport / a short clean note — never a medical field (hasOnly), never a pain score in the note.
+    match /communityInvites/{id} {
+      function invOk(d) {
+        return d.keys().hasOnly(['from', 'to', 'status', 'turn', 'rounds', 'start', 'minutes', 'tz', 'kind', 'sport', 'note', 'lastBy', 'createdAt', 'updatedAt'])
+          && d.keys().hasAll(['from', 'to', 'status', 'turn', 'rounds', 'start', 'minutes', 'tz', 'kind', 'lastBy'])
+          && d.from is string && d.to is string && d.from != d.to && d.turn in [d.from, d.to]
+          && d.status in ['proposed', 'countered', 'scheduled', 'declined', 'cancelled']
+          && d.rounds is int && d.rounds >= 0 && d.rounds <= 3
+          && d.start is int && d.minutes is int && d.minutes >= 15 && d.minutes <= 120
+          && cStr(d.tz, 64) && d.kind == 'co_training'
+          && (!('sport' in d) || d.sport in ['football', 'footballAmputee', 'basketball', 'basketballWheelchair', 'tennis', 'tennisWheelchair', 'fitness', 'rehabSport', 'rehab'])
+          && (!('note' in d) || (d.note is string && d.note.size() <= 140 && cCleanText(d.note)));
+      }
+      function inFuture(d) { return d.start > request.time.toMillis() && d.start < request.time.toMillis() + 7776000000; }
+      function onlyKeys(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
+      function openInv() { return resource.data.status in ['proposed', 'countered']; }
+      function myTurn() { return request.auth.uid == resource.data.turn; }
+      allow create: if cSignedIn() && invOk(request.resource.data)
+        && request.resource.data.from == request.auth.uid && request.resource.data.lastBy == request.auth.uid
+        && request.resource.data.status == 'proposed' && request.resource.data.turn == request.resource.data.to
+        && request.resource.data.rounds == 0 && inFuture(request.resource.data)
+        && cMember(request.auth.uid) && cMember(request.resource.data.to)
+        && cFriends(request.auth.uid, request.resource.data.to);
+      allow update: if cSignedIn() && request.auth.uid in [resource.data.from, resource.data.to]
+        && invOk(request.resource.data) && request.resource.data.lastBy == request.auth.uid
+        && (
+          // accept (the one whose turn it is) — still friends
+          (openInv() && myTurn() && request.resource.data.status == 'scheduled' && onlyKeys(['status', 'lastBy', 'updatedAt'])
+            && cFriends(resource.data.from, resource.data.to))
+          // another time (whose turn) — the turn moves to the other side, one more round, a valid future time
+          || (openInv() && myTurn() && request.resource.data.status == 'countered'
+            && request.resource.data.rounds == resource.data.rounds + 1
+            && request.resource.data.turn != request.auth.uid && inFuture(request.resource.data)
+            && onlyKeys(['status', 'turn', 'rounds', 'start', 'minutes', 'tz', 'note', 'lastBy', 'updatedAt'])
+            && cFriends(resource.data.from, resource.data.to))
+          // decline (whose turn)
+          || (openInv() && myTurn() && request.resource.data.status == 'declined' && onlyKeys(['status', 'lastBy', 'updatedAt']))
+          // cancel: the waiting side withdraws an open one; either side cancels a scheduled one
+          || (request.resource.data.status == 'cancelled' && onlyKeys(['status', 'lastBy', 'updatedAt'])
+            && ((openInv() && !myTurn()) || resource.data.status == 'scheduled'))
+        );
+      allow read: if cSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow delete: if false;                      // (kept as the pair's history)
+    }
+
     // private messages — ONLY between accepted friends (for everyone; this is also the 14–17 rule)
     match /communityConversations/{pid}/messages/{mid} {
       function inPair() { return request.auth.uid == pid.split('_')[0] || request.auth.uid == pid.split('_')[1]; }

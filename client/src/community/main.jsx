@@ -12,6 +12,7 @@ import SportsPreview from './SportsPreview';
 import FriendsPreview from './FriendsPreview';
 import ChatPreview from './ChatPreview';
 import CardPreview from './CardPreview';
+import InvitesPreview from './InvitesPreview';
 import '../index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/friends" element={<FriendsPreview />} />
           <Route path="/chat/:uid" element={<ChatPreview />} />
           <Route path="/card" element={<CardPreview />} />
+          <Route path="/invites" element={<InvitesPreview />} />
           <Route path="*" element={<Navigate to="/community" replace />} />
         </Routes>
       </HashRouter>

@@ -2,7 +2,8 @@
 // rules — firestore.community.rules — enforce the same). Nothing runs while the COMMUNITY switch is off.
 import { db } from '../services/firebase';
 import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { communityOn } from './flags';
+import { communityOn, COMMUNITY_FLAGS } from './flags';
+import { buildInvite, respond } from './sessions/invite';
 import { buildProfile, buildShare, pairId, ageBandOf } from './model';
 import { getDocs, deleteDoc, query, where, orderBy, limit as qLimit } from 'firebase/firestore';
 import { newFriendCode, isFriendCode, buildMessage, buildClassificationShare, friendshipState } from './model';
@@ -107,7 +108,7 @@ export async function listFriendships(uid) {
     const other = f.a === uid ? f.b : f.a;
     let profile = null; try { const p = await getDoc(doc(db, 'communityProfiles', other)); profile = p.exists() ? p.data() : null; } catch { /* not visible to me */ }
     let cls = null; try { const c = await getDoc(doc(db, 'communityClassifications', other)); cls = c.exists() ? c.data() : null; } catch { /* not shared with me */ }
-    out.push({ uid: other, state: friendshipState(f, uid), name: profile?.displayName || 'חבר', sport: profile?.sport || null, classification: cls?.label || null });
+    out.push({ uid: other, state: friendshipState(f, uid), name: profile?.displayName || 'חבר', sport: profile?.sport || null, band: profile?.ageBand || null, classification: cls?.label || null });
   }
   return out;
 }
@@ -148,4 +149,42 @@ export async function getClassificationShare(uid) {
   if (!communityOn()) throw off();
   const s = await getDoc(doc(db, 'communityClassifications', uid));
   return s.exists() ? s.data().visibility : 'hidden';
+}
+
+// ============================================================
+// Stage 6.4 (owner 2026-12-20): TRAINING INVITATIONS between accepted friends — behind the SESSIONS switch (off).
+// Every write passes sessions/invite.js first; the rules (communityInvites) enforce the same transitions.
+// ============================================================
+
+export const sessionsOn = () => communityOn() && COMMUNITY_FLAGS.SESSIONS === true;
+const sessionsOff = () => new Error('הזימון כבוי (מתג SESSIONS)');
+
+/** Invite an ACCEPTED friend to a co-training at a time. → { ok, id } | { ok: false, reason } */
+export async function sendInvite(uid, { to, friendState, start, minutes, tz, sport, note }) {
+  if (!sessionsOn()) throw sessionsOff();
+  const r = buildInvite({ from: uid, to, friendState, start, minutes, tz, sport, note });
+  if (!r.ok) return r;
+  const ref = await addDoc(collection(db, 'communityInvites'), { ...r.doc, createdAt: serverTimestamp() });
+  return { ok: true, id: ref.id };
+}
+
+/** Accept / counter (another time) / decline / cancel. → { ok } | { ok: false, reason } */
+export async function respondToInvite(uid, inv, action, opts = {}) {
+  if (!sessionsOn()) throw sessionsOff();
+  const r = respond(inv, uid, action, opts);
+  if (!r.ok) return r;
+  await updateDoc(doc(db, 'communityInvites', inv.id), { ...r.changes, updatedAt: serverTimestamp() });
+  return { ok: true };
+}
+
+/** My invitations (sent + received), the soonest first. */
+export async function listInvites(uid) {
+  if (!sessionsOn()) throw sessionsOff();
+  const [qa, qb] = await Promise.all([
+    getDocs(query(collection(db, 'communityInvites'), where('from', '==', uid))),
+    getDocs(query(collection(db, 'communityInvites'), where('to', '==', uid))),
+  ]);
+  const seen = new Map();
+  for (const d of [...qa.docs, ...qb.docs]) { const x = d.data(); if (x && (x.from === uid || x.to === uid)) seen.set(d.id, { id: d.id, ...x }); }
+  return [...seen.values()].sort((a, b) => a.start - b.start);
 }

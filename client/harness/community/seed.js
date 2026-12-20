@@ -17,3 +17,13 @@ await setDoc(doc(db, 'communityFriendships/demo-user_demo-yossi'), { a: 'demo-us
 await setDoc(doc(db, 'communityClassifications/demo-noa'), { visibility: 'forum', key: 'football|leg|aided', label: 'כדורגל קטועים · קטיעת רגל ימין מעל הברך · תותבת' });
 await setDoc(doc(db, 'communityConversations/demo-user_demo-yossi/messages/m1'), { from: 'demo-yossi', text: 'היי דני, מתאמנים מחר?', createdAt: T(30) });
 await setDoc(doc(db, 'communityConversations/demo-user_demo-yossi/messages/m2'), { from: 'demo-user', text: 'כן, ב-7 בערב', createdAt: T(25) });
+
+// (6.4) invitations in every state — from both sides (the store is per tab: the two-sided flow is proven on the emulator)
+const at = (days, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d.getTime(); };
+const soon = Math.round((Date.now() + 40 * 60000) / 60000) * 60000;
+const TZ = 'Asia/Jerusalem';
+await setDoc(doc(db, 'communityInvites/inv-1'), { from: 'demo-yossi', to: 'demo-user', status: 'proposed', turn: 'demo-user', rounds: 0, start: at(1, 18), minutes: 45, tz: TZ, kind: 'co_training', sport: 'football', note: 'נעשה כוח?', lastBy: 'demo-yossi' });
+await setDoc(doc(db, 'communityInvites/inv-2'), { from: 'demo-user', to: 'demo-yossi', status: 'countered', turn: 'demo-user', rounds: 1, start: at(2, 19, 30), minutes: 30, tz: TZ, kind: 'co_training', sport: 'footballAmputee', lastBy: 'demo-yossi' });
+await setDoc(doc(db, 'communityInvites/inv-3'), { from: 'demo-user', to: 'demo-yossi', status: 'scheduled', turn: 'demo-yossi', rounds: 0, start: soon, minutes: 30, tz: TZ, kind: 'co_training', sport: 'footballAmputee', lastBy: 'demo-yossi' });
+await setDoc(doc(db, 'communityInvites/inv-4'), { from: 'demo-user', to: 'demo-yossi', status: 'proposed', turn: 'demo-yossi', rounds: 0, start: at(3, 17), minutes: 60, tz: TZ, kind: 'co_training', sport: 'footballAmputee', lastBy: 'demo-user' });
+await setDoc(doc(db, 'communityInvites/inv-5'), { from: 'demo-yossi', to: 'demo-user', status: 'declined', turn: 'demo-user', rounds: 0, start: at(-2, 18), minutes: 45, tz: TZ, kind: 'co_training', sport: 'football', lastBy: 'demo-user' });
