@@ -129,6 +129,21 @@
         || (resource.data.visibility == 'forum' && cMember(request.auth.uid) && cBand(uid) == '18+'));
     }
 
+    // (6.5) CO-TRAINING — the one-time handshake of two ACCEPTED friends' live link (the video never passes here)
+    match /communityCoSessions/{code} {
+      function sessOk(d) {
+        return d.keys().hasOnly(['leader', 'partner', 'offer', 'answer', 'at'])
+          && d.leader is string && d.partner is string && d.leader != d.partner
+          && cFriends(d.leader, d.partner);
+      }
+      allow create: if cSignedIn() && code.matches('^[0-9]{6}$') && sessOk(request.resource.data)
+        && request.resource.data.leader == request.auth.uid;
+      allow update: if cSignedIn() && request.auth.uid in [resource.data.leader, resource.data.partner]
+        && sessOk(request.resource.data)
+        && request.resource.data.leader == resource.data.leader && request.resource.data.partner == resource.data.partner;
+      allow read, delete: if cSignedIn() && request.auth.uid in [resource.data.leader, resource.data.partner];
+    }
+
     // private messages — ONLY between accepted friends (for everyone; this is also the 14–17 rule)
     match /communityConversations/{pid}/messages/{mid} {
       function inPair() { return request.auth.uid == pid.split('_')[0] || request.auth.uid == pid.split('_')[1]; }

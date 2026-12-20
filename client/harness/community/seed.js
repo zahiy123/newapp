@@ -6,6 +6,7 @@ import { doc, setDoc } from 'firebase/firestore';
 
 const T = (min) => ({ toMillis: () => Date.now() - min * 60000, toDate: () => new Date(Date.now() - min * 60000) });
 await setDoc(doc(db, 'users/demo-noa'), { age: 24 });
+await setDoc(doc(db, 'communityProfiles/demo-user'), { displayName: 'דני', visibility: 'only_me', ageBand: '18+', sport: 'footballAmputee' });
 await setDoc(doc(db, 'users/demo-yossi'), { age: 16 });
 await setDoc(doc(db, 'communityProfiles/demo-noa'), { displayName: 'נועה', visibility: 'forum', ageBand: '18+', sport: 'footballAmputee' });
 await setDoc(doc(db, 'communityProfiles/demo-yossi'), { displayName: 'יוסי', visibility: 'friend', ageBand: '14-17', sport: 'football' });

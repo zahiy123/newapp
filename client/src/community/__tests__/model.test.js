@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ageBandOf, levelsFor, buildProfile, buildShare, forbiddenKeys, pairId, DEFAULT_PRIVACY, PRIVACY_LEVELS } from '../model.js';
 import { COMMUNITY_FLAGS, communityOn } from '../flags.js';
@@ -64,10 +64,19 @@ describe('Community 6.0 — the IRON LAW: complete separation', () => {
   const communityDir = join(here, '..');
   const srcDir = join(communityDir, '..');
   const files = (dir) => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : [p]; });
-  it('the community imports nothing from solo training or game mode', () => {
-    const forbidden = /from ['"][^'"]*(pages\/Training|engine\/(coachBrain|exercise|training|game|scan|clinical|catalog)|components\/(game|clinic)|hooks\/(usePose|useSpeech|useAICoach|useBallTracker|usePhoneLink)|config\/features)/;
+  it('the community imports from outside its folder ONLY an explicit list of shared modules, used AS IS — never game mode, Training.jsx, the coach brain\'s internals or the app\'s switches', () => {
+    // (6.5, the owner: "the app's coach for two — a separate layer that calls the existing coach as is") — read-only use
+    const ALLOWED = ['context/AuthContext', 'services/firebase', 'index.css', 'hooks/usePose', 'hooks/useSpeech', 'utils/aiCoach', 'utils/exerciseAnalysis'];
+    const forbidden = /(pages\/Training|engine\/(coachBrain|game)|components\/(game|clinic)|hooks\/(usePhoneLink|useBallTracker|useCrutchDetection|usePlayerDetection|useAICoach)|config\/features)/;
     for (const f of files(communityDir).filter(f => /\.(js|jsx)$/.test(f) && !f.includes('__tests__'))) {
-      expect(readFileSync(f, 'utf8'), f).not.toMatch(forbidden);
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(forbidden);
+      for (const m of src.matchAll(/from ['"](\.{1,2}\/[^'"]+)['"]/g)) {
+        const abs = resolve(dirname(f), m[1]);
+        if (abs.startsWith(communityDir)) continue;                                   // the community's own files
+        const rel = abs.slice(srcDir.length + 1).split(String.fromCharCode(92)).join('/').replace(/\.(jsx?|css)$/, '');
+        expect(ALLOWED.includes(rel) || ALLOWED.includes(`${rel}.css`), `${f} → ${m[1]}`).toBe(true);
+      }
     }
   });
   it('the community uses NO style class the app does not already use — the live site\'s CSS stays the same (Tailwind scans every file)', () => {

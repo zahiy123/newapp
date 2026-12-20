@@ -230,3 +230,19 @@ test('6.2 CLASSIFICATION: hidden by default (no document); shared only at the ch
   await assertFails(setDoc(doc(as('bob'), 'communityClassifications/alice'), cls('forum')));                    // someone else's
   await assertSucceeds(deleteDoc(doc(as('alice'), 'communityClassifications/alice')));                          // back to hidden
 });
+
+test('6.5 CO-TRAINING: only two ACCEPTED friends open a session (the leader creates it); only they read / answer it; the pair cannot be changed', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['carol', '18+'], ['teen', '14-17']);
+  await friends('alice', 'bob');
+  const sess = (leader, partner, extra = {}) => ({ leader, partner, offer: { type: 'offer', sdp: 'x', id: '1' }, answer: null, ...extra });
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityCoSessions/123456'), sess('alice', 'bob')));
+  await assertFails(setDoc(doc(as('alice'), 'communityCoSessions/223456'), sess('alice', 'carol')));      // not friends
+  await assertFails(setDoc(doc(as('teen'), 'communityCoSessions/323456'), sess('teen', 'bob')));          // a minor, not his friend
+  await assertFails(setDoc(doc(as('bob'), 'communityCoSessions/423456'), sess('alice', 'bob')));          // not the leader
+  await assertFails(setDoc(doc(as('alice'), 'communityCoSessions/abc'), sess('alice', 'bob')));           // a bad code
+  await assertSucceeds(getDoc(doc(as('bob'), 'communityCoSessions/123456')));
+  await assertFails(getDoc(doc(as('carol'), 'communityCoSessions/123456')));
+  await assertSucceeds(updateDoc(doc(as('bob'), 'communityCoSessions/123456'), { answer: { type: 'answer', sdp: 'y', for: '1' } }));
+  await assertFails(updateDoc(doc(as('bob'), 'communityCoSessions/123456'), { partner: 'carol' }));
+  await assertFails(updateDoc(doc(as('alice'), 'communityCoSessions/123456'), { video: 'data:...' }));
+});

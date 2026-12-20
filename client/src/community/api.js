@@ -107,7 +107,7 @@ export async function listFriendships(uid) {
     const other = f.a === uid ? f.b : f.a;
     let profile = null; try { const p = await getDoc(doc(db, 'communityProfiles', other)); profile = p.exists() ? p.data() : null; } catch { /* not visible to me */ }
     let cls = null; try { const c = await getDoc(doc(db, 'communityClassifications', other)); cls = c.exists() ? c.data() : null; } catch { /* not shared with me */ }
-    out.push({ uid: other, state: friendshipState(f, uid), name: profile?.displayName || 'חבר', classification: cls?.label || null });
+    out.push({ uid: other, state: friendshipState(f, uid), name: profile?.displayName || 'חבר', sport: profile?.sport || null, classification: cls?.label || null });
   }
   return out;
 }

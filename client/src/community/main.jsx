@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import CommunityHome from './CommunityHome';
-import CoTrainingPlaceholder from './CoTrainingPlaceholder';
+import CoTrainingScreen from './coTraining/CoTrainingScreen';
 import SportsPreview from './SportsPreview';
 import FriendsPreview from './FriendsPreview';
 import ChatPreview from './ChatPreview';
@@ -20,7 +20,7 @@ createRoot(document.getElementById('root')).render(
       <HashRouter>
         <Routes>
           <Route path="/community" element={<CommunityHome />} />
-          <Route path="/co-training" element={<CoTrainingPlaceholder />} />
+          <Route path="/co-training" element={<CoTrainingScreen />} />
           <Route path="/sports" element={<SportsPreview />} />
           <Route path="/friends" element={<FriendsPreview />} />
           <Route path="/chat/:uid" element={<ChatPreview />} />
