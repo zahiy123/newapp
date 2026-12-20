@@ -67,6 +67,7 @@ export default function CommunityHome() {
         <div className="font-medium">לעולם לא משותף, בשום רמה:</div>
         <ul className="list-disc ps-5">{NEVER.map(n => <li key={n}>{n}</li>)}</ul>
       </div>
+      <Link to="/sports" className="text-sm underline">הענפים והסיווג ←</Link>
       <Link to="/co-training" className="text-sm underline">אימון משותף ←</Link>
     </div>
   );

@@ -14,6 +14,8 @@
 // any image / video data — every document is a WHITELIST of fields; anything else is refused.
 // ============================================================
 
+import { shareableFor, SPORT_MODES } from './sports.js';
+
 export const PRIVACY = Object.freeze({ ONLY_ME: 'only_me', FRIEND: 'friend', GROUP: 'group', FORUM: 'forum' });
 export const PRIVACY_LEVELS = Object.freeze([PRIVACY.ONLY_ME, PRIVACY.FRIEND, PRIVACY.GROUP, PRIVACY.FORUM]);
 export const DEFAULT_PRIVACY = PRIVACY.ONLY_ME;
@@ -92,7 +94,7 @@ export function buildProfile({ age, displayName, sport, about, photoUrl, visibil
  * Something to share (a progress card / a finished workout / a short text): the level defaults to only me; a minor
  * may share only with himself / one friend; 'friend' needs the friend; the payload is a whitelist. Returns { ok, doc, errors }.
  */
-export function buildShare({ owner, ageBand, level, to, groupId, kind, payload } = {}) {
+export function buildShare({ owner, ageBand, level, to, groupId, kind, payload, sport } = {}) {
   const errors = [];
   const lvl = level || DEFAULT_PRIVACY;
   if (!owner) errors.push('אין משתמש');
@@ -103,6 +105,11 @@ export function buildShare({ owner, ageBand, level, to, groupId, kind, payload }
   if (!SHARE_KINDS.includes(kind)) errors.push('סוג שיתוף לא מוכר');
   const p = payload || {};
   for (const k of Object.keys(p)) if (!PAYLOAD_FIELDS.includes(k)) errors.push(`השדה "${k}" לא יכול להיות משותף`);
+  // (6.1) the member's sport / mode may only NARROW what is shared — rehab: no exercise names, no sport
+  if (sport != null) {
+    if (!SPORT_MODES[sport]) errors.push('ענף לא מוכר');
+    else for (const k of Object.keys(p)) if (PAYLOAD_FIELDS.includes(k) && !shareableFor(sport).includes(k)) errors.push(`ב${SPORT_MODES[sport].he} לא משתפים את "${k}"`);
+  }
   const bad = forbiddenKeys(p);
   if (bad.length) errors.push(`מידע רפואי / פרטי לא משותף לעולם: ${bad.join(', ')}`);
   for (const k of ['text', 'title', 'sport']) if (p[k] != null && !(typeof p[k] === 'string' && p[k].length <= (k === 'title' ? LIMITS.title : LIMITS.payloadText))) errors.push(`"${k}" ארוך מדי`);

@@ -8,6 +8,7 @@ import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import CommunityHome from './CommunityHome';
 import CoTrainingPlaceholder from './CoTrainingPlaceholder';
+import SportsPreview from './SportsPreview';
 import '../index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -17,6 +18,7 @@ createRoot(document.getElementById('root')).render(
         <Routes>
           <Route path="/community" element={<CommunityHome />} />
           <Route path="/co-training" element={<CoTrainingPlaceholder />} />
+          <Route path="/sports" element={<SportsPreview />} />
           <Route path="*" element={<Navigate to="/community" replace />} />
         </Routes>
       </HashRouter>
