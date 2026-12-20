@@ -1,0 +1,89 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { forumTextProblem, buildPost, buildReply, buildReport, canPostIn, visibleTopics, heldFor, classLabelFor, MEDICAL_SRC, MEDIA_SRC, POST_MAX } from '../forum/forum.js';
+import { COMMUNITY_FLAGS } from '../flags.js';
+
+const OPEN = { id: 'general', moderated: false, minorsAllowed: false };
+const REHAB = { id: 'rehab', moderated: true, minorsAllowed: false };
+const YOUTH = { id: 'youth', moderated: true, minorsAllowed: true };
+const ADULT = { author: 'noa', authorName: 'נועה', band: '18+' };
+const TEEN = { author: 'yossi', authorName: 'יוסי', band: '14-17' };
+
+describe('6.3 — the switch', () => {
+  it('the app\'s forum switch (and SESSIONS) stay OFF', () => {
+    expect(COMMUNITY_FLAGS.COMMUNITY_FORUM).toBe(false);
+    expect(COMMUNITY_FLAGS.SESSIONS).toBe(false);
+  });
+});
+
+describe('6.3 — text only, never pain / medical', () => {
+  it('refuses a personal pain report, physio limits, a diagnosis, surgery, medication (Hebrew + English)', () => {
+    for (const t of ['כואב לי בגדם אחרי האימון', 'יש לי כאב בגב', 'הפיזיותרפיסט שלי אמר לא לרוץ', 'המגבלות שלי הן כיפוף עד 90', 'אסור לי לכופף את הברך',
+      'אובחנתי עם דלקת', 'עברתי ניתוח בחודש שעבר', 'אני לוקחת תרופות', 'My physio said no', 'it hurts after the game', 'I am in pain']) {
+      expect(forumTextProblem(t), t).toContain('רפואי');
+    }
+    expect(forumTextProblem('כאב 7 היום')).toContain('כאב');                          // a pain score (6.2's rule)
+  });
+  it('refuses files, images, HTML and embedded data', () => {
+    for (const t of ['תראו https://x.com/a/photo.jpg', 'הסרטון: https://x.com/v.mp4', 'המסמך https://x.com/a.pdf', '<img src=x>', '<b>שלום</b>', 'data:image/png;base64,AAAA']) {
+      expect(forumTextProblem(t), t).toBeTruthy();
+    }
+  });
+  it('lets ordinary sport talk through (questions, tips, a normal link)', () => {
+    for (const t of ['איך מחזקים את רגל הבעיטה?', 'טיפ: חימום של 10 דקות לפני משחק', 'איך נמנעים מכאבי גב באימון כוח?', 'מי מגיע בשבת? https://example.com/schedule', 'הקביים שלי חדשים']) {
+      expect(forumTextProblem(t), t).toBeNull();
+    }
+    expect(forumTextProblem('')).toBeTruthy();
+    expect(forumTextProblem('א'.repeat(POST_MAX + 1))).toContain(String(POST_MAX));
+  });
+  it('the database rules carry the SAME patterns, verbatim (the app and the rules cannot drift)', () => {
+    const rules = readFileSync(new URL('../firestore.community.rules', import.meta.url), 'utf8');
+    expect(rules).toContain(`'(?s).*(${MEDICAL_SRC}).*'`);
+    expect(rules).toContain(`'(?s).*(${MEDIA_SRC}).*'`);
+  });
+});
+
+describe('6.3 — 14–17 limits + moderation', () => {
+  it('a minor sees and writes only in moderated topics open to minors; an adult everywhere', () => {
+    expect(visibleTopics([OPEN, REHAB, YOUTH], '14-17').map(t => t.id)).toEqual(['youth']);
+    expect(visibleTopics([OPEN, REHAB, YOUTH], '18+')).toHaveLength(3);
+    expect([canPostIn(OPEN, '14-17'), canPostIn(REHAB, '14-17'), canPostIn(YOUTH, '14-17')]).toEqual([false, false, true]);
+    expect(canPostIn(OPEN, null)).toBe(false);
+  });
+  it('held for the moderator: a minor always; anyone in a moderated topic; an adult in an open topic → published', () => {
+    expect([heldFor(OPEN, '18+'), heldFor(REHAB, '18+'), heldFor(YOUTH, '14-17')]).toEqual([false, true, true]);
+    expect(buildPost({ ...ADULT, topicId: 'general', topic: OPEN, text: 'שלום' }).doc).toMatchObject({ approved: true, minorsOk: false });
+    expect(buildPost({ ...ADULT, topicId: 'rehab', topic: REHAB, text: 'שלום' }).doc.approved).toBe(false);
+    expect(buildPost({ ...TEEN, topicId: 'youth', topic: YOUTH, text: 'היי' }).doc).toMatchObject({ approved: false, minorsOk: true });
+    expect(buildPost({ ...TEEN, topicId: 'general', topic: OPEN, text: 'היי' }).reason).toContain('14–17');
+  });
+  it('the classification next to a post: only an adult who shares it at the forum level and asks; never a minor', () => {
+    const share = { visibility: 'forum', label: 'כדורגל קטועים · קטיעת רגל שמאל' };
+    expect(classLabelFor({ band: '18+', classShare: share, show: true })).toBe(share.label);
+    expect(classLabelFor({ band: '18+', classShare: share, show: false })).toBeNull();
+    expect(classLabelFor({ band: '18+', classShare: { ...share, visibility: 'friend' }, show: true })).toBeNull();
+    expect(classLabelFor({ band: '14-17', classShare: share, show: true })).toBeNull();
+    expect(buildPost({ ...TEEN, topicId: 'youth', topic: YOUTH, text: 'היי', classShare: share, showClass: true }).doc).not.toHaveProperty('classLabel');
+    expect(buildPost({ ...ADULT, topicId: 'general', topic: OPEN, text: 'שלום', classShare: share, showClass: true }).doc.classLabel).toBe(share.label);
+  });
+  it('a post / title with medical content is refused; no unknown field is ever written', () => {
+    expect(buildPost({ ...ADULT, topicId: 'general', topic: OPEN, title: 'הפיזיו שלי', text: 'שאלה' }).ok).toBe(false);
+    expect(Object.keys(buildPost({ ...ADULT, topicId: 'general', topic: OPEN, title: 'שאלה', text: 'שלום' }).doc).sort())
+      .toEqual(['approved', 'author', 'authorName', 'minorsOk', 'text', 'title', 'topicId']);
+  });
+});
+
+describe('6.3 — replies + reports', () => {
+  const post = { id: 'p1', topicId: 'youth', approved: true, minorsOk: true };
+  it('a reply only to an approved post, in the post\'s topic, with the same minors flag; held as the post would be', () => {
+    expect(buildReply({ ...TEEN, post, postId: 'p1', topic: YOUTH, text: 'גם אני' }).doc).toMatchObject({ postId: 'p1', topicId: 'youth', approved: false, minorsOk: true });
+    expect(buildReply({ ...ADULT, post: { ...post, approved: false }, postId: 'p1', topic: YOUTH, text: 'x' }).ok).toBe(false);
+    expect(buildReply({ ...TEEN, post: { ...post, topicId: 'general', minorsOk: false }, postId: 'p1', topic: OPEN, text: 'x' }).ok).toBe(false);
+    expect(buildReply({ ...ADULT, post, postId: 'p1', topic: YOUTH, text: 'כואב לי גם' }).ok).toBe(false);
+  });
+  it('a report: a known reason and target only', () => {
+    expect(buildReport({ reporter: 'noa', kind: 'post', targetId: 'p1', reason: 'medical' }).ok).toBe(true);
+    expect(buildReport({ reporter: 'noa', kind: 'user', targetId: 'p1', reason: 'medical' }).ok).toBe(false);
+    expect(buildReport({ reporter: 'noa', kind: 'post', targetId: 'p1', reason: 'boring' }).ok).toBe(false);
+  });
+});

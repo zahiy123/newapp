@@ -205,25 +205,89 @@
       allow update, delete: if false;
     }
 
-    // the forum — the topics are made by the server (the owner as moderator); posts by members
+    // (6.3) THE FORUM — the topics are made by the server (the owner as moderator); members write POSTS and REPLIES,
+    // TEXT ONLY, never pain / medical (the SAME patterns as community/forum/forum.js — MEDICAL_SRC / MEDIA_SRC, verbatim),
+    // "well done" (kudos) and REPORTS (to the moderator — nobody else reads them). Nothing is edited after posting.
+    //   • an adult: any topic; held (approved = false) in a moderated one
+    //   • 14–17: only moderated topics open to minors, always held; reads only those (minorsOk — copied from the topic,
+    //     checked on write); never a classification label next to his post
+    //   • a classification label only from the adult's own forum-level classification share (6.2), the same label
+    function cForumClean(t) {
+      return cCleanText(t)
+        && !t.matches('(?s).*(כואב לי|כואבת לי|יש לי כאב|סובל מכאב|סובלת מכאב|כאבים שלי|הפיזיותרפיסט שלי|הפיזיותרפיסטית שלי|הפיזיו שלי|המטפל שלי אסר|המטפלת שלי אסרה|המגבלה שלי|המגבלות שלי|אסור לי לכופף|אסור לי להעמיס|אובחנתי|האבחנה שלי|עברתי ניתוח|הניתוח שלי|התרופות שלי|אני לוקח תרופ|אני לוקחת תרופ|אני לוקח כדור|אני לוקחת כדור|הסריקה שלי|[Mm]y pain|[Mm]y physio|[Mm]y diagnosis|[Mm]y surgery|[Mm]y medication|[Ii]t hurts|in pain).*')
+        && !t.matches('(?s).*(<[a-zA-Z/]|https?://[^ ]+[.](png|jpg|jpeg|gif|webp|heic|mp4|mov|avi|pdf|doc|docx)).*');
+    }
+    function cTopic(t) { return get(/databases/$(database)/documents/communityForumTopics/$(t)).data; }
+    function cMyName() { return get(/databases/$(database)/documents/communityProfiles/$(request.auth.uid)).data.displayName; }
+    function cForumRead(d) {
+      return cSignedIn() && cMember(request.auth.uid)
+        && (d.author == request.auth.uid || (d.approved == true && (cBand(request.auth.uid) == '18+' || d.minorsOk == true)));
+    }
     match /communityForumTopics/{tid} {
       allow read: if cSignedIn() && cMember(request.auth.uid);
       allow write: if false;
     }
     match /communityForumPosts/{postId} {
-      function topic(t) { return get(/databases/$(database)/documents/communityForumTopics/$(t)).data; }
-      allow create: if cSignedIn() && cMember(request.auth.uid)
-        && request.resource.data.keys().hasOnly(['author', 'topicId', 'text', 'approved', 'createdAt'])
-        && request.resource.data.author == request.auth.uid
-        && request.resource.data.topicId is string
-        && exists(/databases/$(database)/documents/communityForumTopics/$(request.resource.data.topicId))
-        && cStr(request.resource.data.text, 2000)
-        && request.resource.data.approved is bool
-        && (cBand(request.auth.uid) == '18+'
-          ? (request.resource.data.approved == false || !topic(request.resource.data.topicId).moderated)
-          : (topic(request.resource.data.topicId).minorsAllowed == true && topic(request.resource.data.topicId).moderated == true && request.resource.data.approved == false));
-      allow read: if cSignedIn() && cMember(request.auth.uid) && (resource.data.author == request.auth.uid
-        || (resource.data.approved == true && (cBand(request.auth.uid) == '18+' || topic(resource.data.topicId).minorsAllowed == true)));
+      function postOk(d) {
+        return d.keys().hasOnly(['author', 'authorName', 'topicId', 'title', 'text', 'approved', 'minorsOk', 'classLabel', 'createdAt'])
+          && d.author == request.auth.uid && d.authorName == cMyName()
+          && d.topicId is string && exists(/databases/$(database)/documents/communityForumTopics/$(d.topicId))
+          && cStr(d.text, 2000) && cForumClean(d.text)
+          && (!('title' in d) || (cStr(d.title, 80) && cForumClean(d.title)))
+          && d.approved is bool && d.minorsOk == (cTopic(d.topicId).get('minorsAllowed', false) == true)
+          && (cBand(request.auth.uid) == '18+'
+            ? (d.approved == false || cTopic(d.topicId).get('moderated', false) != true)
+            : (cTopic(d.topicId).get('minorsAllowed', false) == true && cTopic(d.topicId).get('moderated', false) == true && d.approved == false))
+          && (!('classLabel' in d) || (cBand(request.auth.uid) == '18+'
+            && exists(/databases/$(database)/documents/communityClassifications/$(request.auth.uid))
+            && get(/databases/$(database)/documents/communityClassifications/$(request.auth.uid)).data.visibility == 'forum'
+            && get(/databases/$(database)/documents/communityClassifications/$(request.auth.uid)).data.label == d.classLabel));
+      }
+      allow create: if cSignedIn() && cMember(request.auth.uid) && postOk(request.resource.data);
+      allow read: if cForumRead(resource.data);
       allow delete: if cSignedIn() && resource.data.author == request.auth.uid;
-      allow update: if false;                      // (the moderator approves through the server)
+      allow update: if false;                      // (the moderator approves through the server; no edits after posting)
+    }
+    match /communityForumReplies/{rid} {
+      function parent(d) { return get(/databases/$(database)/documents/communityForumPosts/$(d.postId)).data; }
+      function replyOk(d) {
+        return d.keys().hasOnly(['author', 'authorName', 'postId', 'topicId', 'text', 'approved', 'minorsOk', 'createdAt'])
+          && d.author == request.auth.uid && d.authorName == cMyName()
+          && d.postId is string && exists(/databases/$(database)/documents/communityForumPosts/$(d.postId))
+          && parent(d).approved == true && d.topicId == parent(d).topicId && d.minorsOk == parent(d).minorsOk
+          && cStr(d.text, 1000) && cForumClean(d.text) && d.approved is bool
+          && (cBand(request.auth.uid) == '18+'
+            ? (d.approved == false || cTopic(d.topicId).get('moderated', false) != true)
+            : (parent(d).minorsOk == true && cTopic(d.topicId).get('moderated', false) == true && d.approved == false));
+      }
+      allow create: if cSignedIn() && cMember(request.auth.uid) && replyOk(request.resource.data);
+      allow read: if cForumRead(resource.data);
+      allow delete: if cSignedIn() && resource.data.author == request.auth.uid;
+      allow update: if false;
+    }
+    // "well done" — one per member per post, on a post he may read
+    match /communityForumKudos/{kid} {
+      function kPost(d) { return get(/databases/$(database)/documents/communityForumPosts/$(d.postId)).data; }
+      allow create: if cSignedIn() && cMember(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['who', 'postId', 'createdAt'])
+        && request.resource.data.who == request.auth.uid && request.resource.data.postId is string
+        && kid == request.resource.data.postId + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/communityForumPosts/$(request.resource.data.postId))
+        && kPost(request.resource.data).approved == true
+        && (cBand(request.auth.uid) == '18+' || kPost(request.resource.data).minorsOk == true);
+      allow read: if cSignedIn() && cMember(request.auth.uid);
+      allow delete: if cSignedIn() && resource.data.who == request.auth.uid;
+      allow update: if false;
+    }
+    // reports — to the moderator only (the server); a member cannot read, change or delete them
+    match /communityForumReports/{rep} {
+      allow create: if cSignedIn() && cMember(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['reporter', 'kind', 'targetId', 'reason', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.kind in ['post', 'reply']
+        && request.resource.data.reason in ['offensive', 'medical', 'spam', 'other']
+        && request.resource.data.targetId is string
+        && ((request.resource.data.kind == 'post' && exists(/databases/$(database)/documents/communityForumPosts/$(request.resource.data.targetId)))
+          || (request.resource.data.kind == 'reply' && exists(/databases/$(database)/documents/communityForumReplies/$(request.resource.data.targetId))));
+      allow read, update, delete: if false;
     }

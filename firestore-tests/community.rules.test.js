@@ -149,23 +149,28 @@ test('MESSAGES: only between ACCEPTED friends (a pending / blocked pair cannot w
   await assertSucceeds(getDocs(collection(as('bob'), 'communityConversations/alice_bob/messages')));
   await assertFails(getDocs(collection(as('teen'), 'communityConversations/alice_bob/messages')));
 });
-test('FORUM: topics are server-made; a minor posts only in moderated minors\' topics, held until approved; an adult reads approved posts', async () => {
-  await members(['alice', '18+'], ['bob', '18+'], ['teen', '14-17']);
+const post = (author, topicId, extra = {}) => ({ author, authorName: author, topicId, text: 'שלום לכולם', approved: true, minorsOk: false, ...extra });
+async function forumTopics() {
   await seed(async (db) => {
     await setDoc(doc(db, 'communityForumTopics/open'), { title: 'כללי', moderated: false, minorsAllowed: false });
     await setDoc(doc(db, 'communityForumTopics/youth'), { title: 'נוער', moderated: true, minorsAllowed: true });
+    await setDoc(doc(db, 'communityForumTopics/rehab'), { title: 'שיקום', moderated: true, minorsAllowed: false });
   });
+}
+test('FORUM: topics are server-made; a minor posts only in moderated minors\' topics, held until approved; an adult reads approved posts', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['teen', '14-17']);
+  await forumTopics();
   await assertFails(setDoc(doc(as('alice'), 'communityForumTopics/new'), { title: 'x', moderated: false, minorsAllowed: true }));
-  await assertSucceeds(setDoc(doc(as('alice'), 'communityForumPosts/p1'), { author: 'alice', topicId: 'open', text: 'שלום לכולם', approved: true }));
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityForumPosts/p1'), post('alice', 'open')));
   await assertSucceeds(getDoc(doc(as('bob'), 'communityForumPosts/p1')));
   await assertFails(getDoc(doc(as('teen'), 'communityForumPosts/p1')));                                     // not a minors' topic
-  await assertFails(setDoc(doc(as('teen'), 'communityForumPosts/t1'), { author: 'teen', topicId: 'open', text: 'היי', approved: false }));
-  await assertFails(setDoc(doc(as('teen'), 'communityForumPosts/t2'), { author: 'teen', topicId: 'youth', text: 'היי', approved: true }));
-  await assertSucceeds(setDoc(doc(as('teen'), 'communityForumPosts/t3'), { author: 'teen', topicId: 'youth', text: 'היי', approved: false }));
+  await assertFails(setDoc(doc(as('teen'), 'communityForumPosts/t1'), post('teen', 'open', { approved: false })));
+  await assertFails(setDoc(doc(as('teen'), 'communityForumPosts/t2'), post('teen', 'youth', { minorsOk: true })));   // not held
+  await assertSucceeds(setDoc(doc(as('teen'), 'communityForumPosts/t3'), post('teen', 'youth', { approved: false, minorsOk: true })));
   await assertSucceeds(getDoc(doc(as('teen'), 'communityForumPosts/t3')));                                  // his own
   await assertFails(getDoc(doc(as('bob'), 'communityForumPosts/t3')));                                      // held for moderation
   await assertFails(updateDoc(doc(as('teen'), 'communityForumPosts/t3'), { approved: true }));
-  await assertFails(setDoc(doc(as('alice'), 'communityForumPosts/p2'), { author: 'alice', topicId: 'open', text: 'x', approved: true, painLevel: 5 }));
+  await assertFails(setDoc(doc(as('alice'), 'communityForumPosts/p2'), post('alice', 'open', { painLevel: 5 })));
 });
 
 // ---------- 6.2 (owner 2026-12-20): friends, messages, cards, the optional classification ----------
@@ -312,4 +317,98 @@ test('6.4 LISTS: each one lists only his own invitations (sent / received); a bl
   await seed(async (db) => updateDoc(doc(db, 'communityFriendships/alice_bob'), { status: 'blocked', blockedBy: 'bob' }));
   await assertFails(updateDoc(doc(as('bob'), 'communityInvites/l1'), { status: 'scheduled', lastBy: 'bob' }));
   await assertSucceeds(updateDoc(doc(as('bob'), 'communityInvites/l1'), { status: 'declined', lastBy: 'bob' }));
+});
+
+// ---------- 6.3 THE FORUM (owner 2026-12-20) ----------
+test('6.3 TEXT ONLY, NEVER MEDICAL: a pain report / physio limits / a diagnosis / medication / a file, image or HTML are refused (posts, titles, replies)', async () => {
+  await members(['alice', '18+']);
+  await forumTopics();
+  const bad = ['כואב לי בגדם אחרי האימון', 'הפיזיותרפיסט שלי אמר לא לרוץ', 'המגבלות שלי: כיפוף עד 90', 'אובחנתי עם דלקת', 'אני לוקח תרופות נגד כאבים', 'כאב 7 היום',
+    'My physio said no', 'it hurts after runs', 'תראו https://x.com/a/photo.jpg', '<img src=x>', 'data:image/png;base64,AAAA'];
+  for (const [i, t] of bad.entries()) {
+    await assertFails(setDoc(doc(as('alice'), `communityForumPosts/b${i}`), post('alice', 'open', { text: t })));
+    await assertFails(setDoc(doc(as('alice'), `communityForumPosts/bt${i}`), post('alice', 'open', { title: t })));
+  }
+  for (const [i, t] of ['איך מחזקים את רגל הבעיטה?', 'טיפ: חימום של 10 דקות לפני משחק', 'מי מגיע לאימון בשבת? https://example.com/schedule'].entries()) {
+    await assertSucceeds(setDoc(doc(as('alice'), `communityForumPosts/g${i}`), post('alice', 'open', { text: t, title: 'שאלה' })));
+  }
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityForumPosts/base'), post('alice', 'open')));
+  await assertFails(setDoc(doc(as('alice'), 'communityForumReplies/r1'), { author: 'alice', authorName: 'alice', postId: 'base', topicId: 'open', text: 'כואב לי גם', approved: true, minorsOk: false }));
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityForumReplies/r2'), { author: 'alice', authorName: 'alice', postId: 'base', topicId: 'open', text: 'גם אני!', approved: true, minorsOk: false }));
+  await assertFails(setDoc(doc(as('alice'), 'communityForumPosts/fake'), post('alice', 'open', { authorName: 'מנהל' })));      // another name
+  await assertFails(setDoc(doc(as('alice'), 'communityForumPosts/x'), post('alice', 'open', { attachment: 'https://x.com/a.pdf' })));
+});
+
+test('6.3 REPLIES: only to an approved post; a minor only in the minors\' topics, held; moderated topics hold an adult\'s reply too; no edits', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['teen', '14-17']);
+  await forumTopics();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'communityForumPosts/open1'), post('alice', 'open'));
+    await setDoc(doc(db, 'communityForumPosts/youth1'), post('bob', 'youth', { minorsOk: true }));
+    await setDoc(doc(db, 'communityForumPosts/held1'), post('bob', 'rehab', { approved: false }));
+  });
+  const reply = (author, postId, topicId, extra = {}) => ({ author, authorName: author, postId, topicId, text: 'תודה על הטיפ', approved: true, minorsOk: false, ...extra });
+  await assertSucceeds(setDoc(doc(as('bob'), 'communityForumReplies/a1'), reply('bob', 'open1', 'open')));
+  await assertFails(setDoc(doc(as('alice'), 'communityForumReplies/a2'), reply('alice', 'held1', 'rehab', { approved: false })));   // not approved yet
+  await assertFails(setDoc(doc(as('alice'), 'communityForumReplies/a3'), reply('alice', 'open1', 'youth')));                         // a wrong topic
+  await assertFails(setDoc(doc(as('teen'), 'communityForumReplies/a4'), reply('teen', 'open1', 'open', { approved: false })));       // a minor: adults' topic
+  await assertFails(setDoc(doc(as('teen'), 'communityForumReplies/a5'), reply('teen', 'youth1', 'youth', { minorsOk: true })));      // a minor: not held
+  await assertSucceeds(setDoc(doc(as('teen'), 'communityForumReplies/a6'), reply('teen', 'youth1', 'youth', { minorsOk: true, approved: false })));
+  await assertFails(setDoc(doc(as('alice'), 'communityForumReplies/a7'), reply('alice', 'youth1', 'youth', { minorsOk: true })));    // moderated → held
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityForumReplies/a8'), reply('alice', 'youth1', 'youth', { minorsOk: true, approved: false })));
+  await assertSucceeds(getDoc(doc(as('alice'), 'communityForumReplies/a1')));
+  await assertFails(getDoc(doc(as('teen'), 'communityForumReplies/a1')));                                    // a minor: not in the adults' topic
+  await assertFails(getDoc(doc(as('bob'), 'communityForumReplies/a6')));                                     // held
+  await assertFails(updateDoc(doc(as('bob'), 'communityForumReplies/a1'), { text: 'שונה' }));                // no edits
+  await assertSucceeds(deleteDoc(doc(as('bob'), 'communityForumReplies/a1')));
+});
+
+test('6.3 LISTS + 14–17: the queries the app makes pass; a minor lists only the minors\' topics; a blanket read is refused', async () => {
+  await members(['alice', '18+'], ['teen', '14-17']);
+  await forumTopics();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'communityForumPosts/o1'), post('alice', 'open'));
+    await setDoc(doc(db, 'communityForumPosts/y1'), post('alice', 'youth', { minorsOk: true }));
+    await setDoc(doc(db, 'communityForumPosts/y2'), post('teen', 'youth', { minorsOk: true, approved: false }));
+  });
+  const { query, where } = await import('firebase/firestore');
+  const posts = (who) => collection(as(who), 'communityForumPosts');
+  await assertSucceeds(getDocs(query(posts('alice'), where('topicId', '==', 'open'), where('approved', '==', true))));
+  await assertSucceeds(getDocs(query(posts('teen'), where('topicId', '==', 'youth'), where('approved', '==', true), where('minorsOk', '==', true))));
+  await assertFails(getDocs(query(posts('teen'), where('topicId', '==', 'open'), where('approved', '==', true))));   // adults' posts
+  await assertSucceeds(getDocs(query(posts('teen'), where('author', '==', 'teen'))));                                  // his own (held) ones
+  await assertFails(getDocs(posts('alice')));                                                                           // held ones of others
+});
+
+test('6.3 CLASSIFICATION next to a post: only an ADULT who shares it at the forum level, with that exact label; never a minor', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['teen', '14-17']);
+  await forumTopics();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'communityClassifications/alice'), { visibility: 'forum', key: 'k', label: 'כדורגל קטועים · קטיעת רגל שמאל' });
+    await setDoc(doc(db, 'communityClassifications/bob'), { visibility: 'friend', key: 'k', label: 'כדורגל' });
+    await setDoc(doc(db, 'communityClassifications/teen'), { visibility: 'friend', key: 'k', label: 'כדורגל' });
+  });
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityForumPosts/c1'), post('alice', 'open', { classLabel: 'כדורגל קטועים · קטיעת רגל שמאל' })));
+  await assertFails(setDoc(doc(as('alice'), 'communityForumPosts/c2'), post('alice', 'open', { classLabel: 'משהו אחר' })));
+  await assertFails(setDoc(doc(as('bob'), 'communityForumPosts/c3'), post('bob', 'open', { classLabel: 'כדורגל' })));          // shared to friends only
+  await assertFails(setDoc(doc(as('teen'), 'communityForumPosts/c4'), post('teen', 'youth', { approved: false, minorsOk: true, classLabel: 'כדורגל' })));
+});
+
+test('6.3 KUDOS + REPORTS: one "well done" per member per visible post; reports go to the moderator only', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['teen', '14-17']);
+  await forumTopics();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'communityForumPosts/o1'), post('alice', 'open'));
+    await setDoc(doc(db, 'communityForumPosts/h1'), post('alice', 'rehab', { approved: false }));
+  });
+  await assertSucceeds(setDoc(doc(as('bob'), 'communityForumKudos/o1_bob'), { who: 'bob', postId: 'o1' }));
+  await assertFails(setDoc(doc(as('bob'), 'communityForumKudos/o1_alice'), { who: 'alice', postId: 'o1' }));   // in another's name
+  await assertFails(setDoc(doc(as('bob'), 'communityForumKudos/h1_bob'), { who: 'bob', postId: 'h1' }));       // not approved
+  await assertFails(setDoc(doc(as('teen'), 'communityForumKudos/o1_teen'), { who: 'teen', postId: 'o1' }));    // a minor: adults' topic
+  await assertSucceeds(setDoc(doc(as('teen'), 'communityForumReports/r1'), { reporter: 'teen', kind: 'post', targetId: 'o1', reason: 'offensive' }));
+  await assertSucceeds(setDoc(doc(as('bob'), 'communityForumReports/r2'), { reporter: 'bob', kind: 'post', targetId: 'o1', reason: 'medical' }));
+  await assertFails(setDoc(doc(as('bob'), 'communityForumReports/r3'), { reporter: 'bob', kind: 'post', targetId: 'nope', reason: 'spam' }));
+  await assertFails(setDoc(doc(as('bob'), 'communityForumReports/r4'), { reporter: 'alice', kind: 'post', targetId: 'o1', reason: 'spam' }));
+  await assertFails(getDoc(doc(as('bob'), 'communityForumReports/r2')));                                       // the moderator only
+  await assertFails(getDoc(doc(as('alice'), 'communityForumReports/r2')));                                     // not even the post's author
 });

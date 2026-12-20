@@ -13,6 +13,7 @@ import FriendsPreview from './FriendsPreview';
 import ChatPreview from './ChatPreview';
 import CardPreview from './CardPreview';
 import InvitesPreview from './InvitesPreview';
+import { ForumTopics, ForumTopic } from './ForumPreview';
 import '../index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -27,6 +28,8 @@ createRoot(document.getElementById('root')).render(
           <Route path="/chat/:uid" element={<ChatPreview />} />
           <Route path="/card" element={<CardPreview />} />
           <Route path="/invites" element={<InvitesPreview />} />
+          <Route path="/forum" element={<ForumTopics />} />
+          <Route path="/forum/:topicId" element={<ForumTopic />} />
           <Route path="*" element={<Navigate to="/community" replace />} />
         </Routes>
       </HashRouter>

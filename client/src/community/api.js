@@ -4,6 +4,7 @@ import { db } from '../services/firebase';
 import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { communityOn, COMMUNITY_FLAGS } from './flags';
 import { buildInvite, respond } from './sessions/invite';
+import { buildPost, buildReply, buildReport } from './forum/forum';
 import { buildProfile, buildShare, pairId, ageBandOf } from './model';
 import { getDocs, deleteDoc, query, where, orderBy, limit as qLimit } from 'firebase/firestore';
 import { newFriendCode, isFriendCode, buildMessage, buildClassificationShare, friendshipState } from './model';
@@ -187,4 +188,100 @@ export async function listInvites(uid) {
   const seen = new Map();
   for (const d of [...qa.docs, ...qb.docs]) { const x = d.data(); if (x && (x.from === uid || x.to === uid)) seen.set(d.id, { id: d.id, ...x }); }
   return [...seen.values()].sort((a, b) => a.start - b.start);
+}
+
+// ============================================================
+// Stage 6.3 (owner 2026-12-20): THE FORUM — behind the COMMUNITY_FORUM switch (off). Every write passes forum/forum.js
+// first; the rules (communityForum*) enforce the same (text only, never pain / medical, 14–17 limits).
+// ============================================================
+export const forumOn = () => communityOn() && COMMUNITY_FLAGS.COMMUNITY_FORUM === true;
+const forumOff = () => new Error('הפורום כבוי (מתג COMMUNITY_FORUM)');
+const ms = (v) => (v?.toMillis ? v.toMillis() : typeof v === 'number' ? v : 0);
+const withId = (d) => ({ id: d.id, ...d.data() });
+
+/** The server-made topics. */
+export async function listTopics() {
+  if (!forumOn()) throw forumOff();
+  const s = await getDocs(collection(db, 'communityForumTopics'));
+  return s.docs.map(withId).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+}
+export async function getTopic(id) {
+  if (!forumOn()) throw forumOff();
+  const s = await getDoc(doc(db, 'communityForumTopics', id));
+  return s.exists() ? { id, ...s.data() } : null;
+}
+/** A topic's approved posts (a minor: only the minors' ones) + my own held ones — the newest first. */
+export async function listPosts(uid, topicId, band) {
+  if (!forumOn()) throw forumOff();
+  const minor = band !== '18+';
+  const approvedQ = minor
+    ? query(collection(db, 'communityForumPosts'), where('topicId', '==', topicId), where('approved', '==', true), where('minorsOk', '==', true))
+    : query(collection(db, 'communityForumPosts'), where('topicId', '==', topicId), where('approved', '==', true));
+  const [a, mine] = await Promise.all([getDocs(approvedQ), getDocs(query(collection(db, 'communityForumPosts'), where('author', '==', uid)))]);
+  const seen = new Map();
+  for (const d of [...a.docs, ...mine.docs]) {
+    const x = withId(d);
+    if (x.topicId === topicId && (x.author === uid || (x.approved === true && (!minor || x.minorsOk === true)))) seen.set(x.id, x);
+  }
+  return [...seen.values()].sort((x, y) => ms(y.createdAt) - ms(x.createdAt));
+}
+/** A post's approved replies (+ my own held ones) — the oldest first. */
+export async function listReplies(uid, postId, band) {
+  if (!forumOn()) throw forumOff();
+  const minor = band !== '18+';
+  const approvedQ = minor
+    ? query(collection(db, 'communityForumReplies'), where('postId', '==', postId), where('approved', '==', true), where('minorsOk', '==', true))
+    : query(collection(db, 'communityForumReplies'), where('postId', '==', postId), where('approved', '==', true));
+  const [a, mine] = await Promise.all([getDocs(approvedQ), getDocs(query(collection(db, 'communityForumReplies'), where('author', '==', uid)))]);
+  const seen = new Map();
+  for (const d of [...a.docs, ...mine.docs]) {
+    const x = withId(d);
+    if (x.postId === postId && (x.author === uid || (x.approved === true && (!minor || x.minorsOk === true)))) seen.set(x.id, x);
+  }
+  return [...seen.values()].sort((x, y) => ms(x.createdAt) - ms(y.createdAt));
+}
+/** Write a post (my community name; my classification only if I share it at the forum level and ask). */
+export async function createPost(uid, { topic, band, title, text, showClass }) {
+  if (!forumOn()) throw forumOff();
+  const me = await getCommunityProfile(uid);
+  let classShare = null;
+  if (showClass) { try { const c = await getDoc(doc(db, 'communityClassifications', uid)); classShare = c.exists() ? c.data() : null; } catch { classShare = null; } }
+  const r = buildPost({ author: uid, authorName: me?.displayName, topicId: topic.id, topic, band, title, text, classShare, showClass });
+  if (!r.ok) return r;
+  const ref = await addDoc(collection(db, 'communityForumPosts'), { ...r.doc, createdAt: serverTimestamp() });
+  return { ok: true, id: ref.id, held: !r.doc.approved };
+}
+export async function createReply(uid, { post, topic, band, text }) {
+  if (!forumOn()) throw forumOff();
+  const me = await getCommunityProfile(uid);
+  const r = buildReply({ author: uid, authorName: me?.displayName, post, postId: post.id, topic, band, text });
+  if (!r.ok) return r;
+  const ref = await addDoc(collection(db, 'communityForumReplies'), { ...r.doc, createdAt: serverTimestamp() });
+  return { ok: true, id: ref.id, held: !r.doc.approved };
+}
+export async function deleteForumItem(kind, id) {
+  if (!forumOn()) throw forumOff();
+  await deleteDoc(doc(db, kind === 'reply' ? 'communityForumReplies' : 'communityForumPosts', id));
+}
+/** "Well done" (one per member per post) — toggles. → the new count + mine. */
+export async function toggleKudos(uid, postId) {
+  if (!forumOn()) throw forumOff();
+  const ref = doc(db, 'communityForumKudos', `${postId}_${uid}`);
+  const s = await getDoc(ref);
+  if (s.exists()) await deleteDoc(ref); else await setDoc(ref, { who: uid, postId, createdAt: serverTimestamp() });
+  return kudosOf(uid, postId);
+}
+export async function kudosOf(uid, postId) {
+  if (!forumOn()) throw forumOff();
+  const s = await getDocs(query(collection(db, 'communityForumKudos'), where('postId', '==', postId)));
+  const list = s.docs.map(d => d.data()).filter(k => k.postId === postId);
+  return { count: list.length, mine: list.some(k => k.who === uid) };
+}
+/** Report a post / a reply to the moderator. */
+export async function reportForumItem(uid, kind, targetId, reason) {
+  if (!forumOn()) throw forumOff();
+  const r = buildReport({ reporter: uid, kind, targetId, reason });
+  if (!r.ok) return r;
+  await addDoc(collection(db, 'communityForumReports'), { ...r.doc, createdAt: serverTimestamp() });
+  return { ok: true };
 }

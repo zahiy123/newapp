@@ -27,3 +27,14 @@ await setDoc(doc(db, 'communityInvites/inv-2'), { from: 'demo-user', to: 'demo-y
 await setDoc(doc(db, 'communityInvites/inv-3'), { from: 'demo-user', to: 'demo-yossi', status: 'scheduled', turn: 'demo-yossi', rounds: 0, start: soon, minutes: 30, tz: TZ, kind: 'co_training', sport: 'footballAmputee', lastBy: 'demo-yossi' });
 await setDoc(doc(db, 'communityInvites/inv-4'), { from: 'demo-user', to: 'demo-yossi', status: 'proposed', turn: 'demo-yossi', rounds: 0, start: at(3, 17), minutes: 60, tz: TZ, kind: 'co_training', sport: 'footballAmputee', lastBy: 'demo-user' });
 await setDoc(doc(db, 'communityInvites/inv-5'), { from: 'demo-yossi', to: 'demo-user', status: 'declined', turn: 'demo-user', rounds: 0, start: at(-2, 18), minutes: 45, tz: TZ, kind: 'co_training', sport: 'football', lastBy: 'demo-user' });
+
+// (6.3) the forum: server-made topics (by sport / track; one moderated, one moderated + open to minors) and a few posts
+const P = (min) => ({ toMillis: () => Date.now() - min * 60000 });
+await setDoc(doc(db, 'communityForumTopics/general'), { title: 'כללי', about: 'היכרות, טיפים ושאלות', moderated: false, minorsAllowed: false, order: 1 });
+await setDoc(doc(db, 'communityForumTopics/footballAmputee'), { title: 'כדורגל קטועים', about: 'טכניקה, קביים, משחקים', moderated: false, minorsAllowed: false, order: 2 });
+await setDoc(doc(db, 'communityForumTopics/rehab'), { title: 'שיקום וחזרה לספורט', about: 'חוויות וטיפים — בלי פרטים רפואיים אישיים', moderated: true, minorsAllowed: false, order: 3 });
+await setDoc(doc(db, 'communityForumTopics/youth'), { title: 'נוער (14–17)', about: 'נושא מפוקח לנוער', moderated: true, minorsAllowed: true, order: 4 });
+await setDoc(doc(db, 'communityForumPosts/fp1'), { author: 'demo-noa', authorName: 'נועה', topicId: 'footballAmputee', title: 'מסירה עם קביים', text: 'מה עוזר לכם לייצב את הקביים לפני מסירה ארוכה?', approved: true, minorsOk: false, classLabel: 'כדורגל קטועים · קטיעת רגל ימין מעל הברך · תותבת', createdAt: P(90) });
+await setDoc(doc(db, 'communityForumReplies/fr1'), { author: 'demo-user', authorName: 'דני', postId: 'fp1', topicId: 'footballAmputee', text: 'אני שם את הקביים קצת לפני הכדור ונועל את הכתפיים', approved: true, minorsOk: false, createdAt: P(60) });
+await setDoc(doc(db, 'communityForumKudos/fp1_demo-yossi'), { who: 'demo-yossi', postId: 'fp1' });
+await setDoc(doc(db, 'communityForumPosts/fp2'), { author: 'demo-yossi', authorName: 'יוסי', topicId: 'youth', title: 'אימון לפני מבחן כושר', text: 'מישהו עושה אימון קצר בבוקר לפני בית ספר?', approved: true, minorsOk: true, createdAt: P(30) });

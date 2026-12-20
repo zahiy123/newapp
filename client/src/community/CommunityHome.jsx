@@ -88,6 +88,7 @@ export default function CommunityHome() {
       <Link to="/sports" className="text-sm underline">הענפים והסיווג ←</Link>
       <Link to="/co-training" className="text-sm underline">אימון משותף ←</Link>
       <Link to="/invites" className="text-sm underline">הזמנות לאימון ←</Link>
+      <Link to="/forum" className="text-sm underline">הפורום ←</Link>
     </div>
   );
 }
