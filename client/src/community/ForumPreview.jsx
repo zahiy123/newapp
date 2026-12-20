@@ -130,12 +130,12 @@ export function ForumTopic() {
     if (!r.ok) { setMsg(r.reason); return; }
     setForm({ title: '', text: '', showClass: false }); setMsg(r.held ? 'הפוסט נשלח ויתפרסם אחרי אישור המנחה' : 'הפוסט פורסם'); load();
   }
-  const visible = topic && visibleTopics([topic], band).length > 0;
+  const topicOpen = topic && visibleTopics([topic], band).length > 0;
   return (
     <Gate>
       <div dir="rtl" className="max-w-2xl mx-auto p-4 space-y-4 text-gray-900">
         {banner}
-        {!topic ? <div className="text-sm">טוען…</div> : !visible ? <div className="rounded-lg border p-3 text-sm">הנושא הזה לא פתוח בגיל 14–17.</div> : (
+        {!topic ? <div className="text-sm">טוען…</div> : !topicOpen ? <div className="rounded-lg border p-3 text-sm">הנושא הזה לא פתוח בגיל 14–17.</div> : (
           <>
             <h1 className="text-xl font-bold">{topic.title}</h1>
             {msg && <div className="rounded-lg border p-3 text-sm">{msg}</div>}
