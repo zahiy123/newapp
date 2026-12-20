@@ -69,7 +69,7 @@ export default function CoTrainingScreen() {
   const [pick, setPick] = useState('');
   const [partnerCap, setPartnerCap] = useState('');
   const [myCap, setMyCap] = useState('');
-  const [hidden, setHidden] = useState(false);
+  const [camHidden, setCamHidden] = useState(false);
   const [qLevel, setQLevel] = useState(0);
   const [poseFps, setPoseFps] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -251,7 +251,7 @@ export default function CoTrainingScreen() {
   }
   async function toggleHide() {
     const s = sessionRef.current; if (!s || s.p[s.me].stopped) return;
-    const h = !hidden; setHidden(h);
+    const h = !camHidden; setCamHidden(h);
     await link.replaceVideoTrack(h ? cardTrack('המצלמה מוסתרת') : stream.getVideoTracks()[0]);
     emit(h ? { type: 'pause', who: s.me, reason: 'hidden' } : { type: 'resume', who: s.me });
   }
@@ -363,7 +363,7 @@ export default function CoTrainingScreen() {
       {note && <div className="rounded-lg border p-3 text-sm">{note}</div>}
       <div className="flex gap-2">
         {s?.phase === PHASE.LOBBY && agreed && s.p[s.me].plan && !s.p[s.me].ready && <button type="button" onClick={() => emit({ type: 'ready', who: s.me, value: true })} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">אני מוכן</button>}
-        <button type="button" onClick={toggleHide} className="rounded border px-4 py-2 text-sm">{hidden ? 'הצג את המצלמה שלי' : 'הסתר את המצלמה שלי'}</button>
+        <button type="button" onClick={toggleHide} className="rounded border px-4 py-2 text-sm">{camHidden ? 'הצג את המצלמה שלי' : 'הסתר את המצלמה שלי'}</button>
         <button type="button" onClick={hurts} className="rounded border px-4 py-2 text-sm">🚦 כואב לי</button>
         <button type="button" onClick={leave} className="rounded border px-4 py-2 text-sm">סיים</button>
       </div>

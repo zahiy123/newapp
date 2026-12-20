@@ -90,6 +90,12 @@ describe('Community 6.0 — the IRON LAW: complete separation', () => {
     const app = files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir)).map(f => readFileSync(f, 'utf8')).join('\n');
     expect([...cls].filter(c => !app.includes(c))).toEqual([]);
   });
+  it('no JS expression that Tailwind reads as a class (6.3: "!visible" made the live CSS change) — no "!" + a utility name', () => {
+    const UTIL = /! ?(visible|invisible|collapse|hidden|block|inline|flex|grid|contents|table|static|fixed|absolute|relative|sticky|truncate|italic|underline|uppercase|lowercase|capitalize|isolate|container|grow|shrink|transform|filter|border|rounded|shadow|outline|ring|blur|invert|grayscale|sepia|resize|snap|transition|antialiased)(?![A-Za-z0-9_$])/;
+    for (const f of files(communityDir).filter(f => /\.(js|jsx)$/.test(f) && !f.includes('__tests__'))) {
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(UTIL);
+    }
+  });
   it('nothing in the app imports the community (it is not in the app\'s build)', () => {
     const app = files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir));
     for (const f of app) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from ['"][^'"]*community\//);
