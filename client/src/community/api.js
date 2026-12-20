@@ -4,6 +4,10 @@ import { db } from '../services/firebase';
 import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { communityOn } from './flags';
 import { buildProfile, buildShare, pairId, ageBandOf } from './model';
+import { getDocs, deleteDoc, query, where, orderBy, limit as qLimit } from 'firebase/firestore';
+import { newFriendCode, isFriendCode, buildMessage, buildClassificationShare, friendshipState } from './model';
+import { progressFromWorkouts, cardPayload } from './progress';
+import { classify } from './classification';
 
 const off = () => new Error('הקהילה כבויה (מתג COMMUNITY)');
 
@@ -25,9 +29,9 @@ export async function saveCommunityProfile(uid, userProfile, fields) {
 }
 
 /** Share a progress card / a finished workout / a short text (only me unless chosen otherwise). */
-export async function share(uid, userProfile, { level, to, groupId, kind, payload }) {
+export async function share(uid, userProfile, { level, to, groupId, kind, payload, sport }) {
   if (!communityOn()) throw off();
-  const r = buildShare({ owner: uid, ageBand: ageBandOf(userProfile?.age), level, to, groupId, kind, payload });
+  const r = buildShare({ owner: uid, ageBand: ageBandOf(userProfile?.age), level, to, groupId, kind, payload, sport });
   if (!r.ok) return r;
   const ref = await addDoc(collection(db, 'communityShares'), { ...r.doc, createdAt: serverTimestamp() });
   return { ...r, id: ref.id };
@@ -46,4 +50,102 @@ export async function acceptFriend(uid, otherUid) {
 export async function blockUser(uid, otherUid) {
   if (!communityOn()) throw off();
   await updateDoc(doc(db, 'communityFriendships', pairId(uid, otherUid)), { status: 'blocked', blockedBy: uid, updatedAt: serverTimestamp() });
+}
+
+// ============================================================
+// Stage 6.2 (owner 2026-12-20): friends, private messages, progress cards, the optional classification share
+// ============================================================
+
+
+/** My friend code (made once, kept in my community profile's code doc). */
+export async function ensureFriendCode(uid) {
+  if (!communityOn()) throw off();
+  const mine = await getDocs(query(collection(db, 'communityFriendCodes'), where('uid', '==', uid)));
+  const own = mine.docs.find(d => d.data()?.uid === uid);
+  if (own) return own.id;
+  for (let i = 0; i < 5; i++) {
+    const code = newFriendCode();
+    const ex = await getDoc(doc(db, 'communityFriendCodes', code));
+    if (!ex.exists()) { await setDoc(doc(db, 'communityFriendCodes', code), { uid, createdAt: serverTimestamp() }); return code; }
+  }
+  throw new Error('לא הצלחתי ליצור קוד — נסה שוב');
+}
+
+/** A friend request by the friend's code. Returns { ok, error }. */
+export async function requestFriendByCode(uid, code) {
+  if (!communityOn()) throw off();
+  const c = String(code || '').trim().toUpperCase();
+  if (!isFriendCode(c)) return { ok: false, error: 'קוד חבר: 6 תווים' };
+  const s = await getDoc(doc(db, 'communityFriendCodes', c));
+  if (!s.exists()) return { ok: false, error: 'לא נמצא חבר עם הקוד הזה' };
+  const other = s.data().uid;
+  if (other === uid) return { ok: false, error: 'זה הקוד שלך' };
+  const f = await getDoc(doc(db, 'communityFriendships', pairId(uid, other)));
+  const st = friendshipState(f.exists() ? f.data() : null, uid);
+  if (st !== 'none') return { ok: false, error: { friends: 'אתם כבר חברים', outgoing: 'כבר שלחת בקשה', incoming: 'הוא כבר שלח לך בקשה — אשר אותה', blocked_by_me: 'חסמת את המשתמש הזה', blocked_me: 'לא ניתן לשלוח בקשה' }[st] };
+  await requestFriend(uid, other);
+  return { ok: true };
+}
+
+/** Decline an incoming request / cancel my own / remove a friend / lift MY block — the friendship doc is deleted. */
+export async function removeFriendship(uid, otherUid) {
+  if (!communityOn()) throw off();
+  await deleteDoc(doc(db, 'communityFriendships', pairId(uid, otherUid)));
+}
+
+/** My friendships, each with its state for me + the other member's public profile (when its visibility allows). */
+export async function listFriendships(uid) {
+  if (!communityOn()) throw off();
+  const [qa, qb] = await Promise.all([
+    getDocs(query(collection(db, 'communityFriendships'), where('a', '==', uid))),
+    getDocs(query(collection(db, 'communityFriendships'), where('b', '==', uid))),
+  ]);
+  const seen = new Map();
+  for (const d of [...qa.docs, ...qb.docs]) { const f = d.data(); if (f && (f.a === uid || f.b === uid)) seen.set(d.id, f); }
+  const out = [];
+  for (const f of seen.values()) {
+    const other = f.a === uid ? f.b : f.a;
+    let profile = null; try { const p = await getDoc(doc(db, 'communityProfiles', other)); profile = p.exists() ? p.data() : null; } catch { /* not visible to me */ }
+    let cls = null; try { const c = await getDoc(doc(db, 'communityClassifications', other)); cls = c.exists() ? c.data() : null; } catch { /* not shared with me */ }
+    out.push({ uid: other, state: friendshipState(f, uid), name: profile?.displayName || 'חבר', classification: cls?.label || null });
+  }
+  return out;
+}
+
+/** Send a private message to an ACCEPTED friend (no pain report, no file — model + rules). */
+export async function sendMessage(uid, friendUid, text) {
+  if (!communityOn()) throw off();
+  const r = buildMessage({ from: uid, text });
+  if (!r.ok) return r;
+  await addDoc(collection(db, 'communityConversations', pairId(uid, friendUid), 'messages'), { ...r.doc, createdAt: serverTimestamp() });
+  return r;
+}
+export async function listMessages(uid, friendUid, n = 50) {
+  if (!communityOn()) throw off();
+  const s = await getDocs(query(collection(db, 'communityConversations', pairId(uid, friendUid), 'messages'), orderBy('createdAt', 'asc'), qLimit(n)));
+  const t = (m) => (m.createdAt?.toMillis ? m.createdAt.toMillis() : 0);
+  return s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => t(a) - t(b));
+}
+
+/** The progress card from MY finished workouts (read-only) — its payload, for my sport. */
+export async function myProgressCard(uid, userProfile, { days = 28 } = {}) {
+  if (!communityOn()) throw off();
+  const s = await getDocs(collection(db, 'users', uid, 'workouts'));
+  const stats = progressFromWorkouts(s.docs.map(d => d.data()), { days });
+  return { stats, payload: cardPayload(stats, { sport: classify(userProfile || {}).mode }) };
+}
+
+/** The OPTIONAL classification share: 'hidden' deletes it (nothing stored); else stored at that level. */
+export async function setClassificationShare(uid, userProfile, visibility) {
+  if (!communityOn()) throw off();
+  const r = buildClassificationShare({ ageBand: ageBandOf(userProfile?.age), visibility, cls: classify(userProfile || {}) });
+  if (!r.ok) return r;
+  if (!r.doc) { await deleteDoc(doc(db, 'communityClassifications', uid)); return r; }
+  await setDoc(doc(db, 'communityClassifications', uid), { ...r.doc, updatedAt: serverTimestamp() });
+  return r;
+}
+export async function getClassificationShare(uid) {
+  if (!communityOn()) throw off();
+  const s = await getDoc(doc(db, 'communityClassifications', uid));
+  return s.exists() ? s.data().visibility : 'hidden';
 }

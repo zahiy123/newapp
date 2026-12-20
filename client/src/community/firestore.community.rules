@@ -24,6 +24,11 @@
     function cLevels() { return ['only_me', 'friend', 'group', 'forum']; }
     function cLevelOk(level, band) { return level in cLevels() && (band == '18+' || level in ['only_me', 'friend']); }
     function cStr(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    // (6.2) a free text never carries a PAIN SCORE ("כאב 6", "כואב לי 7", "pain: 8") or an embedded file (data: / base64)
+    function cCleanText(t) {
+      return !t.matches('(?s).*(data:|base64,).*')
+        && !t.matches('(?s).*(כאב|כואב|[Pp][Aa][Ii][Nn])[^0-9\n]{0,6}(10|[0-9])([^0-9].*)?');
+    }
 
     match /communityProfiles/{uid} {
       function profileOk(d) {
@@ -73,8 +78,8 @@
     match /communityShares/{id} {
       function payloadOk(p) {
         return p is map && p.keys().hasOnly(['title', 'text', 'minutes', 'workouts', 'streakWeeks', 'accuracyPct', 'sport', 'exercises', 'periodDays'])
-          && (!('title' in p) || (p.title is string && p.title.size() <= 80))
-          && (!('text' in p) || (p.text is string && p.text.size() <= 280))
+          && (!('title' in p) || (p.title is string && p.title.size() <= 80 && cCleanText(p.title)))
+          && (!('text' in p) || (p.text is string && p.text.size() <= 280 && cCleanText(p.text)))
           && (!('sport' in p) || (p.sport is string && p.sport.size() <= 280))
           && (!('minutes' in p) || p.minutes is number) && (!('workouts' in p) || p.workouts is number)
           && (!('streakWeeks' in p) || p.streakWeeks is number) && (!('accuracyPct' in p) || p.accuracyPct is number)
@@ -99,6 +104,31 @@
         || (resource.data.level == 'forum' && cMember(request.auth.uid)));
     }
 
+    // (6.2) THE FRIEND CODE — a member's own 6-character code, to be found by a friend he gives it to
+    match /communityFriendCodes/{code} {
+      allow create: if cSignedIn() && cMember(request.auth.uid)
+        && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$')
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid;
+      allow read: if cSignedIn() && cMember(request.auth.uid);
+      allow delete: if cSignedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // (6.2) THE OPTIONAL CLASSIFICATION SHARE — exists ONLY if the trainee chose to share (hidden = no document);
+    // its own visibility, capped for 14–17 (at most a friend); never readable by anyone the level does not allow
+    match /communityClassifications/{uid} {
+      allow create, update: if cSignedIn() && request.auth.uid == uid && cMember(uid)
+        && request.resource.data.keys().hasOnly(['visibility', 'key', 'label', 'updatedAt'])
+        && request.resource.data.visibility in ['friend', 'group', 'forum']
+        && cLevelOk(request.resource.data.visibility, cBand(uid))
+        && cStr(request.resource.data.key, 60) && cStr(request.resource.data.label, 120);
+      allow delete: if cSignedIn() && request.auth.uid == uid;
+      allow read: if cSignedIn() && (request.auth.uid == uid
+        || (resource.data.visibility == 'friend' && cFriends(request.auth.uid, uid))
+        || (resource.data.visibility == 'forum' && cMember(request.auth.uid) && cBand(uid) == '18+'));
+    }
+
     // private messages — ONLY between accepted friends (for everyone; this is also the 14–17 rule)
     match /communityConversations/{pid}/messages/{mid} {
       function inPair() { return request.auth.uid == pid.split('_')[0] || request.auth.uid == pid.split('_')[1]; }
@@ -106,7 +136,8 @@
       allow create: if cSignedIn() && inPair() && pairFriends()
         && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
         && request.resource.data.from == request.auth.uid
-        && cStr(request.resource.data.text, 1000);
+        && cStr(request.resource.data.text, 1000)
+        && cCleanText(request.resource.data.text);
       allow read: if cSignedIn() && inPair() && pairFriends();
       allow update, delete: if false;
     }

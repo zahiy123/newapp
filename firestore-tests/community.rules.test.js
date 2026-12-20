@@ -167,3 +167,66 @@ test('FORUM: topics are server-made; a minor posts only in moderated minors\' to
   await assertFails(updateDoc(doc(as('teen'), 'communityForumPosts/t3'), { approved: true }));
   await assertFails(setDoc(doc(as('alice'), 'communityForumPosts/p2'), { author: 'alice', topicId: 'open', text: 'x', approved: true, painLevel: 5 }));
 });
+
+// ---------- 6.2 (owner 2026-12-20): friends, messages, cards, the optional classification ----------
+test('6.2 FRIENDS: the other side declines (deletes a pending request); the requester cancels; a block cuts messages; only the blocker lifts it', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['carol', '18+']);
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityFriendships/alice_bob'), { a: 'alice', b: 'bob', requestedBy: 'alice', status: 'pending' }));
+  await assertSucceeds(deleteDoc(doc(as('bob'), 'communityFriendships/alice_bob')));                            // declined
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityFriendships/alice_carol'), { a: 'alice', b: 'carol', requestedBy: 'alice', status: 'pending' }));
+  await assertSucceeds(deleteDoc(doc(as('alice'), 'communityFriendships/alice_carol')));                       // cancelled
+  await friends('alice', 'bob');
+  await assertSucceeds(addDoc(collection(as('bob'), 'communityConversations/alice_bob/messages'), { from: 'bob', text: 'מתי מתאמנים?' }));
+  await assertSucceeds(updateDoc(doc(as('bob'), 'communityFriendships/alice_bob'), { status: 'blocked', blockedBy: 'bob' }));
+  await assertFails(addDoc(collection(as('alice'), 'communityConversations/alice_bob/messages'), { from: 'alice', text: 'היי' }));
+  await assertFails(getDocs(collection(as('alice'), 'communityConversations/alice_bob/messages')));
+  await assertFails(deleteDoc(doc(as('alice'), 'communityFriendships/alice_bob')));                            // not the blocker
+  await assertSucceeds(deleteDoc(doc(as('bob'), 'communityFriendships/alice_bob')));                           // the blocker lifts it
+});
+test('6.2 MESSAGES: a pain score / an embedded file is refused; ordinary text passes; a 14–17 member only with an accepted friend', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['teen', '14-17']);
+  await friends('alice', 'bob');
+  const send = (t) => addDoc(collection(as('alice'), 'communityConversations/alice_bob/messages'), { from: 'alice', text: t });
+  for (const bad of ['הכאב היום 6', 'כואב לי 7 בברך', 'pain: 8', 'Pain 10', 'data:image/png;base64,AAA']) await assertFails(send(bad));
+  for (const ok of ['נתאמן מחר ב-7?', 'עשיתי 3 סטים', 'כל הכבוד על האימון!']) await assertSucceeds(send(ok));
+  await assertFails(addDoc(collection(as('teen'), 'communityConversations/bob_teen/messages'), { from: 'teen', text: 'היי' }));   // not friends
+  await friends('teen', 'bob');
+  await assertSucceeds(addDoc(collection(as('teen'), 'communityConversations/bob_teen/messages'), { from: 'teen', text: 'היי' }));
+});
+test('6.2 CARDS: a progress card at the 4 levels; a pain score in its text / title is refused', async () => {
+  await members(['alice', '18+'], ['bob', '18+']);
+  await friends('alice', 'bob');
+  const card = (level, payload, extra = {}) => ({ owner: 'alice', level, kind: 'progress_card', payload, ...extra });
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityShares/c1'), card('only_me', { minutes: 120, workouts: 4, streakWeeks: 3, accuracyPct: 82, periodDays: 28 })));
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityShares/c2'), card('friend', { minutes: 120 }, { to: 'bob' })));
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityShares/c3'), card('group', { minutes: 120 }, { groupId: 'g1' })));
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityShares/c4'), card('forum', { minutes: 120, title: 'החודש שלי' })));
+  await assertFails(setDoc(doc(as('alice'), 'communityShares/c5'), card('forum', { minutes: 120, text: 'כאב 5 אבל המשכתי' })));
+  await assertFails(setDoc(doc(as('alice'), 'communityShares/c6'), card('forum', { minutes: 120, title: 'pain 9' })));
+});
+test('6.2 FRIEND CODE: a member registers his own code; others look it up; nobody takes or edits another\'s', async () => {
+  await members(['alice', '18+'], ['bob', '18+']);
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityFriendCodes/AB3DEF'), { uid: 'alice' }));
+  await assertSucceeds(getDoc(doc(as('bob'), 'communityFriendCodes/AB3DEF')));
+  await assertFails(setDoc(doc(as('bob'), 'communityFriendCodes/XY7ZQR'), { uid: 'alice' }));                   // someone else's uid
+  await assertFails(setDoc(doc(as('bob'), 'communityFriendCodes/ab0'), { uid: 'bob' }));                        // a bad code
+  await assertFails(updateDoc(doc(as('bob'), 'communityFriendCodes/AB3DEF'), { uid: 'bob' }));
+  await assertFails(getDoc(doc(as('kid'), 'communityFriendCodes/AB3DEF')));                                     // not a member
+});
+test('6.2 CLASSIFICATION: hidden by default (no document); shared only at the chosen level; 14–17 at most a friend; never medical extras', async () => {
+  await members(['alice', '18+'], ['bob', '18+'], ['carol', '18+'], ['teen', '14-17']);
+  await friends('alice', 'bob');
+  const cls = (visibility, extra = {}) => ({ visibility, key: 'football|leg|aided', label: 'כדורגל קטועים · קטיעת רגל שמאל מתחת לברך · קביים', ...extra });
+  await assertFails(getDoc(doc(as('bob'), 'communityClassifications/alice')).then(s => { if (!s.exists()) throw new Error('none'); }));   // nothing stored
+  await assertFails(setDoc(doc(as('alice'), 'communityClassifications/alice'), cls('only_me')));                // 'hidden' = no doc at all
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityClassifications/alice'), cls('friend')));
+  await assertSucceeds(getDoc(doc(as('bob'), 'communityClassifications/alice')));
+  await assertFails(getDoc(doc(as('carol'), 'communityClassifications/alice')));
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityClassifications/alice'), cls('forum')));
+  await assertSucceeds(getDoc(doc(as('carol'), 'communityClassifications/alice')));
+  await assertFails(setDoc(doc(as('teen'), 'communityClassifications/teen'), cls('forum')));
+  await assertSucceeds(setDoc(doc(as('teen'), 'communityClassifications/teen'), cls('friend')));
+  await assertFails(setDoc(doc(as('alice'), 'communityClassifications/alice'), cls('friend', { painLevel: 3 })));
+  await assertFails(setDoc(doc(as('bob'), 'communityClassifications/alice'), cls('forum')));                    // someone else's
+  await assertSucceeds(deleteDoc(doc(as('alice'), 'communityClassifications/alice')));                          // back to hidden
+});

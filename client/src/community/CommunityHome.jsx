@@ -6,7 +6,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { communityOn } from './flags';
 import { ageBandOf, levelsFor, PRIVACY_LABELS, DEFAULT_PRIVACY, SPORTS } from './model';
-import { getCommunityProfile, saveCommunityProfile } from './api';
+import { getCommunityProfile, saveCommunityProfile, getClassificationShare, setClassificationShare } from './api';
+import { classify } from './classification';
 
 const NEVER = ['דיווחי כאב וחלון הכאב', 'הדגשים, המגבלות והתוכנית של הפיזיותרפיסט', 'הסריקה האנטומית', 'התמונות שנשלחות למאמן בכל חזרה', 'וידאו (לא נשמר בכלל)'];
 
@@ -16,10 +17,12 @@ export default function CommunityHome() {
   const [saved, setSaved] = useState(null);
   const [form, setForm] = useState({ displayName: '', sport: '', visibility: DEFAULT_PRIVACY });
   const [msg, setMsg] = useState('');
+  const [clsShare, setClsShare] = useState('hidden');          // (6.2) the optional classification share — hidden by default
+  const [clsMsg, setClsMsg] = useState('');
 
   useEffect(() => {
     if (!communityOn() || !user?.uid || !band) return;
-    getCommunityProfile(user.uid).then((p) => { if (p) { setSaved(p); setForm({ displayName: p.displayName || '', sport: p.sport || '', visibility: p.visibility || DEFAULT_PRIVACY }); } }).catch(() => {});
+    getCommunityProfile(user.uid).then((p) => { if (p) { setSaved(p); setForm({ displayName: p.displayName || '', sport: p.sport || '', visibility: p.visibility || DEFAULT_PRIVACY }); getClassificationShare(user.uid).then(setClsShare).catch(() => {}); } }).catch(() => {});
   }, [user?.uid, band]);
 
   if (!communityOn()) return <div dir="rtl" className="p-6">הקהילה כבויה (המתג COMMUNITY כבוי).</div>;
@@ -67,6 +70,21 @@ export default function CommunityHome() {
         <div className="font-medium">לעולם לא משותף, בשום רמה:</div>
         <ul className="list-disc ps-5">{NEVER.map(n => <li key={n}>{n}</li>)}</ul>
       </div>
+      {saved && (
+        <fieldset className="rounded-lg border p-3 text-sm">
+          <legend className="font-medium">שיתוף הסיווג שלך (רשות)</legend>
+          <div className="text-gray-600">{classify(userProfile || {}).he}</div>
+          {['hidden', ...levelsFor(band).filter(l => l !== 'only_me')].map(l => (
+            <label key={l} htmlFor={`c-cls-${l}`} className="flex items-center gap-2 py-0.5">
+              <input id={`c-cls-${l}`} type="radio" name="cls" checked={clsShare === l} onChange={async () => { const r = await setClassificationShare(user.uid, userProfile, l); if (r.ok) { setClsShare(l); setClsMsg(l === 'hidden' ? 'מוסתר — לא נשמר כלום' : 'נשמר'); } else setClsMsg(r.errors.join(' · ')); }} />
+              {l === 'hidden' ? 'מוסתר (ברירת מחדל)' : PRIVACY_LABELS[l].he}
+            </label>
+          ))}
+          {clsMsg && <div>{clsMsg}</div>}
+        </fieldset>
+      )}
+      <Link to="/friends" className="text-sm underline">חברים והודעות ←</Link>
+      <Link to="/card" className="text-sm underline">כרטיס ההתקדמות שלי ←</Link>
       <Link to="/sports" className="text-sm underline">הענפים והסיווג ←</Link>
       <Link to="/co-training" className="text-sm underline">אימון משותף ←</Link>
     </div>

@@ -9,6 +9,9 @@ import { AuthProvider } from '../context/AuthContext';
 import CommunityHome from './CommunityHome';
 import CoTrainingPlaceholder from './CoTrainingPlaceholder';
 import SportsPreview from './SportsPreview';
+import FriendsPreview from './FriendsPreview';
+import ChatPreview from './ChatPreview';
+import CardPreview from './CardPreview';
 import '../index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -19,6 +22,9 @@ createRoot(document.getElementById('root')).render(
           <Route path="/community" element={<CommunityHome />} />
           <Route path="/co-training" element={<CoTrainingPlaceholder />} />
           <Route path="/sports" element={<SportsPreview />} />
+          <Route path="/friends" element={<FriendsPreview />} />
+          <Route path="/chat/:uid" element={<ChatPreview />} />
+          <Route path="/card" element={<CardPreview />} />
           <Route path="*" element={<Navigate to="/community" replace />} />
         </Routes>
       </HashRouter>
