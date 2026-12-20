@@ -30,8 +30,8 @@ export default function CommunityHome() {
   }
 
   return (
-    <div dir="rtl" className="max-w-xl mx-auto p-4 space-y-4 text-gray-900">
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">שלב 6.0, תצוגה מקדימה בלבד: תשתית הקהילה. המתג כבוי באתר, והאימון היחיד ומצב המשחק לא נגועים.</div>
+    <div dir="rtl" className="max-w-2xl mx-auto p-4 space-y-4 text-gray-900">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">שלב 6.0, תצוגה מקדימה בלבד: תשתית הקהילה. המתג כבוי באתר, והאימון היחיד ומצב המשחק לא נגועים.</div>
       <h1 className="text-xl font-bold">הקהילה</h1>
       {!band ? (
         <p className="text-sm">הקהילה פתוחה מגיל 14 ומעלה. האימון האישי שלך לא משתנה.</p>

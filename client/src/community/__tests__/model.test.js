@@ -70,6 +70,13 @@ describe('Community 6.0 — the IRON LAW: complete separation', () => {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(forbidden);
     }
   });
+  it('the community uses NO style class the app does not already use — the live site\'s CSS stays the same (Tailwind scans every file)', () => {
+    const own = files(communityDir).filter(f => /\.jsx$/.test(f)).map(f => readFileSync(f, 'utf8')).join('\n');
+    const cls = new Set();
+    for (const m of own.matchAll(/className="([^"]+)"/g)) m[1].split(/\s+/).filter(Boolean).forEach(c => cls.add(c));
+    const app = files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir)).map(f => readFileSync(f, 'utf8')).join('\n');
+    expect([...cls].filter(c => !app.includes(c))).toEqual([]);
+  });
   it('nothing in the app imports the community (it is not in the app\'s build)', () => {
     const app = files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir));
     for (const f of app) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from ['"][^'"]*community\//);
