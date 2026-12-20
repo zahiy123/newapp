@@ -1,8 +1,8 @@
 // ============================================================
-// CO-TRAINING (Stage 6.5 v2, owner 2026-12-20) — the SHARED SESSION of two trainees, a pure reducer.
+// CO-TRAINING (Stage 6.5 v3, owner 2026-12-20) — the SHARED SESSION of two trainees, a pure reducer.
 //
-// ⛔ IRON LAW: community only. v2 (the owner: "a real workout like in the app, not one fixed plan"): EACH trainee does
-// HIS OWN workout (a day of his own plan — built for his body), side by side, both on the screen. Shared: "I'm ready",
+// ⛔ IRON LAW: community only. v3 (the owner): the two CHOOSE ONE GOAL together; EACH device builds the full workout
+// around it for its own trainee's body (the catalog — goalWorkout.js), side by side, both on the screen. Shared: "I'm ready",
 // the common start (the leader sends it at a common moment), the joint moments, the finish. Each one moves through his
 // own exercises at his own pace (his own analyzer counts his own reps); the session ends when both finished / stopped.
 // A PAUSE (a pain stop / a hidden camera) is per trainee — the partner only sees "pause", never why.
@@ -10,13 +10,13 @@
 
 export const PHASE = Object.freeze({ LOBBY: 'lobby', TRAINING: 'training', DONE: 'done' });
 
-const person = (plan) => ({ plan, index: -1, stepAt: null, reps: 0, done: false, paused: null, stopped: false, ready: false });
+const person = (plan) => ({ plan, goals: null, index: -1, stepAt: null, reps: 0, done: false, paused: null, stopped: false, ready: false });
 
 /** plans: { [uid]: { id, he, steps:[{ id, he, analyzerName, reps (target) | null, seconds }] } } — each trainee's own. */
 export function createSession({ me, partner, leader, plans }) {
-  return { me, partner, leader, phase: PHASE.LOBBY, startAt: null, p: { [me]: person(plans[me] || null), [partner]: person(plans[partner] || null) } };
+  return { me, partner, leader, phase: PHASE.LOBBY, startAt: null, goal: null, p: { [me]: person(plans?.[me] || null), [partner]: person(plans?.[partner] || null) } };
 }
-const clone = (s) => ({ ...s, p: Object.fromEntries(Object.entries(s.p).map(([k, v]) => [k, { ...v }])) });
+const clone = (s) => ({ ...s, goal: s.goal ? { ...s.goal, agreed: { ...s.goal.agreed } } : null, p: Object.fromEntries(Object.entries(s.p).map(([k, v]) => [k, { ...v }])) });
 export const stepOf = (s, who) => { const x = s.p[who]; return x?.plan && x.index >= 0 ? x.plan.steps[x.index] || null : null; };
 export const isLeader = (s) => s.leader === s.me;
 
@@ -24,7 +24,11 @@ export const isLeader = (s) => s.leader === s.me;
 export function reduce(s, ev) {
   const n = clone(s); const x = ev.who ? n.p[ev.who] : null;
   switch (ev.type) {
-    case 'plan': if (x && n.phase === PHASE.LOBBY) x.plan = ev.plan; return n;           // the partner's own workout
+    // (v3) THE SHARED GOAL: each sends the goals the catalog can build for him; one PROPOSES, the other AGREES
+    case 'goals': if (x && n.phase === PHASE.LOBBY) x.goals = ev.list; return n;
+    case 'propose': if (x && n.phase === PHASE.LOBBY) { n.goal = { goal: ev.goal, by: ev.who, at: ev.at ?? null, agreed: { [ev.who]: true } }; for (const k of Object.keys(n.p)) { n.p[k].plan = null; n.p[k].ready = false; } } return n;
+    case 'agree': if (x && n.phase === PHASE.LOBBY && n.goal?.goal === ev.goal) n.goal.agreed[ev.who] = true; return n;
+    case 'plan': if (x && n.phase === PHASE.LOBBY) x.plan = ev.plan; return n;           // each one's own workout around the goal
     case 'ready': if (x && n.phase === PHASE.LOBBY) x.ready = !!ev.value; return n;
     case 'start':                                                                       // (the leader) a common moment
       if (n.phase !== PHASE.LOBBY) return s;
@@ -47,7 +51,9 @@ function finishIfAll(n, at) {
   return n;
 }
 
-export const bothReady = (s) => s.phase === PHASE.LOBBY && Object.values(s.p).every(x => x.ready && x.plan);
+/** Both agreed on the same goal. */
+export const goalAgreed = (s) => !!s.goal && Object.keys(s.p).every(k => s.goal.agreed[k]);
+export const bothReady = (s) => s.phase === PHASE.LOBBY && goalAgreed(s) && Object.values(s.p).every(x => x.ready && x.plan);
 
 /** The seconds left in a trainee's current step at `now`, or null. */
 export function secondsLeft(s, who, now) {

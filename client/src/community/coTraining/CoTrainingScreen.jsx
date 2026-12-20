@@ -1,17 +1,17 @@
-// /co-training — REAL CO-TRAINING for two (Stage 6.5 v2, owner 2026-12-20). A SEPARATE community screen — the solo
+// /co-training — REAL CO-TRAINING for two (Stage 6.5 v3, owner 2026-12-20). A SEPARATE community screen — the solo
 // workout screen is not touched. Used AS IS (never edited): the camera + skeleton (hooks/usePose), the voice
-// (hooks/useSpeech), the coach's live words (utils/aiCoach → aiCue), the app's own exercise → analyzer mapping and
-// analyzers (utils/exerciseAnalysis → getAnalyzer).
-//   • EACH trainee picks HIS OWN workout — a day of his own plan (built for his body) — and trains it; both on the
-//     screen side by side (my camera + my skeleton | the partner's live video + his skeleton points), each one's
-//     exercise, reps / target and time on his tile; "I'm ready" from both → a common start → a shared finish
-//   • the app's coach for two: for each trainee BY NAME, what is good and what to improve — spoken on his own device
-//     only; on the partner's screen it appears as a SILENT caption with his name ("דני: ✓ …" / "דני: ↺ …");
-//     the joint lines (start / together / finish) made once by the leader with both names, said on both
-//   • "it hurts": stops the co-training for me; my video becomes a "pause" card; the partner sees only "pause"
-// ⚠ v2 safety (until the owner decides how the solo workout's builder is reached — workouts.js): the stored day is
-// used only for a trainee with no physiotherapist limits / plan and no pain in the last 14 days.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// (hooks/useSpeech), the app's catalog (engine/catalog), the body profile (engine/limbProfile), the exercise → analyzer
+// mapping (utils/exerciseAnalysis getAnalyzer), the coach's live words (utils/aiCoach) and the PROFESSIONAL expert coach
+// of the solo workout (hooks/training/useExpertExecution — a shared hook, not Training.jsx).
+//   • the two CHOOSE ONE GOAL together (one proposes, the other agrees) from the goals the catalog builds for BOTH;
+//     each device then builds the full workout around it for ITS OWN trainee's body: warm-up → main → finish
+//   • each device reads ITS OWN trainee's data (level, classification, standing / seated) + measures its own movement
+//     locally (its own skeleton, its own analyzer + expert coach, its own count, its own detection speed)
+//   • the coach, by name: corrections + what worked — spoken on his own device; a SILENT caption with his name on the
+//     partner's screen ("דני: ✓ …" / "דני: ↺ …"). Medical data / physio limits / pain never leave the device
+//   • "it hurts": stops the co-training for me; the partner sees only "pause", never why
+// ⚠ safety (until option A): only for a trainee with no physiotherapist limits / plan and no pain in the last 14 days.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db } from '../../services/firebase';
@@ -20,13 +20,15 @@ import { usePose } from '../../hooks/usePose';
 import { useSpeech } from '../../hooks/useSpeech';
 import { aiCue } from '../../utils/aiCoach';
 import { getAnalyzer } from '../../utils/exerciseAnalysis';
+import { useExpertExecution } from '../../hooks/training/useExpertExecution';
+import { sportContextsFor } from '../../engine/sports/sportLibrary';
 import { communityOn, COMMUNITY_FLAGS } from '../flags';
 import { ageBandOf } from '../model';
 import { classify } from '../classification';
 import { listFriendships, getCommunityProfile } from '../api';
-import { workoutsFromPlan, planFromWorkout, storedPlanAllowed } from './workouts';
-import { createSession, reduce, bothReady, myNextStep, secondsLeft, stepOf, PHASE } from './session';
-import { createCoCoach, captionFor, captionText } from './coCoach';
+import { coGoals, jointGoals, goalName, buildGoalWorkout, coTrainingAllowed, limbsOf, BLOCK_HE } from './goalWorkout';
+import { createSession, reduce, bothReady, goalAgreed, myNextStep, secondsLeft, stepOf, PHASE } from './session';
+import { createCoCoach, captionFor, captionText, lineKind, myTraineeData } from './coCoach';
 import { createQualityGovernor } from './quality';
 import { useCoLink, newSessionCode } from './useCoLink';
 
@@ -48,46 +50,50 @@ export default function CoTrainingScreen() {
   const uid = user?.uid;
   const band = ageBandOf(userProfile?.age);
   const coOn = communityOn() && COMMUNITY_FLAGS.CO_TRAINING === true;
-  const seated = classify(userProfile || {}).mobility === 'wheelchair';
+  // MY trainee data — read on MY device, used by MY coach only, never sent
+  const lp = useMemo(() => limbsOf(userProfile || {}), [userProfile]);
+  const cls = useMemo(() => classify(userProfile || {}), [userProfile]);
+  const me = useMemo(() => myTraineeData(userProfile, cls, lp), [userProfile, cls, lp]);
+  const seated = me.seated || cls.mobility === 'wheelchair';
+  const myGoals = useMemo(() => (uid && userProfile ? coGoals(userProfile, uid) : []), [userProfile, uid]);
+  const sportContexts = useMemo(() => sportContextsFor(userProfile || {}), [userProfile]);
   const [stage, setStage] = useState('setup');
   const [friends, setFriends] = useState([]);
   const [blocked, setBlocked] = useState(null);
-  const [workouts, setWorkouts] = useState([]);
-  const [workoutId, setWorkoutId] = useState('');
   const [friendUid, setFriendUid] = useState('');
   const [role, setRole] = useState('leader');
   const [code, setCode] = useState('');
   const [stream, setStream] = useState(null);
   const [session, setSession] = useState(null);
   const [myName, setMyName] = useState('');
+  const [pick, setPick] = useState('');
   const [partnerCap, setPartnerCap] = useState('');
   const [myCap, setMyCap] = useState('');
   const [hidden, setHidden] = useState(false);
   const [qLevel, setQLevel] = useState(0);
+  const [poseFps, setPoseFps] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState('');
   const [myReps, setMyReps] = useState({});
   const myVideo = useRef(null); const myCanvas = useRef(null); const partnerVideo = useRef(null); const partnerCanvas = useRef(null);
   const sessionRef = useRef(null); const coachRef = useRef(null); const analyzerState = useRef({}); const lastIndex = useRef(-1);
   const partnerSk = useRef(null); const govRef = useRef(createQualityGovernor()); const poseTicks = useRef({ n: 0, last: null });
-  const jointSaid = useRef(new Set()); const planSent = useRef(false); const onMsgRef = useRef(null); const myPlanRef = useRef(null);
+  const jointSaid = useRef(new Set()); const goalsSent = useRef(false); const planFor = useRef(null); const onMsgRef = useRef(null); const execRef = useRef(null);
   const live = stage === 'live';
   const pose = usePose(myCanvas, null, null, live);
-  const { speak } = useSpeech('he-IL', userProfile?.age);
+  const { speak, speakPriority } = useSpeech('he-IL', userProfile?.age);
   const friend = friends.find(f => f.uid === friendUid);
   const link = useCoLink({ enabled: live && !!code && !!stream, role, code, me: uid, partner: friendUid, stream, onMessageRef: onMsgRef });
   useEffect(() => { sessionRef.current = session; }, [session]);
 
-  // the setup: my friends, MY OWN workouts (my plan), and the v2 safety (physio limits / recent pain)
   useEffect(() => {
     if (!coOn || !uid || !band) return;
     listFriendships(uid).then(l => setFriends(l.filter(f => f.state === 'friends'))).catch(() => {});
     getCommunityProfile(uid).then(p => setMyName(p?.displayName || user?.displayName || '')).catch(() => {});
-    getDoc(doc(db, 'users', uid)).then(s => { const ws = workoutsFromPlan(s.exists() ? s.data().trainingPlan : null); setWorkouts(ws); if (ws[0]) setWorkoutId(ws[0].id); }).catch(() => {});
     Promise.all([
       ...['clinicalConstraints', 'clinicianPlans', 'clinicalLocks'].map(c => getDoc(doc(db, 'users', uid, c, 'current')).then(s => (s.exists() ? 1 : 0)).catch(() => 0)),
       getDocs(collection(db, 'users', uid, 'painLog')).then(s => s.docs.filter(d => { const t = when(d.data()); return t == null || Date.now() - t < 14 * DAY; }).length).catch(() => 0),
-    ]).then(([a, b, c, pain]) => { const r = storedPlanAllowed({ clinicalDocs: a + b + c, recentPain: pain }); if (!r.ok) setBlocked(r.reason); });
+    ]).then(([a, b, c, pain]) => { const r = coTrainingAllowed({ clinicalDocs: a + b + c, recentPain: pain }); if (!r.ok) setBlocked(r.reason); });
   }, [coOn, uid, band, user?.displayName]);
 
   const emit = useCallback((ev) => { setSession(s => (s ? reduce(s, ev) : s)); link.send({ k: 'ev', ev }); }, [link]);
@@ -100,12 +106,10 @@ export default function CoTrainingScreen() {
   }, [link, sayAt]);
 
   async function begin() {
-    const w = workouts.find(x => x.id === workoutId); if (!w) return;
-    const plan = planFromWorkout(w); myPlanRef.current = plan;
     const s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 15 } }, audio: false });
     setStream(s);
-    setSession(createSession({ me: uid, partner: friendUid, leader: role === 'leader' ? uid : friendUid, plans: { [uid]: plan } }));
-    coachRef.current = createCoCoach({ myName: myName || 'אני', partnerName: friend?.name || 'השותף', sport: classify(userProfile || {}).mode });
+    setSession(createSession({ me: uid, partner: friendUid, leader: role === 'leader' ? uid : friendUid }));
+    coachRef.current = createCoCoach({ myName: myName || 'אני', partnerName: friend?.name || 'השותף', sport: cls.mode, body: me.body });
     setStage('live');
   }
 
@@ -116,8 +120,15 @@ export default function CoTrainingScreen() {
     return () => pose.stopLoop();
   }, [live, stream, pose.ready]);                                                                  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (partnerVideo.current && link.remoteStream) { partnerVideo.current.srcObject = link.remoteStream; partnerVideo.current.play().catch(() => {}); } }, [link.remoteStream]);
-  // once connected: my workout to the partner (its exercise names / targets only)
-  useEffect(() => { if (link.status === 'connected' && !planSent.current && myPlanRef.current) { planSent.current = true; link.send({ k: 'ev', ev: { type: 'plan', who: uid, plan: myPlanRef.current } }); } }, [link.status, link, uid]);
+  // once connected: the goals the catalog can build for ME (their ids only — nothing medical)
+  useEffect(() => { if (link.status === 'connected' && !goalsSent.current) { goalsSent.current = true; const list = myGoals.map(g => g.id); Promise.resolve().then(() => emit({ type: 'goals', who: uid, list })); } }, [link.status, emit, uid, myGoals]);
+  // the goal agreed → MY device builds MY full workout around it (my body, the catalog) and shares its exercise list
+  useEffect(() => {
+    if (!session || !goalAgreed(session) || session.p[uid]?.plan) return;
+    const key = `${session.goal.goal}|${session.goal.by}|${session.goal.at}`; if (planFor.current === key) return; planFor.current = key;
+    const plan = buildGoalWorkout(userProfile || {}, uid, session.goal.goal, code);
+    Promise.resolve().then(() => emit({ type: 'plan', who: uid, plan }));
+  }, [session, uid, userProfile, code, emit]);
 
   useEffect(() => {
     onMsgRef.current = (m) => {
@@ -128,7 +139,35 @@ export default function CoTrainingScreen() {
     };
   });
 
-  // MY analysis (10 a second): MY exercise → the app's own analyzer for it → my reps + my coach line
+  // THE PROFESSIONAL COACH (the solo workout's expert coach, AS IS) on MY current exercise. Its voice: said HERE; its
+  // corrections / praise → a silent caption with my name THERE (positioning lines stay mine)
+  const s0 = session; const myStep = s0 ? stepOf(s0, s0.me) : null; const mx = s0?.p[s0.me];
+  const counting = live && s0?.phase === PHASE.TRAINING && !!myStep && !mx?.paused && !mx?.done && now >= (mx?.stepAt ?? Infinity);
+  const coachVoice = useCallback((text, opts = {}) => {
+    if (!text || (opts.validIf && !opts.validIf())) return;
+    speakPriority(text, opts); setMyCap(text);
+    const kind = lineKind(opts);
+    if (kind) link.send(captionFor(myName || 'אני', { kind }, text));
+  }, [speakPriority, link, myName]);
+  const execution = useExpertExecution({
+    enabled: counting,
+    counting,
+    quiet: false,
+    playerName: myName,
+    cueKey: myStep ? getAnalyzer(myStep.analyzerName, { seated }).cueKey : null,
+    exerciseName: myStep?.he,
+    catalogId: myStep?.catalogId || null,
+    sportContexts,
+    limbProfile: lp,
+    landmarksRef: pose.landmarksRef,
+    isHe: true,
+    speakPriority: coachVoice,
+    brainEnabled: false,                    // (its learned policy lives in the solo workout's storage — not written from here)
+    sessionGoal: s0?.goal?.goal || null,
+  });
+  useEffect(() => { execRef.current = execution; });
+
+  // MY analysis (10 a second): MY exercise → the app's own analyzer + the expert coach's count; MY reps to the partner
   useEffect(() => {
     if (!live) return undefined;
     const id = setInterval(async () => {
@@ -141,20 +180,22 @@ export default function CoTrainingScreen() {
       if (x.index !== lastIndex.current) { analyzerState.current = {}; lastIndex.current = x.index; }
       const { analyze } = getAnalyzer(st.analyzerName, { seated });
       const out = analyze(lm, analyzerState.current); analyzerState.current = out || {};
-      const count = Math.max(out?.reps || 0, out?.feedback?.count || 0);
+      const ex = execRef.current; const expert = !!ex?.active;
+      // the count: the expert coach's measured reps where it counts this exercise (as solo), else the analyzer's
+      const count = expert && ex.profile?.kind === 'reps' ? ex.repCountRef.current : Math.max(out?.reps || 0, out?.feedback?.count || 0);
       if (st.reps && count > x.reps) { emit({ type: 'rep', who: s.me, index: x.index, count }); setMyReps(r => ({ ...r, [st.he]: count })); }
+      if (expert) return;                                              // the expert coach speaks for this exercise
       const line = coachRef.current.myLine(out?.feedback, { exercise: st.he, rep: count, now: Date.now() });
       if (line) {
         const text = (await aiCue(line.facts)) || line.fallback;      // (the analyzer's own measured line if the AI is late — as solo)
         if (!text) return;
-        speak(text); setMyCap(text);                                   // spoken HERE only
-        const cap = captionFor(myName || 'אני', line, text); if (cap) link.send(cap);   // a SILENT caption THERE, with my name
+        speak(text); setMyCap(text);
+        const cap = captionFor(myName || 'אני', line, text); if (cap) link.send(cap);
       }
     }, 100);
     return () => clearInterval(id);
   }, [live, emit, link, speak, pose.landmarksRef, seated, myName]);
 
-  // the clock: my own progress; the leader also starts the session + the joint lines
   useEffect(() => {
     if (!live) return undefined;
     const id = setInterval(() => {
@@ -192,7 +233,7 @@ export default function CoTrainingScreen() {
   useEffect(() => {
     if (!live) return undefined;
     const id = setInterval(async () => {
-      const fps = poseTicks.current.n ? poseTicks.current.n / 2 : null; poseTicks.current.n = 0;
+      const fps = poseTicks.current.n ? poseTicks.current.n / 2 : null; poseTicks.current.n = 0; setPoseFps(fps);
       const st = await link.stats();
       const lvl = govRef.current.update({ poseFps: fps, lossPct: st?.lossPct || 0 }, Date.now());
       if (lvl !== qLevel) { setQLevel(lvl); link.setVideoParams(govRef.current.params()); }
@@ -221,20 +262,13 @@ export default function CoTrainingScreen() {
   if (!band) return <div dir="rtl" className="max-w-2xl mx-auto p-4 text-sm">הקהילה פתוחה מגיל 14 ומעלה.</div>;
 
   if (stage === 'setup') {
-    const w = workouts.find(x => x.id === workoutId);
     return (
       <div dir="rtl" className="max-w-2xl mx-auto p-4 space-y-4 text-gray-900">
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">שלב 6.5, תצוגה מקדימה בלבד: אימון משותף. כל אחד מתאמן באימון שלו מהתוכנית שלו, ושניכם על המסך. המתג כבוי באתר.</div>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">שלב 6.5, תצוגה מקדימה בלבד: אימון משותף. בוחרים יחד מטרה, וכל אחד מקבל אימון מלא סביבה שמותאם לגוף שלו. המתג כבוי באתר.</div>
         <h1 className="text-xl font-bold">אימון משותף</h1>
         {blocked ? <div className="rounded-lg border p-3 text-sm">{blocked}</div> : (
           <div className="rounded-lg border p-3 text-sm space-y-2">
-            <label htmlFor="co-workout" className="block">האימון שלך
-              <select id="co-workout" value={workoutId} onChange={e => setWorkoutId(e.target.value)} className="mt-1 w-full rounded border px-2 py-1.5">
-                {!workouts.length && <option value="">אין לך עדיין תוכנית אימונים</option>}
-                {workouts.map(x => <option key={x.id} value={x.id}>{x.he}</option>)}
-              </select>
-            </label>
-            {w && <div className="text-gray-600">{w.exercises.map(e => e.name).join(' · ')}</div>}
+            <div className="text-gray-600">הנתונים שלך למאמן (נשארים במכשיר שלך): {[me.classification, me.level && `רמה: ${me.level}`, me.stance].filter(Boolean).join(' · ')}</div>
             <label htmlFor="co-friend" className="block">עם מי
               <select id="co-friend" value={friendUid} onChange={e => setFriendUid(e.target.value)} className="mt-1 w-full rounded border px-2 py-1.5">
                 <option value="">בחר חבר</option>
@@ -248,8 +282,8 @@ export default function CoTrainingScreen() {
             {role === 'leader'
               ? <div>קוד האימון: <b className="tracking-widest">{code || '—'}</b> — תן אותו לחבר</div>
               : <label htmlFor="co-code" className="block">הקוד מהחבר<input id="co-code" value={code} maxLength={6} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-1 w-full rounded border px-2 py-1.5" /></label>}
-            <button type="button" disabled={!friendUid || code.length !== 6 || !w} onClick={begin} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">הפעל מצלמה והתחבר</button>
-            <div className="text-gray-600">הווידאו עובר רק בין שני המכשירים ולא נשמר. כאב ומידע רפואי לא משותפים לעולם.</div>
+            <button type="button" disabled={!friendUid || code.length !== 6 || !myGoals.length} onClick={begin} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">הפעל מצלמה והתחבר</button>
+            <div className="text-gray-600">הווידאו עובר רק בין שני המכשירים ולא נשמר. כאב, מגבלות ומידע רפואי לא משותפים לעולם.</div>
           </div>
         )}
         <Link to="/community" className="text-sm underline">← חזרה לקהילה</Link>
@@ -262,26 +296,49 @@ export default function CoTrainingScreen() {
   const tileInfo = (who) => {
     if (!s) return '';
     const x = s.p[who]; const st = stepOf(s, who);
-    if (s.phase === PHASE.LOBBY) return x.plan ? `${x.plan.he}${x.ready ? ' · מוכן' : ''}` : 'בוחר אימון…';
+    if (s.phase === PHASE.LOBBY) return x.plan ? `${x.plan.steps.length} תרגילים${x.ready ? ' · מוכן' : ''}` : '';
     if (x.stopped || x.paused) return 'הפסקה';
     if (x.done) return 'סיים';
     if (!st) return '';
     const left = secondsLeft(s, who, now);
-    return `${st.he} · ${st.reps ? `${x.reps}/${st.reps}` : `${left ?? ''} ש׳`}`;
+    return `${BLOCK_HE[st.block] || ''} · ${st.he} · ${st.reps ? `${x.reps}/${st.reps}` : `${left ?? ''} ש׳`}`;
   };
   if (stage === 'done' || s?.phase === PHASE.DONE) {
     return (
       <div dir="rtl" className="max-w-2xl mx-auto p-4 space-y-3 text-gray-900">
-        <h1 className="text-xl font-bold">סיימתם אימון משותף</h1>
+        <h1 className="text-xl font-bold">סיימתם אימון משותף{s?.goal ? ` · ${goalName(s.goal.goal)}` : ''}</h1>
         <div className="rounded-lg border p-3 text-sm">{Object.keys(myReps).length ? Object.entries(myReps).map(([k, v]) => <div key={k}>{k}: {v} חזרות</div>) : 'אין חזרות שנספרו'}</div>
         <Link to="/community" className="text-sm underline">← חזרה לקהילה</Link>
       </div>
     );
   }
+
+  // THE SHARED GOAL (lobby): the goals the catalog builds for BOTH; one proposes, the other agrees
+  const partnerIds = s?.p[s.partner]?.goals;
+  const joint2 = partnerIds ? jointGoals(myGoals, partnerIds.map(id => ({ id, he: goalName(id), mine: false }))) : [];
+  const g = s?.goal; const agreed = s ? goalAgreed(s) : false;
+  const lobby = s?.phase === PHASE.LOBBY ? (
+    <div className="rounded-lg border p-3 text-sm space-y-2">
+      {!partnerIds ? <div>ממתין ל{partnerName}…</div> : !joint2.length ? <div>אין מטרה שהאפליקציה יכולה לבנות לשניכם יחד.</div> : (
+        <>
+          <label htmlFor="co-goal" className="block">מטרת האימון המשותף
+            <select id="co-goal" value={pick || g?.goal || joint2[0].id} onChange={e => setPick(e.target.value)} className="mt-1 w-full rounded border px-2 py-1.5">
+              {joint2.map(x => <option key={x.id} value={x.id}>{x.he}{x.mineA ? ' (המטרה שלך)' : ''}</option>)}
+            </select>
+          </label>
+          {(!g || (pick && pick !== g.goal)) && <button type="button" onClick={() => emit({ type: 'propose', who: uid, goal: pick || joint2[0].id, at: Date.now() })} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">הצע ל{partnerName}</button>}
+          {g && !agreed && (g.by === uid ? <div>הצעת: {goalName(g.goal)} — ממתין ש{partnerName} יסכים…</div>
+            : <div className="flex gap-2"><span>{partnerName} מציע: <b>{goalName(g.goal)}</b></span><button type="button" onClick={() => emit({ type: 'agree', who: uid, goal: g.goal })} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">מסכים</button></div>)}
+          {agreed && <div>המטרה: <b>{goalName(g.goal)}</b> — כל אחד מקבל אימון מלא סביבה שמותאם לגוף שלו.</div>}
+          {agreed && s.p[uid].plan && <div className="text-gray-600">{s.p[uid].plan.steps.map(x => `${BLOCK_HE[x.block] || ''}: ${x.he}`).join(' · ')}</div>}
+        </>
+      )}
+    </div>
+  ) : null;
   const waitStart = s?.phase === PHASE.TRAINING && s.startAt && s.startAt - now > 600;
   return (
     <div dir="rtl" className="max-w-2xl mx-auto p-2 space-y-2 text-gray-900">
-      <div className="text-sm">{{ idle: 'מתחיל…', waiting: `ממתין ל${partnerName}… (קוד ${code})`, connecting: 'מתחבר…', connected: `✅ מחובר ל${partnerName}`, disconnected: `${partnerName} התנתק — ממשיכים לבד`, failed: link.error }[link.status] || link.status}{qLevel ? ` · איכות הווידאו: ${['', 'מופחת', 'נמוך', 'מינימלי'][qLevel]} (הזיהוי שלך קודם)` : ''}</div>
+      <div className="text-sm">{{ idle: 'מתחיל…', waiting: `ממתין ל${partnerName}… (קוד ${code})`, connecting: 'מתחבר…', connected: `✅ מחובר ל${partnerName}`, disconnected: `${partnerName} התנתק — ממשיכים לבד`, failed: link.error }[link.status] || link.status}{poseFps != null ? ` · הזיהוי שלך: ${Math.round(poseFps)} בשנייה` : ''}{qLevel ? ` · איכות הווידאו: ${['', 'מופחת', 'נמוך', 'מינימלי'][qLevel]} (הזיהוי שלך קודם)` : ''}</div>
       <div className="grid grid-cols-2 gap-2">
         <div className="relative rounded-lg bg-black">
           <video ref={myVideo} muted playsInline className="w-full rounded-lg" />
@@ -297,14 +354,15 @@ export default function CoTrainingScreen() {
           {partnerCap && <div className="absolute bottom-2 left-2 right-2 rounded bg-black/60 px-2 py-1 text-xs text-white">{partnerCap}</div>}
         </div>
       </div>
+      {lobby}
       <div className="rounded-lg border p-3 text-sm">
         {s?.phase === PHASE.LOBBY
-          ? (!s.p[s.partner].plan ? `ממתין שהאימון של ${partnerName} יגיע…` : s.p[s.me].ready ? `ממתין ש${partnerName} ילחץ "אני מוכן"…` : 'כששניכם מוכנים, מתחילים יחד: כל אחד את האימון שלו')
-          : waitStart ? `מתחילים בעוד ${Math.ceil((s.startAt - now) / 1000)}…` : 'מתאמנים יחד'}
+          ? (!agreed ? 'בחרו יחד מטרה לאימון' : !s.p[s.partner].plan ? `ממתין שהאימון של ${partnerName} ייבנה…` : s.p[s.me].ready ? `ממתין ש${partnerName} ילחץ "אני מוכן"…` : 'כששניכם מוכנים, מתחילים יחד: חימום, תרגילים וסיום')
+          : waitStart ? `מתחילים בעוד ${Math.ceil((s.startAt - now) / 1000)}…` : `מתאמנים יחד · ${s?.goal ? goalName(s.goal.goal) : ''}`}
       </div>
       {note && <div className="rounded-lg border p-3 text-sm">{note}</div>}
       <div className="flex gap-2">
-        {s?.phase === PHASE.LOBBY && !s.p[s.me].ready && <button type="button" onClick={() => emit({ type: 'ready', who: s.me, value: true })} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">אני מוכן</button>}
+        {s?.phase === PHASE.LOBBY && agreed && s.p[s.me].plan && !s.p[s.me].ready && <button type="button" onClick={() => emit({ type: 'ready', who: s.me, value: true })} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">אני מוכן</button>}
         <button type="button" onClick={toggleHide} className="rounded border px-4 py-2 text-sm">{hidden ? 'הצג את המצלמה שלי' : 'הסתר את המצלמה שלי'}</button>
         <button type="button" onClick={hurts} className="rounded border px-4 py-2 text-sm">🚦 כואב לי</button>
         <button type="button" onClick={leave} className="rounded border px-4 py-2 text-sm">סיים</button>

@@ -3,12 +3,11 @@
 // messages. Not part of the community's code; the app never loads it.
 import { db } from '../../src/services/firebase';
 import { doc, setDoc } from 'firebase/firestore';
-import { DEMO_PLAN } from '../ui/demoData';
 
 const T = (min) => ({ toMillis: () => Date.now() - min * 60000, toDate: () => new Date(Date.now() - min * 60000) });
 await setDoc(doc(db, 'users/demo-noa'), { age: 24 });
 await setDoc(doc(db, 'communityProfiles/demo-user'), { displayName: 'דני', visibility: 'only_me', ageBand: '18+', sport: 'footballAmputee' });
-await setDoc(doc(db, 'users/demo-yossi'), { age: 16, trainingPlan: DEMO_PLAN });   // (6.5 v2: his own plan → his own workout)
+await setDoc(doc(db, 'users/demo-yossi'), { age: 16 });
 await setDoc(doc(db, 'communityProfiles/demo-noa'), { displayName: 'נועה', visibility: 'forum', ageBand: '18+', sport: 'footballAmputee' });
 await setDoc(doc(db, 'communityProfiles/demo-yossi'), { displayName: 'יוסי', visibility: 'friend', ageBand: '14-17', sport: 'football' });
 await setDoc(doc(db, 'communityFriendCodes/NKA234'), { uid: 'demo-noa' });

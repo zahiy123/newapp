@@ -1,6 +1,6 @@
 // CO-TRAINING (Stage 6.5) end to end on one computer: two tabs = two trainees (דני ↔ יוסי), Chrome's fake camera,
 // the handshake over a BroadcastChannel, the video + data over a REAL WebRTC link. Checks: connect by code, video both
-// ways (its real size / rate), "I'm ready" → the synced countdown, a hidden camera → "pause" on the partner, the move to
+// ways (its real size / rate), the SHARED GOAL (propose / agree → each one's own workout), "I'm ready" → the synced countdown, a hidden camera → "pause" on the partner, the move to
 // an exercise, a pain stop on both → the finish. (The fake camera shows no person — the rep counting is unit-tested.)
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ headless: false, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -25,21 +25,32 @@ console.log(ts(), 'connected:', (await A.evaluate(() => document.body.innerText.
 await A.waitForTimeout(3000);
 const vid = (p) => p.evaluate(() => [...document.querySelectorAll('video')].map(v => `${v.videoWidth}x${v.videoHeight}`));
 console.log(ts(), 'videos A (mine | partner):', await vid(A), ' B:', await vid(B));
-await A.waitForFunction(() => /אימון 1/.test(document.querySelectorAll('.absolute.top-2')[1]?.innerText || ''), null, { timeout: 15000 });
 const tiles = async (p) => (await p.locator('.absolute.top-2').allInnerTexts()).join('  |  ');
-console.log(ts(), 'the workouts arrived — A tiles:', await tiles(A), '  B tiles:', await tiles(B));
+const box = (p) => p.locator('.rounded-lg.border.p-3').first().innerText();
+// THE SHARED GOAL: the joint goals on both; A proposes, B agrees; each device builds ITS OWN workout around it
+await A.waitForSelector('#co-goal', { timeout: 15000 }); await B.waitForSelector('#co-goal', { timeout: 15000 });
+console.log(ts(), 'the joint goals — A:', (await A.locator('#co-goal option').allInnerTexts()).join(' | '));
+console.log(ts(), '              B:', (await B.locator('#co-goal option').allInnerTexts()).join(' | '));
+await A.selectOption('#co-goal', 'strength'); await A.getByRole('button', { name: 'הצע ליוסי' }).click(); await B.waitForTimeout(800);
+console.log(ts(), 'A proposed → A:', (await box(A)).replace(/\n/g, ' / ').slice(0, 120), '| B:', (await box(B)).replace(/\n/g, ' / ').slice(0, 120));
+await B.getByRole('button', { name: 'מסכים' }).click();
+await A.waitForFunction(() => /תרגילים/.test(document.querySelectorAll('.absolute.top-2')[1]?.innerText || ''), null, { timeout: 15000 });
+console.log(ts(), 'agreed — A\'s own workout:', (await box(A)).split('\n').slice(-1)[0]);
+console.log(ts(), '        B\'s own workout:', (await box(B)).split('\n').slice(-1)[0]);
+console.log(ts(), 'tiles A:', await tiles(A), '  B:', await tiles(B));
+await A.screenshot({ path: 'C:/rfdetr_work/co_lobby.png', fullPage: true });
 await A.getByRole('button', { name: 'אני מוכן' }).click(); await A.waitForTimeout(800);
-console.log(ts(), 'A after ready:', (await A.locator('.rounded-lg.border.p-3').first().innerText()));
 await B.getByRole('button', { name: 'אני מוכן' }).click(); await A.waitForTimeout(1500);
-console.log(ts(), 'countdown A:', await A.locator('.rounded-lg.border.p-3').first().innerText(), '| B:', await B.locator('.rounded-lg.border.p-3').first().innerText());
+console.log(ts(), 'countdown A:', (await A.locator('.rounded-lg.border.p-3').last().innerText()), '| B:', await B.locator('.rounded-lg.border.p-3').last().innerText());
 await A.waitForTimeout(4000);
 console.log(ts(), 'training — A tiles:', await tiles(A), '  B tiles:', await tiles(B));
 await B.getByRole('button', { name: 'הסתר את המצלמה שלי' }).click(); await A.waitForTimeout(1500);
 console.log(ts(), 'B hid his camera → A sees B tile:', (await tiles(A)).split('  |  ')[1], await A.evaluate(() => document.body.innerText.includes('הפסקה') ? '+ overlay "הפסקה"' : ''));
 await B.getByRole('button', { name: 'הצג את המצלמה שלי' }).click(); await A.waitForTimeout(1500);
 console.log(ts(), 'B shows again → A sees B tile:', (await tiles(A)).split('  |  ')[1]);
-await A.waitForFunction(() => /רוטציות גו/.test(document.querySelectorAll('.absolute.top-2')[0]?.innerText || ''), null, { timeout: 90000 });
-console.log(ts(), 'each moved on (his own exercise 2) — A tiles:', await tiles(A), '  B tiles:', await tiles(B));
+const first = (await tiles(A)).split('  |  ')[0].split(' · ')[2];
+await A.waitForFunction((f) => !(document.querySelectorAll('.absolute.top-2')[0]?.innerText || '').includes(f), first, { timeout: 260000 });
+console.log(ts(), 'A moved on from', first, '— A tiles:', await tiles(A), '  B tiles:', await tiles(B));
 await B.getByRole('button', { name: '🚦 כואב לי' }).click(); await A.waitForTimeout(1500);
 console.log(ts(), 'B "it hurts" → B:', await B.evaluate(() => (document.body.innerText.match(/האימון המשותף נעצר בשבילך[^\n]*/) || [''])[0]), '| A sees B tile:', (await tiles(A)).split('  |  ')[1], '| A mentions pain?', await A.evaluate(() => /כאב/.test(document.body.innerText) ? 'YES' : 'no'));
 await A.getByRole('button', { name: '🚦 כואב לי' }).click(); await A.waitForTimeout(2500);
