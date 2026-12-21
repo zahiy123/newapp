@@ -102,10 +102,10 @@ describe('Community 6.0 — the IRON LAW: complete separation', () => {
   // included) — a bare utility word anywhere in the community must already be a word of the app itself
   it('no bare Tailwind utility word in the community (code, comments, tests) that the app does not already have', () => {
     const WORDS = 'visible|invisible|collapse|hidden|block|inline|flex|grid|contents|table|static|fixed|absolute|relative|sticky|truncate|italic|underline|uppercase|lowercase|capitalize|isolate|container|grow|shrink|transform|filter|border|rounded|shadow|outline|ring|blur|invert|grayscale|sepia|resize|transition|antialiased|ordinal|lining-nums|diagonal-fractions|sr-only|not-sr-only|subpixel-antialiased|break-all|break-words|break-normal|uppercase|normal-case|overline|line-through|no-underline|truncate|flow-root|list-item'.split('|');
-    // whole tokens as Tailwind sees them ('sm:inline' is not 'inline'): split on spaces, quotes, brackets, punctuation only
+    // whole tokens as Tailwind sees them (a class with a screen prefix is another token): split on spaces, quotes, brackets, punctuation
     const words = (txt) => new Set(txt.split(/[\s'"`(){}[\],;=<>]+/).map(w => w.replace(/[.]+$/, '')));
     const app = words(files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir)).map(f => readFileSync(f, 'utf8')).join('\n'));
-    const own = files(communityDir).filter(f => /\.(js|jsx)$/.test(f) && !f.endsWith('model.test.js'))
+    const own = files(communityDir).filter(f => /\.(js|jsx)$/.test(f))                      // (this file too — its word list is one token)
       .concat(files(join(srcDir, '..', 'harness', 'community')).filter(f => /\.(js|jsx|mjs)$/.test(f)));
     for (const f of own) {
       const bad = [...words(readFileSync(f, 'utf8'))].filter(w => WORDS.includes(w) && !app.has(w));
