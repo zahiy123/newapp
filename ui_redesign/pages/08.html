@@ -1,10 +1,40 @@
 <!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>08 · מטרות</title><link rel="stylesheet" href="../kit.css"></head>
 <body><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <style>
+      .g8-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+      .g8-sec { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+      .g8-num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #0b111e; background: var(--lime); box-shadow: 0 0 10px var(--lime-glow); }
+      .g8-goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .g8-goal { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 70px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
+      .g8-goal .e { font-size: 22px; line-height: 1; }
+      .g8-goal.on { color: var(--text); border-color: rgba(163,230,53,.65); background: linear-gradient(180deg, rgba(163,230,53,.12), rgba(163,230,53,.03)); box-shadow: 0 0 16px rgba(163,230,53,.14); }
+      .g8-goal.on::after { content: '✓'; position: absolute; top: 7px; left: 7px; width: 18px; height: 18px; border-radius: 50%; background: var(--lime); color: #0b111e; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+      .g8-list { display: flex; flex-direction: column; gap: 6px; }
+      .g8-row { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 15px; }
+      .g8-row .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+      .g8-row .ico svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .g8-row .box { margin-inline-start: auto; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: transparent; }
+      .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); }
+      .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+      .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+    </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <h1>בחירת מטרות</h1><div class="sub">בחר את המטרות שלך (ניתן לבחור מספר מטרות)</div>
-    <div class="grid2">
-      <div class="opt on" style="flex-direction:column;align-items:flex-start;gap:8px"><div class="ic">🎯</div><b>שיפור טכניקה</b></div><div class="opt on" style="flex-direction:column;align-items:flex-start;gap:8px"><div class="ic">💪</div><b>כוח</b></div><div class="opt " style="flex-direction:column;align-items:flex-start;gap:8px"><div class="ic">⚡</div><b>מהירות</b></div><div class="opt " style="flex-direction:column;align-items:flex-start;gap:8px"><div class="ic">🫁</div><b>כושר אירובי</b></div><div class="opt " style="flex-direction:column;align-items:flex-start;gap:8px"><div class="ic">🤸</div><b>גמישות</b></div><div class="opt " style="flex-direction:column;align-items:flex-start;gap:8px"><div class="ic">⚖️</div><b>ירידה במשקל</b></div>
+    <div class="g8-head" dir="rtl">
+      <div><h1>בחירת מטרות</h1><div class="sub">בחר את המטרות שלך (ניתן לבחור מספר מטרות)</div></div>
+      <span class="chip lime">נבחרו 2</span>
     </div>
-    <div class="card col" style="gap:10px"><b>מיקוד קבוצת שרירים</b><div class="sub">באיזה אזור בגוף לשים דגש?</div>
-      <div class="seg" style="flex-wrap:wrap"><div>כל הגוף</div><div class="on">ליבה</div><div>פלג גוף עליון</div></div></div>
-    <div style="flex:1"></div><div class="cta">המשך לתוכנית האימונים שלי</div></div></div></body></html>
+    <div class="card col" style="gap:12px" dir="rtl">
+      <div class="g8-sec"><span class="g8-num">1</span>המטרות שלך</div>
+      <div class="g8-goals">
+        <div class="g8-goal on"><span class="e">🎯</span>שיפור טכניקה</div><div class="g8-goal on"><span class="e">💪</span>כוח</div><div class="g8-goal "><span class="e">⚡</span>מהירות</div><div class="g8-goal "><span class="e">🫁</span>כושר אירובי</div><div class="g8-goal "><span class="e">🤸</span>גמישות</div><div class="g8-goal "><span class="e">⚖️</span>ירידה במשקל</div>
+      </div>
+    </div>
+    <div class="card col" style="gap:10px" dir="rtl">
+      <div class="row between"><div class="g8-sec"><span class="g8-num">2</span>מיקוד קבוצת שרירים</div><span class="tiny">ניתן לבחור כמה</span></div>
+      <div class="sub" style="margin-top:-4px">באיזה אזור בגוף לשים דגש?</div>
+      <div class="g8-list">
+        <div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M7 9.5l5-1.5 5 1.5M12 14l-3 7M12 14l3 7"/></svg></span><span>כל הגוף</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 4h6l5 3.5-2.5 3-1.5-1V20H8V9.5l-1.5 1L4 7.5z"/></svg></span><span>פלג גוף עליון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 4h12l1.5 9-4 1-1.5-5h-4l-1.5 5-4-1zM12 4v5"/></svg></span><span>פלג גוף תחתון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="3"/><path d="M12 4v16M7 9.5h10M7 14.5h10"/></svg></span><span>ליבה</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M5 8v8M19 8v8M8 9.5v5M16 9.5v5M8 12h8"/></svg></span><span>כתפיים וידיים</span><span class="box">✓</span></div>
+      </div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך לתוכנית האימונים שלי</div></div></div></body></html>
