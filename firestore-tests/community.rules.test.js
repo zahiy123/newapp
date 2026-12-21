@@ -451,3 +451,68 @@ test('6.3 MODERATION data: the author alone reads / dismisses his notices (writt
   await assertFails(updateDoc(doc(as('alice'), 'communityForumPosts/h1'), { approved: true }));
   await assertFails(updateDoc(doc(as('bob'), 'communityForumPosts/h1'), { approved: true, approvedBy: 'bob' }));
 });
+
+// ---------- 6.6 THE TRAINING ROOM ----------
+const room = (host, invited, extra = {}) => ({ code: '424242', host, members: [host], invited, status: 'lobby', ...extra });
+async function allFriends(...uids) { for (let i = 0; i < uids.length; i++) for (let j = i + 1; j < uids.length; j++) await friends(uids[i], uids[j]); }
+
+test('6.6 ROOM: the host invites only his friends (up to 5); a member joins only as an accepted friend of EVERY member; full at 6', async () => {
+  await members(['h', '18+'], ['a', '18+'], ['b', '18+'], ['c', '18+'], ['d', '18+'], ['e', '18+'], ['x', '18+'], ['teen', '14-17']);
+  await allFriends('h', 'a', 'b', 'c', 'd', 'e');
+  await friends('h', 'x'); await friends('h', 'teen'); await friends('a', 'teen');
+  const ref = (who) => doc(as(who), 'communityRooms/424242');
+  await assertFails(setDoc(ref('h'), room('h', ['a', 'stranger'])));                              // not his friend
+  await assertFails(setDoc(ref('h'), room('h', ['a', 'b', 'c', 'd', 'e', 'x'])));                  // 6 invited
+  await assertFails(setDoc(ref('a'), room('h', ['a'])));                                           // in another's name
+  await assertFails(setDoc(ref('h'), room('h', ['a'], { members: ['h', 'a'] })));                  // starts with the host only
+  await assertSucceeds(setDoc(ref('h'), room('h', ['a', 'b', 'x', 'teen', 'c'])));
+  await assertSucceeds(updateDoc(ref('a'), { members: ['h', 'a'] }));
+  await assertFails(updateDoc(ref('x'), { members: ['h', 'a', 'x'] }));                           // x is not a's friend
+  await assertSucceeds(updateDoc(ref('teen'), { members: ['h', 'a', 'teen'] }));                  // a minor: friends of h + a → joins
+  await assertFails(updateDoc(ref('b'), { members: ['h', 'a', 'teen', 'b'] }));                  // b is NOT the minor's friend → cannot join
+  await assertSucceeds(updateDoc(ref('teen'), { members: ['h', 'a'] }));                           // the minor leaves
+  await assertSucceeds(updateDoc(ref('b'), { members: ['h', 'a', 'b'] }));
+  await assertFails(updateDoc(ref('teen'), { members: ['h', 'a', 'b', 'teen'] }));               // now not b's friend
+  await assertFails(updateDoc(ref('d'), { members: ['h', 'a', 'b', 'd'] }));                      // not invited
+  await assertFails(updateDoc(ref('c'), { members: ['h', 'a', 'b', 'c', 'x'] }));                 // only himself
+  await assertSucceeds(updateDoc(ref('c'), { members: ['h', 'a', 'b', 'c'] }));
+  await assertSucceeds(getDoc(ref('x')));                                                         // invited → may see it
+  await assertFails(getDoc(ref('d')));                                                            // not invited
+  await assertFails(updateDoc(ref('c'), { members: ['h', 'a', 'b'], status: 'done' }));            // leaving changes nothing else
+  await assertSucceeds(updateDoc(ref('c'), { members: ['h', 'a', 'b'] }));                         // left
+  await assertFails(updateDoc(ref('a'), { status: 'live' }));                                     // only the host
+  await assertSucceeds(updateDoc(ref('h'), { status: 'live', goal: 'strength', challenge: { type: 'reps', target: 100 }, startAt: Date.now() }));
+  await assertFails(updateDoc(ref('h'), { challenge: { type: 'fastest', target: 5 } }));
+  await assertFails(updateDoc(ref('h'), { invited: ['a', 'b', 'x', 'teen', 'stranger'] }));        // invite only friends
+});
+
+test('6.6 ROOM full at 6: five friends join, a sixth invited cannot (the members limit); the friend check holds at 5 members', async () => {
+  await members(['h', '18+'], ['a', '18+'], ['b', '18+'], ['c', '18+'], ['d', '18+'], ['e', '18+']);
+  await allFriends('h', 'a', 'b', 'c', 'd', 'e');
+  const ref = (who) => doc(as(who), 'communityRooms/424242');
+  await assertSucceeds(setDoc(ref('h'), room('h', ['a', 'b', 'c', 'd', 'e'])));
+  let ms = ['h'];
+  for (const u of ['a', 'b', 'c', 'd', 'e']) { ms = [...ms, u]; await assertSucceeds(updateDoc(ref(u), { members: ms })); }
+  await assertFails(updateDoc(ref('h'), { members: [...ms, 'h2'] }));
+});
+
+test('6.6 ROOM STATE + CHAT: each member writes only his own whitelisted state (no pain / medical); chat between members with the clean-text rules', async () => {
+  await members(['h', '18+'], ['a', '18+'], ['z', '18+']);
+  await allFriends('h', 'a'); await friends('h', 'z');
+  await seed(async (db) => setDoc(doc(db, 'communityRooms/424242'), room('h', ['a', 'z'], { members: ['h', 'a'] })));
+  const st = (who, uid, data) => setDoc(doc(as(who), `communityRooms/424242/members/${uid}`), data);
+  await assertSucceeds(st('a', 'a', { name: 'a', ready: true, step: 1, steps: 8, reps: 5, target: 24, total: 40, activeSec: 300, cap: 'ברכיים ישרות', capKind: 'good', paused: false }));
+  await assertFails(st('h', 'a', { name: 'h' }));                                                  // someone else's state
+  await assertFails(st('z', 'z', { name: 'z' }));                                                  // invited, not a member
+  for (const bad of [{ painLevel: 4 }, { reason: 'pain' }, { cap: 'כואב לי בברך' }, { cap: 'אתה מפגר' }, { capKind: 'pain' }]) await assertFails(st('a', 'a', { name: 'a', ...bad }));
+  await assertSucceeds(getDoc(doc(as('h'), 'communityRooms/424242/members/a')));
+  await assertFails(getDoc(doc(as('z'), 'communityRooms/424242/members/a')));
+  const msg = (who, text) => addDoc(collection(as(who), 'communityRooms/424242/messages'), { from: who, name: who, text });
+  await assertSucceeds(msg('a', 'יאללה עוד סט!'));
+  await assertFails(msg('a', 'כואב לי 7'));
+  await assertFails(msg('a', 'דביל'));
+  await assertFails(msg('z', 'היי'));                                                                // not a member
+  await assertFails(addDoc(collection(as('a'), 'communityRooms/424242/messages'), { from: 'h', name: 'h', text: 'x' }));   // in another's name
+  await assertSucceeds(getDocs(collection(as('h'), 'communityRooms/424242/messages')));
+  await assertFails(getDocs(collection(as('z'), 'communityRooms/424242/messages')));
+});

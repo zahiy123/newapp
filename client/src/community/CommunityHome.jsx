@@ -87,6 +87,7 @@ export default function CommunityHome() {
       <Link to="/card" className="text-sm underline">כרטיס ההתקדמות שלי ←</Link>
       <Link to="/sports" className="text-sm underline">הענפים והסיווג ←</Link>
       <Link to="/co-training" className="text-sm underline">אימון משותף ←</Link>
+      <Link to="/room" className="text-sm underline">חדר אימון (עד 6) ←</Link>
       <Link to="/invites" className="text-sm underline">הזמנות לאימון ←</Link>
       <Link to="/forum" className="text-sm underline">הפורום ←</Link>
     </div>

@@ -15,6 +15,7 @@ import CardPreview from './CardPreview';
 import InvitesPreview from './InvitesPreview';
 import { ForumTopics, ForumTopic } from './ForumPreview';
 import ModerationScreen from './ModerationScreen';
+import RoomScreen from './room/RoomScreen';
 import '../index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/forum" element={<ForumTopics />} />
           <Route path="/forum/:topicId" element={<ForumTopic />} />
           <Route path="/moderation" element={<ModerationScreen />} />
+          <Route path="/room" element={<RoomScreen />} />
           <Route path="*" element={<Navigate to="/community" replace />} />
         </Routes>
       </HashRouter>

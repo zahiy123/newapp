@@ -41,3 +41,13 @@ await setDoc(doc(db, 'communityForumPosts/fp2'), { author: 'demo-yossi', authorN
 
 // (6.3 moderation) a notice the server wrote to Dani (a rejected reply — the reason only, never the text)
 await setDoc(doc(db, 'communityNotices/demo-user/items/n1'), { type: 'rejected', what: 'reply', topicTitle: 'שיקום וחזרה לספורט', reason: 'personal_info', reasonHe: 'פרטים אישיים', at: Date.now() - 3600000 });
+
+// (6.6 the room) four more demo members — all mutual accepted friends with דני, יוסי and each other (a room of 6:
+// everyone a friend of everyone); in the two-tab test they are played by a "bot" page (room_e2e.mjs)
+const BOTS = [['demo-maya', 'מאיה'], ['demo-omer', 'עומר'], ['demo-lior', 'ליאור'], ['demo-tal', 'טל']];
+for (const [u, n] of BOTS) { await setDoc(doc(db, `users/${u}`), { age: 22 }); await setDoc(doc(db, `communityProfiles/${u}`), { displayName: n, visibility: 'friend', ageBand: '18+', sport: 'footballAmputee' }); }
+const everyone = ['demo-user', 'demo-yossi', ...BOTS.map(b => b[0])];
+for (let i = 0; i < everyone.length; i++) for (let j = i + 1; j < everyone.length; j++) {
+  const [a, b] = everyone[i] < everyone[j] ? [everyone[i], everyone[j]] : [everyone[j], everyone[i]];
+  await setDoc(doc(db, `communityFriendships/${a}_${b}`), { a, b, requestedBy: a, status: 'accepted' });
+}
