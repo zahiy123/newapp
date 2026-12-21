@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { forumTextProblem, buildPost, buildReply, buildReport, canPostIn, visibleTopics, heldFor, classLabelFor, MEDICAL_SRC, MEDIA_SRC, POST_MAX } from '../forum/forum.js';
+import { forumTextProblem, buildPost, buildReply, buildReport, canPostIn, visibleTopics, heldFor, classLabelFor, isOffensive, MEDICAL_SRC, MEDIA_SRC, OFFENSIVE_SRC, POST_MAX } from '../forum/forum.js';
 import { COMMUNITY_FLAGS } from '../flags.js';
 
 const OPEN = { id: 'general', moderated: false, minorsAllowed: false };
@@ -40,6 +40,32 @@ describe('6.3 — text only, never pain / medical', () => {
     const rules = readFileSync(new URL('../firestore.community.rules', import.meta.url), 'utf8');
     expect(rules).toContain(`'(?s).*(${MEDICAL_SRC}).*'`);
     expect(rules).toContain(`'(?s).*(${MEDIA_SRC}).*'`);
+  });
+});
+
+describe('6.3 — the offensive-language filter (the same safety layer)', () => {
+  it('refuses curses, insults and slurs — Hebrew (with a prefix letter) and English (any case)', () => {
+    for (const t of ['אתה מפגר', 'איזה דביל', 'יא בן זונה', 'כוס אמק של המשחק', 'לך תזדיין', 'והמניאק הזה', 'נכה מסכן אחד', 'סתום תפה כבר', 'לך תמות',
+      'this is FUCKING hard', 'what a Bitch', 'you retard', 'go die', 'stupid cripple', 'kys', 'f*ck this']) {
+      expect(isOffensive(t), t).toBe(true);
+      expect(forumTextProblem(t), t).toContain('השפה');
+    }
+  });
+  it('does NOT catch ordinary words that contain or resemble them (whole words only)', () => {
+    for (const t of ['שיעור התמותה ירד', 'כוס מים לפני האימון', 'הקביים שלי חדשים', 'מפגש קבוצתי בשבת', 'תמונת מצב של העונה', 'דבלין', 'זונאר',
+      'shitake mushrooms', 'Scunthorpe United', 'class assessment', 'the cocktail', 'a fagot of wood is fine?', 'idiomatic', 'cripples' + 'xyz']) {
+      expect(isOffensive(t), t).toBe(false);
+    }
+  });
+  it('the rules carry the SAME pattern verbatim, on the lower-cased text', () => {
+    const rules = readFileSync(new URL('../firestore.community.rules', import.meta.url), 'utf8');
+    expect(rules).toContain(`!t.lower().matches('(?s).*(${OFFENSIVE_SRC}).*')`);
+    expect(OFFENSIVE_SRC).not.toContain(String.fromCharCode(92));      // no backslash (copied verbatim)
+  });
+  it('a post / title / reply with offensive language is refused', () => {
+    expect(buildPost({ ...ADULT, topicId: 'general', topic: OPEN, text: 'אתה מפגר' }).ok).toBe(false);
+    expect(buildPost({ ...ADULT, topicId: 'general', topic: OPEN, title: 'what the fuck', text: 'שאלה' }).ok).toBe(false);
+    expect(buildReply({ ...ADULT, post: { id: 'p', topicId: 'general', approved: true, minorsOk: false }, postId: 'p', topic: OPEN, text: 'דביל' }).ok).toBe(false);
   });
 });
 

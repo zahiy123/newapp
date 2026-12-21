@@ -412,3 +412,17 @@ test('6.3 KUDOS + REPORTS: one "well done" per member per visible post; reports 
   await assertFails(getDoc(doc(as('bob'), 'communityForumReports/r2')));                                       // the moderator only
   await assertFails(getDoc(doc(as('alice'), 'communityForumReports/r2')));                                     // not even the post's author
 });
+
+test('6.3 OFFENSIVE LANGUAGE: curses / insults / slurs (Hebrew + English, any case) refused in posts, titles and replies; ordinary words pass', async () => {
+  await members(['alice', '18+']);
+  await forumTopics();
+  for (const [i, t] of ['אתה מפגר', 'יא בן זונה', 'והמניאק הזה', 'נכה מסכן', 'this is FUCKING hard', 'you retard', 'kys'].entries()) {
+    await assertFails(setDoc(doc(as('alice'), `communityForumPosts/o${i}`), post('alice', 'open', { text: t })));
+    await assertFails(setDoc(doc(as('alice'), `communityForumPosts/ot${i}`), post('alice', 'open', { title: t })));
+  }
+  for (const [i, t] of ['שיעור התמותה ירד', 'כוס מים לפני האימון', 'shitake mushrooms', 'Scunthorpe United'].entries()) {
+    await assertSucceeds(setDoc(doc(as('alice'), `communityForumPosts/ok${i}`), post('alice', 'open', { text: t })));
+  }
+  await assertSucceeds(setDoc(doc(as('alice'), 'communityForumPosts/base'), post('alice', 'open')));
+  await assertFails(setDoc(doc(as('alice'), 'communityForumReplies/r1'), { author: 'alice', authorName: 'alice', postId: 'base', topicId: 'open', text: 'דביל', approved: true, minorsOk: false }));
+});

@@ -14,7 +14,7 @@ console.log('DANI (18+) topics:', (await A.locator('a.block b').allInnerTexts())
 await A.getByText('כדורגל קטועים', { exact: true }).click(); await A.waitForTimeout(1000);
 console.log('  the existing post:', (await A.locator('.space-y-2', { hasText: 'מסירה עם קביים' }).last().innerText()).replace(/\n/g, ' / ').slice(0, 260));
 console.log('  his classification option:', await A.evaluate(() => (document.body.innerText.match(/הסיווג שלך[^\n]*|הצג את הסיווג שלי[^\n]*/) || ['—'])[0]));
-for (const t of ['כואב לי בגדם אחרי האימון', 'הפיזיותרפיסט שלי אמר לא לבעוט', 'תמונה: https://x.com/a/kick.jpg']) {
+for (const t of ['כואב לי בגדם אחרי האימון', 'הפיזיותרפיסט שלי אמר לא לבעוט', 'תמונה: https://x.com/a/kick.jpg', 'השופט הזה מפגר', 'this ref is a FUCKING joke']) {
   await A.fill('#f-text', t); await A.getByRole('button', { name: 'פרסם' }).click(); await A.waitForTimeout(300);
   console.log(`  "${t}" →`, await msg(A));
 }

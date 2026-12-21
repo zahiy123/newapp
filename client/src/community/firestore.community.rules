@@ -206,7 +206,7 @@
     }
 
     // (6.3) THE FORUM — the topics are made by the server (the owner as moderator); members write POSTS and REPLIES,
-    // TEXT ONLY, never pain / medical (the SAME patterns as community/forum/forum.js — MEDICAL_SRC / MEDIA_SRC, verbatim),
+    // TEXT ONLY, no offensive language (OFFENSIVE_SRC on the lower-cased text), never pain / medical (the SAME patterns as community/forum/forum.js — MEDICAL_SRC / MEDIA_SRC, verbatim),
     // "well done" (kudos) and REPORTS (to the moderator — nobody else reads them). Nothing is edited after posting.
     //   • an adult: any topic; held (approved = false) in a moderated one
     //   • 14–17: only moderated topics open to minors, always held; reads only those (minorsOk — copied from the topic,
@@ -215,7 +215,8 @@
     function cForumClean(t) {
       return cCleanText(t)
         && !t.matches('(?s).*(כואב לי|כואבת לי|יש לי כאב|סובל מכאב|סובלת מכאב|כאבים שלי|הפיזיותרפיסט שלי|הפיזיותרפיסטית שלי|הפיזיו שלי|המטפל שלי אסר|המטפלת שלי אסרה|המגבלה שלי|המגבלות שלי|אסור לי לכופף|אסור לי להעמיס|אובחנתי|האבחנה שלי|עברתי ניתוח|הניתוח שלי|התרופות שלי|אני לוקח תרופ|אני לוקחת תרופ|אני לוקח כדור|אני לוקחת כדור|הסריקה שלי|[Mm]y pain|[Mm]y physio|[Mm]y diagnosis|[Mm]y surgery|[Mm]y medication|[Ii]t hurts|in pain).*')
-        && !t.matches('(?s).*(<[a-zA-Z/]|https?://[^ ]+[.](png|jpg|jpeg|gif|webp|heic|mp4|mov|avi|pdf|doc|docx)).*');
+        && !t.matches('(?s).*(<[a-zA-Z/]|https?://[^ ]+[.](png|jpg|jpeg|gif|webp|heic|mp4|mov|avi|pdf|doc|docx)).*')
+        && !t.lower().matches('(?s).*((^|[^א-ת])[והשבלכמ]{0,2}(זונה|זונות|שרמוטה|שרמוטות|כוס אמא|כוס אמק|כוס אמך|כוסאמק|כוסעמק|כוס עמק|מניאק|מניאקית|מניאקים|חרא|חארה|תזדיין|תזדייני|תזדיינו|מזדיין|מפגר|מפגרת|מפגרים|דביל|דבילית|דבילים|אידיוט|אידיוטית|אידיוטים|טמבל|סתום תפה|סתמי תפה|תמות|תמותי|לך תמות|נכה מסכן|נכה מעפן|קוקסינל|הומו מסריח|ערבי מסריח|יהודי מסריח)([^א-ת]|$)|(^|[^a-z])(fuck|fucking|fucker|fucked|f[*]ck|motherfucker|shit|shitty|bullshit|bitch|bitches|cunt|asshole|bastard|dickhead|retard|retarded|cripple|faggot|fag|nigger|nigga|whore|slut|moron|idiot|kys|kill yourself|go die)([^a-z]|$)).*');
     }
     function cTopic(t) { return get(/databases/$(database)/documents/communityForumTopics/$(t)).data; }
     function cMyName() { return get(/databases/$(database)/documents/communityProfiles/$(request.auth.uid)).data.displayName; }
