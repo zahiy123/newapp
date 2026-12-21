@@ -540,3 +540,32 @@ test('6.6 v3 PAIR: 2 only (one invited); the host sets the offer + the shared wo
   await assertSucceeds(st('a', { name: 'a', step: 2, reps: 6, passes: 4, received: 3 }));
   await assertFails(st('a', { name: 'a', passes: 'many' }));
 });
+
+// ---------- 6.7 THE VIRTUAL PITCH (a room of kind 'pitch': up to 6 — 3 v 3; stage A's formats) ----------
+test('6.7 PITCH: a pitch room — stage A formats only, up to 6 (5 invited), everyone a friend of everyone; the warm-up flag in the own state', async () => {
+  await members(['h', '18+'], ['a', '18+'], ['b', '18+'], ['c', '18+'], ['d', '18+'], ['e', '18+'], ['f', '18+'], ['teen', '14-17']);
+  await allFriends('h', 'a', 'b', 'c', 'd', 'e', 'f'); await friends('h', 'teen');
+  const pitch = (extra = {}) => room('h', ['a', 'b', 'c', 'd', 'e'], { mode: 'pitch', goal: 'pitch', format: '3v3', ...extra });
+  const ref = (who) => doc(as(who), 'communityRooms/424242');
+  await assertFails(setDoc(ref('h'), pitch({ format: '5v5' })));                                     // stage A only (4v4+ needs the server)
+  await assertFails(setDoc(ref('h'), pitch({ invited: ['a', 'b', 'c', 'd', 'e', 'f'] })));             // 6 invited
+  await assertFails(setDoc(ref('h'), room('h', ['a'], { format: '1v1' })));                           // a format only on a pitch room
+  await assertSucceeds(setDoc(ref('h'), pitch()));
+  let ms = ['h'];
+  for (const u of ['a', 'b', 'c', 'd', 'e']) { ms = [...ms, u]; await assertSucceeds(updateDoc(ref(u), { members: ms })); }   // 6 — every friend check holds
+  await seed(async (db) => updateDoc(doc(db, 'communityRooms/424242'), { invited: ['a', 'b', 'c', 'd', 'f'] }));
+  await assertFails(updateDoc(ref('f'), { members: [...ms, 'f'] }));                                   // a 7th
+  await assertSucceeds(setDoc(doc(as('a'), 'communityRooms/424242/members/a'), { name: 'a', warm: true, ready: true }));
+  await assertFails(setDoc(doc(as('a'), 'communityRooms/424242/members/a'), { name: 'a', warm: 'yes' }));
+  await assertFails(setDoc(doc(as('a'), 'communityRooms/424242/members/a'), { name: 'a', score: 5 }));   // the score is the host's, not stored
+  await assertSucceeds(updateDoc(ref('h'), { status: 'live', startAt: Date.now() }));
+  await assertFails(updateDoc(ref('h'), { format: '1v1' }));                                          // the format never changes
+});
+
+test('6.7 PITCH + 14–17: a minor joins only a pitch room where he is a friend of every player', async () => {
+  await members(['h', '18+'], ['a', '18+'], ['teen', '14-17']);
+  await friends('h', 'a'); await friends('h', 'teen');
+  await assertSucceeds(setDoc(doc(as('h'), 'communityRooms/424242'), room('h', ['a', 'teen'], { mode: 'pitch', goal: 'pitch', format: '2v2' })));
+  await assertSucceeds(updateDoc(doc(as('a'), 'communityRooms/424242'), { members: ['h', 'a'] }));
+  await assertFails(updateDoc(doc(as('teen'), 'communityRooms/424242'), { members: ['h', 'a', 'teen'] }));   // not a's friend
+});

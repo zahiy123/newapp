@@ -212,16 +212,20 @@
     // evaluation error, which inside this && chain means: refused)
     function cFriendGet(a, b) { return get(/databases/$(database)/documents/communityFriendships/$(cPair(a, b))).data.status == 'accepted'; }
     function cFrAt(u, ms, i) { return ms.size() <= i || ms[i] == u || cFriendGet(u, ms[i]); }
-    function cFriendsOfAll(u, ms) { return cFrAt(u, ms, 0) && cFrAt(u, ms, 1) && cFrAt(u, ms, 2) && cFrAt(u, ms, 3); }
+    function cFriendsOfAll(u, ms) { return cFrAt(u, ms, 0) && cFrAt(u, ms, 1) && cFrAt(u, ms, 2) && cFrAt(u, ms, 3) && cFrAt(u, ms, 4) && cFrAt(u, ms, 5); }
+    // (6.7) the sizes by the room's kind: a PAIR 2, a GROUP 4, the virtual PITCH 6 (3 v 3)
+    function cRoomMax(mode) { return mode == 'pair' ? 2 : (mode == 'group' ? 4 : 6); }
     function cRoom(code) { return get(/databases/$(database)/documents/communityRooms/$(code)).data; }
     match /communityRooms/{code} {
       function roomOk(d) {
-        return d.keys().hasOnly(['code', 'host', 'members', 'invited', 'status', 'sport', 'goal', 'mode', 'offer', 'shared', 'startAt', 'createdAt'])
+        return d.keys().hasOnly(['code', 'host', 'members', 'invited', 'status', 'sport', 'goal', 'mode', 'format', 'offer', 'shared', 'startAt', 'createdAt'])
           && d.code == code && code.matches('^[0-9]{6}$') && d.host is string
           // (v3) PAIR = 2 (one invited friend, the SAME workout in sync); GROUP = up to 4
-          && d.mode in ['pair', 'group']
-          && d.members is list && d.members.size() >= 1 && d.members.size() <= (d.mode == 'pair' ? 2 : 4)
-          && d.invited is list && d.invited.size() >= 1 && d.invited.size() <= (d.mode == 'pair' ? 1 : 3) && !(d.host in d.invited)
+          && d.mode in ['pair', 'group', 'pitch']
+          && d.members is list && d.members.size() >= 1 && d.members.size() <= cRoomMax(d.mode)
+          && d.invited is list && d.invited.size() >= 1 && d.invited.size() <= cRoomMax(d.mode) - 1 && !(d.host in d.invited)
+          // (6.7) the pitch: stage A's formats only (4 v 4 – 6 v 6 need the real-time server — a numbers decision)
+          && ((d.mode == 'pitch' && d.format in ['1v1', '2v2', '3v3']) || (d.mode != 'pitch' && !('format' in d)))
           && (!('offer' in d) || d.offer == null || (d.offer is list && d.offer.size() <= 20))
           && (!('shared' in d) || d.shared == null || (d.shared is map && d.shared.keys().hasOnly(['patterns', 'seconds'])
             && d.shared.patterns is list && d.shared.patterns.size() <= 20 && d.shared.seconds is list && d.shared.seconds.size() == d.shared.patterns.size()))
@@ -230,7 +234,7 @@
           && cStr(d.goal, 40)
           && (!('startAt' in d) || d.startAt == null || d.startAt is int);
       }
-      function invitedFriends(h, inv) { return cFrAt(h, inv, 0) && cFrAt(h, inv, 1) && cFrAt(h, inv, 2); }
+      function invitedFriends(h, inv) { return cFrAt(h, inv, 0) && cFrAt(h, inv, 1) && cFrAt(h, inv, 2) && cFrAt(h, inv, 3) && cFrAt(h, inv, 4); }
       function onlyKeys(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
       allow create: if cSignedIn() && cMember(request.auth.uid) && roomOk(request.resource.data)
         && request.resource.data.host == request.auth.uid && request.resource.data.members == [request.auth.uid]
@@ -238,7 +242,7 @@
       allow update: if cSignedIn() && roomOk(request.resource.data) && (
           // JOIN: invited, not full, the room open — and an accepted friend of EVERY member already in it
           (request.auth.uid in resource.data.invited && !(request.auth.uid in resource.data.members)
-            && resource.data.status != 'done' && resource.data.members.size() < (resource.data.mode == 'pair' ? 2 : 4) && cMember(request.auth.uid)
+            && resource.data.status != 'done' && resource.data.members.size() < cRoomMax(resource.data.mode) && cMember(request.auth.uid)
             && request.resource.data.members == resource.data.members.concat([request.auth.uid]) && onlyKeys(['members'])
             && cFriendsOfAll(request.auth.uid, resource.data.members))
           // LEAVE (not the host — the host closes the room)
@@ -255,7 +259,8 @@
       allow delete: if false;
       match /members/{uid} {
         function stateOk(d) {
-          return d.keys().hasOnly(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'canDo', 'passes', 'received', 'lastSeen'])
+          return d.keys().hasOnly(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'canDo', 'passes', 'received', 'warm', 'lastSeen'])
+            && (!('warm' in d) || d.warm is bool)
             && (!('canDo' in d) || (d.canDo is list && d.canDo.size() <= 20))
             && (!('passes' in d) || d.passes is int) && (!('received' in d) || d.received is int)
             && (!('name' in d) || cStr(d.name, 40))

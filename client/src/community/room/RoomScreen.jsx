@@ -117,7 +117,7 @@ export default function RoomScreen() {
   }, [on, uid, band, user?.displayName]);
   useEffect(() => {
     if (!on || !uid || stage !== 'setup') return undefined;
-    const tick = () => data.invitesFor(uid).then(setInvites).catch(() => {});
+    const tick = () => data.invitesFor(uid).then(l => setInvites(l.filter(r => r.mode !== 'pitch'))).catch(() => {});   // (the pitch has its own screen)
     tick(); const id = setInterval(tick, 3000); return () => clearInterval(id);
   }, [on, uid, stage, data]);
 

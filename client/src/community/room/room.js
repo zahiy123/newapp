@@ -21,7 +21,10 @@ export const MAX_MEMBERS = 4;               // (v2: was 6 — every member gets 
 // (v3, the owner) two kinds of room: PAIR — 2, the SAME workout in sync (pair.js, + the virtual ball in passing exercises);
 // GROUP — up to 4, each one's own workout around the goal
 export const MODES = Object.freeze({ pair: { he: 'אימון זוגי — אותו אימון לשניכם, בסנכרון', max: 2 }, group: { he: 'חדר עד 4 — כל אחד באימון שלו', max: 4 } });
-export const maxOf = (room) => MODES[room?.mode]?.max || MAX_MEMBERS;
+// (6.7) the virtual pitch uses the same room (presence / the friends rule) — up to 6 devices (3 v 3); its own screen
+export const PITCH_MAX = 6;
+export const TRAINING_MODES = Object.freeze(['pair', 'group']);
+export const maxOf = (room) => (room?.mode === 'pitch' ? PITCH_MAX : MODES[room?.mode]?.max || MAX_MEMBERS);
 export const MAX_VIDEO = 4;                 // = everyone
 export const PRESENT_MS = 40000;            // seen within this → present
 export const HEARTBEAT_MS = 15000;
@@ -89,7 +92,7 @@ export function pairCode(roomCode, a, b) {
 }
 
 /** MY member state — ONLY these fields ever leave the device (never pain / physio / medical; v2: no shared totals). */
-export const STATE_FIELDS = Object.freeze(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'canDo', 'passes', 'received', 'lastSeen']);
+export const STATE_FIELDS = Object.freeze(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'canDo', 'passes', 'received', 'warm', 'lastSeen']);
 export function myState(fields) {
   const out = {};
   for (const k of STATE_FIELDS) if (fields[k] !== undefined) out[k] = fields[k];
