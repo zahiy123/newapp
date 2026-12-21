@@ -40,6 +40,7 @@ app.get('/api/coach/warm', (req, res) => res.json({ ok: true }));
 
 // THE PHYSIOTHERAPIST PORTAL (Stage 4B): STRICT auth — closed without the Admin SDK, a valid token always
 app.use('/api/clinic', requireAuthStrict, clinicRoutes);
+app.use('/api/community/moderation', requireAuthStrict, (await import('./routes/communityModeration.js')).default);   // (6.3, owner 2026-12-21) the community's moderator — fail closed; COMMUNITY_MODERATION=1 to switch on
 
 // Set 90s timeout for coach routes (AI generation can be slow)
 // requireAuth verifies Firebase ID token when credentials are configured

@@ -5,6 +5,7 @@ import { doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp } f
 import { communityOn, COMMUNITY_FLAGS } from './flags';
 import { buildInvite, respond } from './sessions/invite';
 import { buildPost, buildReply, buildReport } from './forum/forum';
+import { authFetch, apiUrl } from '../utils/api';
 import { buildProfile, buildShare, pairId, ageBandOf } from './model';
 import { getDocs, deleteDoc, query, where, orderBy, limit as qLimit } from 'firebase/firestore';
 import { newFriendCode, isFriendCode, buildMessage, buildClassificationShare, friendshipState } from './model';
@@ -284,4 +285,33 @@ export async function reportForumItem(uid, kind, targetId, reason) {
   if (!r.ok) return r;
   await addDoc(collection(db, 'communityForumReports'), { ...r.doc, createdAt: serverTimestamp() });
   return { ok: true };
+}
+
+// ============================================================
+// Stage 6.3 (owner 2026-12-21): THE MODERATOR — the server decides (server/routes/communityModeration.js: a verified
+// token + ADMIN_EMAILS, fail closed); behind the MODERATION switch (off). The author's notices: read / dismiss here.
+// ============================================================
+export const moderationOn = () => forumOn() && COMMUNITY_FLAGS.MODERATION === true;
+const MOD_ERRORS = { not_moderator: 'המסך הזה למנחה בלבד', auth_required: 'צריך להתחבר', auth_not_configured: 'השרת לא מוגדר לאימות — המסך סגור', moderation_off: 'המודרציה כבויה בשרת', already_approved: 'כבר אושר', already_resolved: 'הדיווח כבר טופל', not_found: 'כבר לא קיים' };
+async function modCall(method, path, body) {
+  if (!moderationOn()) throw new Error('המודרציה כבויה (מתג MODERATION)');
+  let res;
+  try { res = await authFetch(apiUrl(`/api/community/moderation${path}`), { method, ...(body ? { body: JSON.stringify(body) } : {}) }); } catch { return { ok: false, reason: 'אין חיבור לשרת' }; }
+  const j = await res.json().catch(() => ({}));
+  return res.ok ? { ok: true, ...j } : { ok: false, status: res.status, reason: MOD_ERRORS[j.error] || 'שגיאה בשרת' };
+}
+export const moderationQueue = () => modCall('GET', '/queue');
+export const moderationApprove = (kind, id) => modCall('POST', '/approve', { kind, id });
+export const moderationReject = (kind, id, reason) => modCall('POST', '/reject', { kind, id, reason });
+export const moderationResolveReport = (id, action, reason) => modCall('POST', '/reports/resolve', { id, action, reason });
+
+/** My notices from the moderator (a rejected / removed post or reply + why — never the text). */
+export async function listNotices(uid) {
+  if (!forumOn()) throw forumOff();
+  const s = await getDocs(collection(db, 'communityNotices', uid, 'items'));
+  return s.docs.map(withId).sort((a, b) => ms(b.at) - ms(a.at));
+}
+export async function dismissNotice(uid, id) {
+  if (!forumOn()) throw forumOff();
+  await deleteDoc(doc(db, 'communityNotices', uid, 'items', id));
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { forumTextProblem, buildPost, buildReply, buildReport, canPostIn, visibleTopics, heldFor, classLabelFor, isOffensive, MEDICAL_SRC, MEDIA_SRC, OFFENSIVE_SRC, POST_MAX } from '../forum/forum.js';
+import { forumTextProblem, buildPost, buildReply, buildReport, canPostIn, visibleTopics, heldFor, classLabelFor, isOffensive, MOD_REASONS, dueHe, MEDICAL_SRC, MEDIA_SRC, OFFENSIVE_SRC, POST_MAX } from '../forum/forum.js';
 import { COMMUNITY_FLAGS } from '../flags.js';
 
 const OPEN = { id: 'general', moderated: false, minorsAllowed: false };
@@ -111,5 +111,23 @@ describe('6.3 — replies + reports', () => {
     expect(buildReport({ reporter: 'noa', kind: 'post', targetId: 'p1', reason: 'medical' }).ok).toBe(true);
     expect(buildReport({ reporter: 'noa', kind: 'user', targetId: 'p1', reason: 'medical' }).ok).toBe(false);
     expect(buildReport({ reporter: 'noa', kind: 'post', targetId: 'p1', reason: 'boring' }).ok).toBe(false);
+  });
+});
+
+describe('6.3 — the moderator (the server decides; this side only shows)', () => {
+  it('the client rejection reasons = the server REJECT_REASONS (keys + Hebrew)', () => {
+    const server = readFileSync(new URL('../../../../server/routes/communityModeration.js', import.meta.url), 'utf8');
+    const start = server.indexOf('REJECT_REASONS = Object.freeze({');
+    const block = server.slice(start, server.indexOf('});', start));
+    const pairs = [...block.matchAll(/([a-z_]+): '([^']+)'/g)].map(m => [m[1], m[2]]);
+    expect(Object.fromEntries(pairs)).toEqual(MOD_REASONS);
+  });
+  it('the 24-hour target in Hebrew', () => {
+    const now = Date.UTC(2026, 11, 21, 12);
+    expect(dueHe(now + 5 * 3600000, now)).toBe('נשארו 5 שעות ליעד');
+    expect(dueHe(now - 2 * 3600000, now)).toBe('באיחור של 2 שעות מיעד ה-24 שעות');
+  });
+  it('the moderator switch stays OFF in the app', () => {
+    expect(COMMUNITY_FLAGS.MODERATION).toBe(false);
   });
 });

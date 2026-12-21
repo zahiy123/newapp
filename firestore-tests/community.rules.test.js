@@ -426,3 +426,28 @@ test('6.3 OFFENSIVE LANGUAGE: curses / insults / slurs (Hebrew + English, any ca
   await assertSucceeds(setDoc(doc(as('alice'), 'communityForumPosts/base'), post('alice', 'open')));
   await assertFails(setDoc(doc(as('alice'), 'communityForumReplies/r1'), { author: 'alice', authorName: 'alice', postId: 'base', topicId: 'open', text: 'דביל', approved: true, minorsOk: false }));
 });
+
+test('6.3 MODERATION data: the author alone reads / dismisses his notices (written by the server only); the moderation log is closed to everyone', async () => {
+  await members(['alice', '18+'], ['bob', '18+']);
+  await seed(async (db) => {
+    await setDoc(doc(db, 'communityNotices/alice/items/n1'), { type: 'rejected', what: 'post', topicTitle: 'כללי', reason: 'spam', reasonHe: 'ספאם או פרסומת', at: 1 });
+    await setDoc(doc(db, 'communityModerationLog/l1'), { action: 'reject', by: 'owner', at: 1 });
+  });
+  await assertSucceeds(getDoc(doc(as('alice'), 'communityNotices/alice/items/n1')));
+  await assertSucceeds(getDocs(collection(as('alice'), 'communityNotices/alice/items')));
+  await assertFails(getDoc(doc(as('bob'), 'communityNotices/alice/items/n1')));                                  // someone else's
+  await assertFails(setDoc(doc(as('alice'), 'communityNotices/alice/items/fake'), { type: 'rejected', reason: 'x' }));   // only the server writes
+  await assertFails(setDoc(doc(as('bob'), 'communityNotices/alice/items/fake'), { type: 'removed' }));
+  await assertFails(updateDoc(doc(as('alice'), 'communityNotices/alice/items/n1'), { reason: 'other' }));
+  await assertFails(deleteDoc(doc(as('bob'), 'communityNotices/alice/items/n1')));
+  await assertSucceeds(deleteDoc(doc(as('alice'), 'communityNotices/alice/items/n1')));                          // dismissed
+  await assertFails(getDoc(doc(as('alice'), 'communityModerationLog/l1')));
+  await assertFails(setDoc(doc(as('alice'), 'communityModerationLog/l2'), { action: 'approve' }));
+  // a member can never approve his own (or anyone's) held post from the app — only the server (the Admin SDK)
+  await seed(async (db) => {
+    await setDoc(doc(db, 'communityForumTopics/rehab'), { title: 'שיקום', moderated: true, minorsAllowed: false });
+    await setDoc(doc(db, 'communityForumPosts/h1'), { author: 'alice', authorName: 'alice', topicId: 'rehab', text: 'שלום', approved: false, minorsOk: false });
+  });
+  await assertFails(updateDoc(doc(as('alice'), 'communityForumPosts/h1'), { approved: true }));
+  await assertFails(updateDoc(doc(as('bob'), 'communityForumPosts/h1'), { approved: true, approvedBy: 'bob' }));
+});

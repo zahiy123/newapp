@@ -192,6 +192,17 @@
       allow delete: if false;                      // (kept as the pair's history)
     }
 
+    // (6.3) THE MODERATOR (server/routes/communityModeration.js — the Admin SDK, the owner only): the author's in-app
+    // notices ('your post was not approved: <reason>' — never the rejected text) are written by the SERVER only; the
+    // author reads them and may delete (dismiss) them; nobody else sees them. The moderation log: the server only.
+    match /communityNotices/{uid}/items/{nid} {
+      allow read, delete: if cSignedIn() && request.auth.uid == uid;
+      allow create, update: if false;
+    }
+    match /communityModerationLog/{lid} {
+      allow read, write: if false;
+    }
+
     // private messages — ONLY between accepted friends (for everyone; this is also the 14–17 rule)
     match /communityConversations/{pid}/messages/{mid} {
       function inPair() { return request.auth.uid == pid.split('_')[0] || request.auth.uid == pid.split('_')[1]; }

@@ -91,3 +91,15 @@ export function buildReport({ reporter, kind, targetId, reason }) {
   if (!reporter || !['post', 'reply'].includes(kind) || !targetId || !REPORT_REASONS[reason]) return { ok: false, reason: 'דיווח לא תקין' };
   return { ok: true, doc: { reporter, kind, targetId, reason } };
 }
+
+/** The moderator's rejection reasons — the SAME keys + Hebrew as the server (server/routes/communityModeration.js REJECT_REASONS; a test checks it). */
+export const MOD_REASONS = Object.freeze({
+  offensive: 'שפה פוגענית', medical: 'מידע רפואי או כאב אישי', personal_info: 'פרטים אישיים', spam: 'ספאם או פרסומת',
+  off_topic: 'לא קשור לנושא', other: 'לא מתאים לקהילה',
+});
+export const TEEN_TARGET_HOURS = 24;
+/** "the 24-hour target": time left / overdue, in Hebrew. */
+export function dueHe(dueAt, now = Date.now()) {
+  const h = Math.round((dueAt - now) / 3600000);
+  return dueAt <= now ? `באיחור של ${Math.max(1, -h)} שעות מיעד ה-24 שעות` : `נשארו ${Math.max(1, h)} שעות ליעד`;
+}

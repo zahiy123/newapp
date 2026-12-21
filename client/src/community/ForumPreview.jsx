@@ -8,7 +8,7 @@ import { db } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
 import { communityOn } from './flags';
 import { ageBandOf } from './model';
-import { forumOn, listTopics, getTopic, listPosts, listReplies, createPost, createReply, deleteForumItem, toggleKudos, kudosOf, reportForumItem } from './api';
+import { forumOn, listNotices, dismissNotice, listTopics, getTopic, listPosts, listReplies, createPost, createReply, deleteForumItem, toggleKudos, kudosOf, reportForumItem } from './api';
 import { visibleTopics, canPostIn, heldFor, REPORT_REASONS, POST_MAX, REPLY_MAX, TITLE_MAX } from './forum/forum';
 
 function Gate({ children }) {
@@ -23,13 +23,27 @@ const banner = <div className="rounded-lg border border-amber-200 bg-amber-50 p-
 export function ForumTopics() {
   const { userProfile } = useAuth();
   const band = ageBandOf(userProfile?.age);
+  const { user } = useAuth();
   const [topics, setTopics] = useState([]);
-  useEffect(() => { if (forumOn() && band) listTopics().then(setTopics).catch(() => {}); }, [band]);
+  const [notices, setNotices] = useState([]);
+  useEffect(() => {
+    if (!forumOn() || !band) return;
+    listTopics().then(setTopics).catch(() => {});
+    if (user?.uid) listNotices(user.uid).then(setNotices).catch(() => {});      // the moderator's notices to ME (never the text)
+  }, [band, user?.uid]);
+  const dismiss = async (id) => { await dismissNotice(user.uid, id); setNotices(n => n.filter(x => x.id !== id)); };
   return (
     <Gate>
       <div dir="rtl" className="max-w-2xl mx-auto p-4 space-y-4 text-gray-900">
         {banner}
         <h1 className="text-xl font-bold">הפורום</h1>
+        {notices.map(n => (
+          <div key={n.id} className="rounded-lg border p-3 text-sm space-y-2">
+            <div>📣 הודעה מהמנחה: {n.what === 'reply' ? 'התגובה' : 'הפוסט'} שלך{n.topicTitle ? ` בנושא "${n.topicTitle}"` : ''} {n.what === 'reply' ? (n.type === 'removed' ? 'הוסרה' : 'לא אושרה') : (n.type === 'removed' ? 'הוסר' : 'לא אושר')}. הסיבה: {n.reasonHe}.</div>
+            <div className="text-gray-600">אפשר לכתוב שוב בלי החלק הזה.</div>
+            <button type="button" onClick={() => dismiss(n.id)} className="rounded border px-4 py-2 text-sm">הבנתי</button>
+          </div>
+        ))}
         {band === '14-17' && <div className="rounded-lg border p-3 text-sm">בגיל 14–17 רואים וכותבים רק בנושאים המפוקחים לנוער. כל פוסט מתפרסם אחרי אישור המנחה.</div>}
         {visibleTopics(topics, band).map(t => (
           <Link key={t.id} to={`/forum/${t.id}`} className="block rounded-lg border p-3 text-sm">

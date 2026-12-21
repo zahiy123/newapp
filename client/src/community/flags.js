@@ -7,6 +7,7 @@ export const COMMUNITY_FLAGS = Object.freeze({
   CO_TRAINING: false,      // 6.5 / 6.6
   SESSIONS: false,         // 6.4
   COMMUNITY_FORUM: false,  // 6.3
+  MODERATION: false,       // 6.3 the moderator's screen (the server side has its own switch: COMMUNITY_MODERATION)
   VIRTUAL_PITCH: false,    // 6.7 / 6.8
   VR_PREVIEW: false,       // 6.9
 });

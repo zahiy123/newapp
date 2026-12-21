@@ -70,7 +70,8 @@ describe('Community 6.0 — the IRON LAW: complete separation', () => {
     // level, no coach code / Training.jsx edited") — the catalog, the body profile, the sport contexts and the professional
     // coach hook (hooks/training/useExpertExecution — a shared module, NOT Training.jsx) are read / called AS IS
     const ALLOWED = ['context/AuthContext', 'services/firebase', 'index.css', 'hooks/usePose', 'hooks/useSpeech', 'utils/aiCoach', 'utils/exerciseAnalysis',
-      'engine/catalog/planBuilder', 'engine/catalog/sessionPlanner', 'engine/limbProfile', 'engine/sports/sportLibrary', 'hooks/training/useExpertExecution'];
+      'engine/catalog/planBuilder', 'engine/catalog/sessionPlanner', 'engine/limbProfile', 'engine/sports/sportLibrary', 'hooks/training/useExpertExecution',
+      'utils/api'];   // (6.3 moderation: the app's own authFetch / apiUrl — the token to the server, as is)
     const forbidden = /(pages\/Training|engine\/(coachBrain|game)|components\/(game|clinic)|hooks\/(usePhoneLink|useBallTracker|useCrutchDetection|usePlayerDetection|useAICoach)|config\/features)/;
     for (const f of files(communityDir).filter(f => /\.(js|jsx)$/.test(f) && !f.includes('__tests__'))) {
       const src = readFileSync(f, 'utf8');

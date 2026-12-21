@@ -38,3 +38,6 @@ await setDoc(doc(db, 'communityForumPosts/fp1'), { author: 'demo-noa', authorNam
 await setDoc(doc(db, 'communityForumReplies/fr1'), { author: 'demo-user', authorName: 'דני', postId: 'fp1', topicId: 'footballAmputee', text: 'אני שם את הקביים קצת לפני הכדור ונועל את הכתפיים', approved: true, minorsOk: false, createdAt: P(60) });
 await setDoc(doc(db, 'communityForumKudos/fp1_demo-yossi'), { who: 'demo-yossi', postId: 'fp1' });
 await setDoc(doc(db, 'communityForumPosts/fp2'), { author: 'demo-yossi', authorName: 'יוסי', topicId: 'youth', title: 'אימון לפני מבחן כושר', text: 'מישהו עושה אימון קצר בבוקר לפני בית ספר?', approved: true, minorsOk: true, createdAt: P(30) });
+
+// (6.3 moderation) a notice the server wrote to Dani (a rejected reply — the reason only, never the text)
+await setDoc(doc(db, 'communityNotices/demo-user/items/n1'), { type: 'rejected', what: 'reply', topicTitle: 'שיקום וחזרה לספורט', reason: 'personal_info', reasonHe: 'פרטים אישיים', at: Date.now() - 3600000 });
