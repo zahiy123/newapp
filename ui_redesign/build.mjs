@@ -31,6 +31,43 @@ const skeleton = (h = 300, color = '#a3e635', crutches = true) => `
   <g fill="${color}" stroke="none">${[[60, 42], [34, 70], [86, 70], [28, 100], [92, 100], [60, 95], [74, 140], [76, 182], [48, 132]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6"/>`).join('')}</g>
 </svg>`;
 
+// ---------- the goals questionnaire's shared pieces (page-local styles — no other page changes) ----------
+const WIZ_CSS = `<style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>`;
+// back + "question n of total" + a subtle bar
+const wizTop = (n, total, label = null) => `<div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>${label || `שאלה ${n} מתוך ${total}`}</span></div><div class="wz-prog"><i style="width:${Math.round((n / total) * 100)}%"></i></div></div>`;
+// the muscle groups (the app's five — sportLogic.js getAvailableMuscleGroups; he.json labels) with a small line icon each
+const MUSCLES = [
+  ['כל הגוף', 0, '<svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M7 9.5l5-1.5 5 1.5M12 14l-3 7M12 14l3 7"/></svg>'],
+  ['פלג גוף עליון', 0, '<svg viewBox="0 0 24 24"><path d="M9 4h6l5 3.5-2.5 3-1.5-1V20H8V9.5l-1.5 1L4 7.5z"/></svg>'],
+  ['פלג גוף תחתון', 1, '<svg viewBox="0 0 24 24"><path d="M6 4h12l1.5 9-4 1-1.5-5h-4l-1.5 5-4-1zM12 4v5"/></svg>'],
+  ['ליבה', 1, '<svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="3"/><path d="M12 4v16M7 9.5h10M7 14.5h10"/></svg>'],
+  ['כתפיים וידיים', 0, '<svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M5 8v8M19 8v8M8 9.5v5M16 9.5v5M8 12h8"/></svg>'],
+];
+
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
   { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
@@ -125,49 +162,48 @@ export const PAGES = [
     </div>
     <div style="flex:1"></div><div class="cta">המשך</div>` },
 
-  { id: '08', name: 'מטרות', flow: 'פרופיל', bar: false, body: `
-    <style>
-      .g8-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
-      .g8-sec { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
-      .g8-num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #0b111e; background: var(--lime); box-shadow: 0 0 10px var(--lime-glow); }
-      .g8-goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-      .g8-goal { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 70px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
-      .g8-goal .e { font-size: 22px; line-height: 1; }
-      .g8-goal.on { color: var(--text); border-color: rgba(163,230,53,.65); background: linear-gradient(180deg, rgba(163,230,53,.12), rgba(163,230,53,.03)); box-shadow: 0 0 16px rgba(163,230,53,.14); }
-      .g8-goal.on::after { content: '✓'; position: absolute; top: 7px; left: 7px; width: 18px; height: 18px; border-radius: 50%; background: var(--lime); color: #0b111e; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
-      .g8-list { display: flex; flex-direction: column; gap: 6px; }
-      .g8-row { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 15px; }
-      .g8-row .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
-      .g8-row .ico svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-      .g8-row .box { margin-inline-start: auto; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: transparent; }
-      .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); }
-      .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
-      .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
-    </style>
+  // 08 — THE GOALS as a step-by-step questionnaire (owner 2026-12-21): one question a screen, yes / no moves on by itself,
+  // strength → (yes) the muscle groups (multi-select, a small icon each) / (no) skip; back, a subtle progress bar, a summary.
+  // The goals = the app's own six (sportLogic.js GOALS; he.json labels); a goal the body cannot train is skipped (not shown).
+  ...[
+    ['08a', 'technique', '🎯', 'האם אתה רוצה שיפור טכניקה בענפי ספורט?', 'דיוק, תזמון ותנועה נכונה בענף שלך', 1],
+    ['08b', 'strength', '💪', 'האם אחת המטרות שלך היא כוח?', 'ב"כן" נבחר יחד אילו קבוצות שרירים לחזק', 2],
+    ['08d', 'aerobic', '🫁', 'האם אחת המטרות שלך היא כושר אירובי?', 'סיבולת, נשימה ויכולת להחזיק לאורך זמן', 3],
+    ['08e', 'weightLoss', '⚖️', 'האם אחת המטרות שלך היא ירידה במשקל?', 'אימונים שמעלים את ההוצאה האנרגטית', 4],
+    ['08f', 'speed', '⚡', 'האם אחת המטרות שלך היא מהירות?', 'זריזות, תגובה ושינויי כיוון', 5],
+    ['08g', 'flexibility', '🤸', 'האם אחת המטרות שלך היא גמישות?', 'טווחי תנועה וגמישות במפרקים', 6],
+  ].map(([id, , icon, q, hint, n]) => ({ id, name: `מטרות — שאלה ${n}`, flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
     ${steps(4)}
-    <div class="g8-head" dir="rtl">
-      <div><h1>בחירת מטרות</h1><div class="sub">בחר את המטרות שלך (ניתן לבחור מספר מטרות)</div></div>
-      <span class="chip lime">נבחרו 2</span>
+    ${wizTop(n, 6)}
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">${icon}</div>
+      <div class="wz-q">${q}</div>
+      <div class="wz-hint">${hint}</div>
     </div>
-    <div class="card col" style="gap:12px" dir="rtl">
-      <div class="g8-sec"><span class="g8-num">1</span>המטרות שלך</div>
-      <div class="g8-goals">
-        ${[['🎯', 'שיפור טכניקה', 1], ['💪', 'כוח', 1], ['⚡', 'מהירות', 0], ['🫁', 'כושר אירובי', 0], ['🤸', 'גמישות', 0], ['⚖️', 'ירידה במשקל', 0]]
-          .map(([e, t, on]) => `<div class="g8-goal ${on ? 'on' : ''}"><span class="e">${e}</span>${t}</div>`).join('')}
-      </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div>` })),
+
+  { id: '08c', name: 'מטרות — קבוצות שרירים', flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
+    ${steps(4)}
+    ${wizTop(2, 6, 'כוח · בחירת שרירים')}
+    <div dir="rtl"><div class="wz-q" style="text-align:right;font-size:22px">אילו שרירים תרצה לחזק?</div><div class="sub">ניתן לבחור כמה</div></div>
+    <div class="g8-list" dir="rtl">
+      ${MUSCLES.map(([t, on, svg]) => `<div class="g8-row ${on ? 'on' : ''}"><span class="ico">${svg}</span><span>${t}</span><span class="box">✓</span></div>`).join('')}
     </div>
-    <div class="card col" style="gap:10px" dir="rtl">
-      <div class="row between"><div class="g8-sec"><span class="g8-num">2</span>מיקוד קבוצת שרירים</div><span class="tiny">ניתן לבחור כמה</span></div>
-      <div class="sub" style="margin-top:-4px">באיזה אזור בגוף לשים דגש?</div>
-      <div class="g8-list">
-        ${[
-          ['כל הגוף', 0, '<svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M7 9.5l5-1.5 5 1.5M12 14l-3 7M12 14l3 7"/></svg>'],
-          ['פלג גוף עליון', 0, '<svg viewBox="0 0 24 24"><path d="M9 4h6l5 3.5-2.5 3-1.5-1V20H8V9.5l-1.5 1L4 7.5z"/></svg>'],
-          ['פלג גוף תחתון', 1, '<svg viewBox="0 0 24 24"><path d="M6 4h12l1.5 9-4 1-1.5-5h-4l-1.5 5-4-1zM12 4v5"/></svg>'],
-          ['ליבה', 1, '<svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="3"/><path d="M12 4v16M7 9.5h10M7 14.5h10"/></svg>'],
-          ['כתפיים וידיים', 0, '<svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M5 8v8M19 8v8M8 9.5v5M16 9.5v5M8 12h8"/></svg>'],
-        ].map(([t, on, svg]) => `<div class="g8-row ${on ? 'on' : ''}"><span class="ico">${svg}</span><span>${t}</span><span class="box">✓</span></div>`).join('')}
-      </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך</div>
+    <div class="wz-auto">נבחרו 2 קבוצות שרירים</div>` },
+
+  { id: '08h', name: 'מטרות — סיכום', flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
+    ${steps(4)}
+    ${wizTop(6, 6, 'סיכום')}
+    <div dir="rtl"><h1>המטרות שלך</h1><div class="sub">אפשר לחזור ולשנות כל תשובה</div></div>
+    <div class="card col" style="gap:8px" dir="rtl">
+      ${[['🎯', 'שיפור טכניקה', 1], ['💪', 'כוח', 1], ['🫁', 'כושר אירובי', 0], ['⚖️', 'ירידה במשקל', 0], ['⚡', 'מהירות', 1], ['🤸', 'גמישות', 0]]
+        .map(([e, t, on]) => `<div class="wz-sum ${on ? 'on' : ''}"><span class="e">${e}</span><span>${t}</span><span class="v">${on ? '✓ כן' : 'לא'}</span></div>`).join('')}
+      <div class="divider" style="margin:4px 0"></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span><span class="chip lime">פלג גוף תחתון</span><span class="chip lime">ליבה</span></div>
     </div>
     <div style="flex:1"></div>
     <div class="cta">המשך לתוכנית האימונים שלי</div>` },
@@ -211,7 +247,7 @@ const page = (p) => `<!doctype html><html lang="he" dir="rtl"><head><meta charse
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const only = process.argv[2];
   mkdirSync(join(here, 'pages'), { recursive: true }); mkdirSync(join(here, 'shots'), { recursive: true });
-  const list = PAGES.filter(p => !only || p.id === only);
+  const list = PAGES.filter(p => !only || p.id === only || p.id.startsWith(only));
   for (const p of list) writeFileSync(join(here, 'pages', `${p.id}.html`), page(p));
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 460, height: 900 }, deviceScaleFactor: 2 });
