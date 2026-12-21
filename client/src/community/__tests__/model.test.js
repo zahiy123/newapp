@@ -98,6 +98,20 @@ describe('Community 6.0 — the IRON LAW: complete separation', () => {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(UTIL);
     }
   });
+  // (6.6: the word for a display utility in a COMMENT changed the live CSS — Tailwind reads every word, comments + tests
+  // included) — a bare utility word anywhere in the community must already be a word of the app itself
+  it('no bare Tailwind utility word in the community (code, comments, tests) that the app does not already have', () => {
+    const WORDS = 'visible|invisible|collapse|hidden|block|inline|flex|grid|contents|table|static|fixed|absolute|relative|sticky|truncate|italic|underline|uppercase|lowercase|capitalize|isolate|container|grow|shrink|transform|filter|border|rounded|shadow|outline|ring|blur|invert|grayscale|sepia|resize|transition|antialiased|ordinal|lining-nums|diagonal-fractions|sr-only|not-sr-only|subpixel-antialiased|break-all|break-words|break-normal|uppercase|normal-case|overline|line-through|no-underline|truncate|flow-root|list-item'.split('|');
+    // whole tokens as Tailwind sees them ('sm:inline' is not 'inline'): split on spaces, quotes, brackets, punctuation only
+    const words = (txt) => new Set(txt.split(/[\s'"`(){}[\],;=<>]+/).map(w => w.replace(/[.]+$/, '')));
+    const app = words(files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir)).map(f => readFileSync(f, 'utf8')).join('\n'));
+    const own = files(communityDir).filter(f => /\.(js|jsx)$/.test(f) && !f.endsWith('model.test.js'))
+      .concat(files(join(srcDir, '..', 'harness', 'community')).filter(f => /\.(js|jsx|mjs)$/.test(f)));
+    for (const f of own) {
+      const bad = [...words(readFileSync(f, 'utf8'))].filter(w => WORDS.includes(w) && !app.has(w));
+      expect(bad, f).toEqual([]);
+    }
+  });
   it('nothing in the app imports the community (it is not in the app\'s build)', () => {
     const app = files(srcDir).filter(f => /\.(js|jsx)$/.test(f) && !f.startsWith(communityDir));
     for (const f of app) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from ['"][^'"]*community\//);

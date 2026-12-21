@@ -34,7 +34,7 @@ import { MAX_MEMBERS, HEARTBEAT_MS, WRITE_GAP_MS, ROOM_LADDER_LEVEL, buildRoom, 
   sportOptions, sportsShare } from './room';
 
 const DAY = 86400000;
-// every window the same 16:9 size (an inline style — no new style class: the live site's CSS stays the same)
+// every window the same 16:9 size (a style attribute, not a new style class — the live site's CSS stays the same)
 const WIN = { aspectRatio: '16 / 9' };
 const FILL = { width: '100%', height: '100%', objectFit: 'cover' };
 const when = (d) => { const v = d?.createdAt || d?.date || d?.at || d?.timestamp; return v?.toMillis ? v.toMillis() : v?.toDate ? v.toDate().getTime() : typeof v === 'number' ? v : null; };
