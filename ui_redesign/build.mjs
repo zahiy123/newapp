@@ -41,8 +41,8 @@ export const PAGES = [
     </div>
     <div style="flex:1"></div>
     <div class="card hero col" style="gap:12px">
-      <div class="cta">כניסה כמתאמן</div>
-      <div class="btn">כניסה כפיזיותרפיסט / מטפל</div>
+      <div class="cta" dir="rtl"><span aria-hidden="true">🏋️</span><span>כניסה כמתאמן</span></div>
+      <div class="btn" dir="rtl"><span aria-hidden="true">🧑‍⚕️</span><span>כניסה כפיזיותרפיסט / מטפל</span></div>
     </div>
     <div class="tiny" style="text-align:center">המידע הרפואי שלך נשאר אצלך ואצל המטפל שלך בלבד</div>` },
 
