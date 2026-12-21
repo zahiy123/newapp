@@ -24,6 +24,12 @@ await A.waitForTimeout(1500);
 console.log(ts(), 'game buttons on screen:', await A.evaluate(() => [...document.querySelectorAll('button')].map(b => b.innerText).filter(t => /רוץ|בעט|מסור/.test(t)).length), '| all buttons:', await A.evaluate(() => [...document.querySelectorAll('button')].map(b => b.innerText).join(', ')));
 const v0 = await view(A);
 console.log(ts(), '3D view:', JSON.stringify(v0), '| my player:', JSON.stringify(await me(A, 'demo-user')), '| HUD:', await head(A));
+// (v3) NO MOVEMENT = NO AUTOMATION: a few seconds with no input — the player stays put, no pass / shot; the bot takes the ball
+const owner = () => A.evaluate(() => window.__pitchSnap?.owner ?? null);
+const p0 = (await me(A, 'demo-user')).slice(0, 2); const o0 = await owner();
+const track = [];
+for (let k = 0; k < 8; k++) { await A.waitForTimeout(500); track.push(JSON.stringify((await me(A, 'demo-user')).slice(0, 2))); }
+console.log(ts(), 'no movement for 4 s — my spot:', JSON.stringify(p0), '→', [...new Set(track)].join(' '), '| the ball:', o0, '→', await owner(), '|', await head(A));
 await set(A, { effort: 1 }); await A.waitForTimeout(2000);
 const v1 = await view(A);
 console.log(ts(), 'running (effort 1) — frames', v0.frames, '→', v1.frames, '| my eyes', JSON.stringify(v0.eye), '→', JSON.stringify(v1.eye), '| effort bar:', await A.evaluate(() => (document.body.innerText.match(/המאמץ שלך[^\n]*\n?[^\n]*/) || [''])[0].replace(/\n/g, ' ')));

@@ -15,6 +15,7 @@ const POINTS = { legs: [25, 26, 27, 28, 15, 16], arms: [13, 14, 15, 16] };   // 
 const KICK = { legs: [27, 28], arms: [15, 16] };
 export const WINDOW_MS = 1000;            // the movement measured over the last second
 export const KICK_GAP_MS = 600;           // one kick at a time
+export const EFFORT_DEAD = 0.15;          // (v3) below this = standing still (no automatic drift)
 export const SHOT_MIN = 0.6;              // a kick at ≥ 60 % of my hardest = a shot; softer = a pass
 export const LEAN_DEAD = 0.2;             // a small sway is not a lean
 export const KICK_MIN = 2.2;              // a peak this many times the leg's usual running speed = a kick (also ≥ 35 % of my hardest)
@@ -75,7 +76,8 @@ export function leanOf(st, lm) {
 export function matchFrame(st, lm, t) {
   const m = measure(st, lm, t);
   const best = st.best || 1;
-  const effort = Math.max(0, Math.min(1, m.energy / best));
+  const raw = Math.max(0, Math.min(1, m.energy / best));
+  const effort = raw < EFFORT_DEAD ? 0 : raw;                        // (v3) standing still = 0 — the detector's jitter is not running
   let kick = false; let pass = false; let power = 0.6;
   if (m.peak >= Math.max(KICK_MIN * (st.calmPeak || 1), 0.35 * (st.kickBest || 3)) && t - st.lastKick >= KICK_GAP_MS) {
     st.lastKick = t; power = Math.max(0.3, Math.min(1, m.peak / (st.kickBest || 3)));

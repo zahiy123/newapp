@@ -10,6 +10,11 @@
 //     ball / back to his position) — the body sets how hard, and when to kick / pass
 //   • a field of 40 × 20; team A attacks to the right (x = 40), team B to the left; a goal mouth 6 wide
 //   • a player who stops (the pain window) goes to the bench and a BOT comes on for him (the plan: "the figure goes off")
+//   • (v3, the owner) NO AUTOMATION of a human: with no detected movement (effort under EFFORT_DEAD — the detector's
+//     jitter) his figure does not move, pass or kick; nothing ever teleports him (a goal kick moves only a bot); only the
+//     restarts after a goal put everyone back on their spots (the law of the game). A bot never drives a human — only the
+//     pain window puts a bot on in his place (substitute). A human who stands OR dawdles with the ball loses it: a close
+//     opponent working harder takes it, and after HOLD_TICKS (3 s) with the ball any close opponent takes it
 //   • (v2) input.lean −1…1 — the body's lean steers: a side-step from the automatic line, and the shot's aim
 //     (a player facing his attack: his right = +y for team A, −y for team B — the 3D view's right too)
 // ============================================================
@@ -23,6 +28,8 @@ export const CONTROL_R = 0.9;               // how close to the ball to take it
 export const TACKLE_R = 0.8;
 export const BOT_EFFORT = 0.55;
 export const GOAL_PAUSE = 20;               // steps (2 s) after a goal
+export const EFFORT_DEAD = 0.15;            // a human's effort below this = standing (the detector's jitter is not running)
+export const HOLD_TICKS = 30;               // 3 s with the ball without a pass / a shot → any close opponent can take it
 const FRICTION = 0.93;
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -61,6 +68,7 @@ function kickoff(s, team) {
   for (const t of ['A', 'B']) byTeam[t].forEach((p, i) => { const h = homeOf(t, i, byTeam[t].length); n.players[p.id] = { ...p, x: h.x, y: h.y, role: h.role, cool: 0 }; });
   const taker = byTeam[team].find(p => p.role === 'att') || byTeam[team][0];
   if (taker) { n.players[taker.id] = { ...n.players[taker.id], x: FIELD.w / 2 + (team === 'A' ? -0.6 : 0.6), y: FIELD.h / 2 }; n.owner = taker.id; }
+  n.holdSince = s.t;                                                   // the dawdle clock starts with the kickoff
   return n;
 }
 
@@ -92,7 +100,11 @@ export function step(s0, inputs = {}) {
   s.clock = r1(s.clock - DT);
   if (s.clock <= 0) return { ...s, clock: 0, phase: 'end', owner: null, events: [{ t: s.t, type: 'end' }] };
   const field = Object.values(s.players).filter(p => !p.bench);
-  const inp = (p) => (p.bot ? botInput(s, p) : { effort: 0, kick: false, pass: false, power: 0.6, lean: 0, ...(inputs[p.id] || {}) });
+  const inp = (p) => {
+    if (p.bot) return botInput(s, p);
+    const i = { effort: 0, kick: false, pass: false, power: 0.6, lean: 0, ...(inputs[p.id] || {}) };
+    return (Number(i.effort) || 0) < EFFORT_DEAD ? { ...i, effort: 0, lean: 0 } : i;        // standing = standing
+  };
   const right = (team) => (team === 'A' ? 1 : -1);
   const ballAt = s.owner ? s.players[s.owner] : s.ball;
   // who chases: the closest of each team to the ball; the rest hold their spot (pulled towards the ball's side)
@@ -136,7 +148,8 @@ export function step(s0, inputs = {}) {
       s.ball = { x: r1(o.x + 0.5 * dir), y: o.y, vx: 0, vy: 0 };
       // a tackle: a close opponent working HARDER (relative to his own best) than the holder takes it
       const opp = field.filter(p => p.team !== o.team && dist(s.players[p.id], o) <= TACKLE_R && s.players[p.id].cool === 0);
-      const taker = opp.find(p => (s.players[p.id].effort ?? 0) > (o.effort ?? inp(o).effort ?? 0) + 0.1);
+      const dawdled = s.t - (s.holdSince ?? s.t) >= HOLD_TICKS;
+      const taker = opp.find(p => dawdled || (s.players[p.id].effort ?? 0) > (s.players[o.id].effort ?? 0) + 0.1);
       if (taker) { s.owner = taker.id; s.players[o.id] = { ...s.players[o.id], cool: 10 }; s.events.push({ t: s.t, type: 'steal', by: taker.id }); }
     }
   } else {
@@ -151,7 +164,8 @@ export function step(s0, inputs = {}) {
       }
       const keeperTeam = x >= FIELD.w ? 'B' : 'A';                     // a goal kick for the defending side
       x = ownGoalX(keeperTeam) === 0 ? 2.5 : FIELD.w - 2.5; vx = 0; vy = 0;
-      const k = field.filter(p => p.team === keeperTeam).reduce((a, p) => (!a || dist(p, { x, y }) < dist(a, { x, y }) ? p : a), null);
+      // the ball waits on the spot; only a BOT is brought to it — a human is never moved by the referee
+      const k = field.filter(p => p.team === keeperTeam && p.bot).reduce((a, p) => (!a || dist(p, { x, y }) < dist(a, { x, y }) ? p : a), null);
       if (k) { s.players[k.id] = { ...s.players[k.id], x, y: r1(y) }; s.owner = k.id; }
     }
     s.ball = { x: r1(x), y: r1(y), vx, vy };
@@ -162,6 +176,7 @@ export function step(s0, inputs = {}) {
       if (near) s.owner = near.id;
     }
   }
+  if (s.owner !== s0.owner) s.holdSince = s.t;                       // who holds the ball since when (the dawdle rule)
   return s;
 }
 
