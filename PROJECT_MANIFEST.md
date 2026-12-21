@@ -1,5 +1,5 @@
 # Project Manifest — AI Kinetic Training Platform
-## Last Updated: 2026-12-21 (community 6.8 — up to 6v6 without a server; the real-time server numbers for the owner)
+## Last Updated: 2026-12-21 (❄ the community FROZEN at 6.0–6.8; the UI redesign — page-by-page mockups started)
 
 ## ⛔ IRON LAW — THREE SEPARATE MODES (owner 2026-12-15; overrides everything else in this file)
 1. **SOLO TRAINING** (rehab, physio, the coach, the warm-up + countdown, the single image per rep, the pain window, the check-in, progress) = **THE CORE PRODUCT — built, tested, working. NEVER mix, change or touch it** (its files, engines, coach and screens).
@@ -9,6 +9,40 @@
 
 ---
 
+## ❄ THE COMMUNITY — FROZEN (owner 2026-12-21) — the full status, the limits and the numbers, until he asks to return
+**The order:** stop and freeze ALL work on the community, the pair training and the virtual pitch (6.0–6.8, the server included); keep the status here until the owner asks to come back. **Do NOT touch any of it** (no code, no fixes, no server) until then.
+
+**Where it lives (all PREVIEW ONLY; nothing in the live app; App.jsx never imports it):** `client/src/community/` (+ `client/harness/community/` for the preview, `firestore-tests/community.rules.test.js`, the ONE approved server file `server/routes/communityModeration.js` + its one line in `server/server.js`). The live site = **#130** (index-BtBuura2.js / index-DQAgCh7n.css); the clean build byte-for-byte = #130 (`/c/rfdetr_work/b130.txt`, 25 files).
+
+**The switches — ALL OFF** (`client/src/community/flags.js`): COMMUNITY, CO_TRAINING (6.5 / 6.6), SESSIONS (6.4), COMMUNITY_FORUM (6.3), MODERATION (6.3), VIRTUAL_PITCH (6.7 / 6.8), VR_PREVIEW (6.9). The server's own switch `COMMUNITY_MODERATION` is not set on Render (= off; the endpoints answer 401/404/503). The community rules (`client/src/community/firestore.community.rules`) are NOT merged into the live `firestore.rules`.
+
+| Stage | Status at the freeze | What is built (preview) | Open / limits |
+|---|---|---|---|
+| 6.0 | ✅ built | the community profile, the 4 privacy levels (only me by default), age 14+ (bands 14–17 / 18+) in the DB, never-medical whitelists, the rules + emulator tests | — |
+| 6.1 | ✅ built | 9 sport modes, Hebrew labels, fair comparison by classification, the sharing map, co-training / pitch compatibility | — |
+| 6.2 | ✅ built | friends (codes, requests, block), DMs between accepted friends only, progress cards, an optional classification share (hidden by default); the pain / medical block in text | — |
+| 6.3 | ✅ built (basic) | the forum: text-only posts + replies, kudos, reports; a pain / medical / offensive-language filter (the same patterns in the app + the rules); 14–17 only in moderated minors' topics; THE MODERATOR (option A): server endpoints queue / approve / reject / reports (fail closed: 503 / 401 / 404 switch / 403 not ADMIN_EMAILS), the author's in-app notice (the reason, never the text), a 24-h target for 14–17 | groups + rehab centres (B2B) = a later content stage (owner); the moderator screen needs `COMMUNITY_MODERATION=1` on Render to work |
+| 6.4 | ✅ built | training invitations between accepted friends (invite → accept / another time (≤ 3 rounds) → the final OK; decline / withdraw / cancel), add to calendar (.ics; no note / pain; no partner name if either side is 14–17), in-app reminders, the overlap warning | no Push / e-mail (stage 7) |
+| 6.5 | ✅ v3 | co-training for two: a shared goal → each one's own catalog workout; the solo app's expert coach (useExpertExecution, as is, brain off) on each device; good + to-improve by name; spoken here, a silent named caption there; pain → 'הפסקה' only | **option A pending** (the solo day builder lives inside Training.jsx — extract / copy / leave); until then: no co-training with physio limits / pain in 14 days |
+| 6.6 | ✅ v3 | the room: PAIR (2 — the SAME exercise in sync, each in his body's version; a VIRTUAL BALL in passing exercises; separate counts) + GROUP (up to 4, each his own workout; a window each, the coach in the centre); the sport + the goal chosen before the start; everyone a friend of everyone (also the 14–17 rule) | 4 real cameras at once not proven |
+| 6.7 | ✅ v3 | the virtual pitch: 1v1 vs a bot, 2v2, 3v3; FIRST-PERSON 3D (our own WebGL renderer — no library; VR hook: draw({proj, view}) per eye); PHYSICAL control only (running in place / a soft touch = a pass / a strong kick = a shot / leaning steers; crutches / wheelchair), relative to the player's own best (the mandatory warm-up = the calibration); NO automation of a human (no movement = he stays; never teleported; a standing / dawdling holder loses the ball; a bot replaces him only via 'it hurts'); the host referees | a real person on a real phone not proven; three.js = a dependency decision |
+| 6.8 | ✅ partly | 4v4 / 5v5 / 6v6 with up to 6 devices (the host's star) + bots; formations; the referee core (net/refereeCore.js — pure, checked inputs, server-ready); the smooth view (net/interp.js) | **the real-time server (> 6 devices, up to 12) NOT built** — the owner's decision (below) |
+| 6.9 | ⏸ not started | (VR / 3D preview) | — |
+
+**The numbers for the real-time server (COMMUNITY_PLAN §7.6):** a 6-min 12-player match ≈ 22 MB out of the server (a ~0.5 KB snapshot × 10/s × 12) + ~3.5 MB in; 100 matches / month ≈ 2.2 GB, 500 ≈ 11 GB. **A** the existing Render server + a WebSocket route (the referee core as is) — an always-on instance (Starter ~$10/mo; 5 GB bandwidth in Hobby, then $15 / 100 GB); **B** Cloudflare Durable Objects (~$5/mo Workers paid; 400k GB-s included ≈ 8,600 matches; an edge near the players); **C** Ably relay (free 6M msgs ≈ 75 matches / month; the host phone still referees). Recommended: A if Render is already paid, else B. **Open questions to the owner:** is Render paid (always-on)? how many matches a month? A or B?
+
+**Open decisions when returning:** (1) option A for 6.5 (the solo day builder → a module); (2) the real-time server A / B; (3) turning switches on + wiring the community into App.jsx + merging its rules into the live file (each = the owner's approval); (4) the catalog finds no cooldown for some bodies (a catalog change); (5) groups / rehab centres (a content stage).
+
+**The tests at the freeze:** community 135; client 1357 + the 23 known failures; the emulator 33/33; the server 47/47; the preview end-to-ends (co_e2e, invites_e2e, forum_e2e, moderation_e2e, room_e2e, pair_e2e, pitch_e2e) pass with 0 errors. **The lessons (binding):** Tailwind reads EVERY token in src — JS expressions ('!visible', '!snap'), test names AND code comments; the guard tests in `community/__tests__/model.test.js` + ALWAYS diff the clean worktree build vs `b130.txt` before a push.
+
+---
+
+## 🎨 THE UI REDESIGN — page-by-page mockups (owner 2026-12-21) — preview only, NOTHING live changes
+**The order:** map every page + flow of the app (sign-up, profile, scan, home, training, the physiotherapist, progress, community + the virtual pitch) and make mockups page after page in the style of the owner's reference image (`Desktop\UI_preview\Gemini_Generated_Image_lf5mhxlf5mhxlf5m.jpeg` — the 'Dark Kinetic Studio' direction), to approve everything and only at the end implement / upload. **The iron law stays** (switches off, the live build = #130 — no live code changes in this stage).
+
+**Where:** `ui_redesign/` at the repo root — OUTSIDE `client/` on purpose (Tailwind scans everything inside the client; the mockups use their own plain CSS, so the live build cannot change): `PAGES_MAP.md` (the map + each page's status), `kit.css` (the design tokens from the reference), `pages/*.html` (one mockup per page, real labels from the app — no invented buttons), `shots/*.png` (the phone renders), `render.mjs` (re-renders the shots).
+
+---
 ## Manifest Update Protocol (MANDATORY)
 - This file is the single source of truth for the project's state and plan.
 - **Every task, step, or change** (code, models, decisions, strategy) must be reflected here in the same work session — before the task is reported as done.

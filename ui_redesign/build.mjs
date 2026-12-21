@@ -1,0 +1,190 @@
+// THE UI REDESIGN — page-by-page mockups (owner 2026-12-21). PREVIEW ONLY: writes pages/*.html (plain CSS — kit.css) and
+// renders shots/*.png with Playwright. Outside client/ — the live app / its build never see it.
+// The labels are the app's REAL ones (client/src/i18n/he.json + the pages' own text) — no invented buttons.
+// Run (from the repo root): node ui_redesign/build.mjs            (all pages)   ·   node ui_redesign/build.mjs 09   (one)
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(join(here, '..', 'client', 'package.json'));
+const { chromium } = require('playwright');
+
+// ---------- small pieces ----------
+// thin line icons (as the reference) — no emoji in the bar
+const ICON = {
+  'בית': '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
+  'אימונים': '<svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>',
+  'המטפל שלי': '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg>',
+  'התקדמות': '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg>',
+};
+const tabbar = (on) => `<div class="tabbar">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות']
+  .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div>`;
+const steps = (now) => `<div class="steps">${['פרטים', 'סריקה', 'פרופיל', 'ספורט', 'מטרות'].map((t, i) => `<div class="${i < now ? 'done' : i === now ? 'now' : ''}">${t}</div>`).join('')}</div>`;
+// a glowing skeleton (the camera's skeleton / the ghost) — lime; a crutch on the left side (the owner's own body: a left-leg amputee)
+const skeleton = (h = 300, color = '#a3e635', crutches = true) => `
+<svg class="ghost" style="top:${Math.round(h * 0.1)}px" width="${Math.round(h * 0.48)}" height="${Math.round(h * 0.76)}" viewBox="0 0 120 190" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ${color})">
+  <circle cx="60" cy="18" r="11"/><path d="M60 29 V95 M60 42 L34 70 L28 100 M60 42 L86 70 L92 100 M60 95 L74 140 L76 182 M60 95 L48 132"/>
+  ${crutches ? `<path d="M28 100 L22 184 M92 100 L98 184" stroke="#9aa4b2" stroke-width="2.4"/>` : ''}
+  <g fill="${color}" stroke="none">${[[60, 42], [34, 70], [86, 70], [28, 100], [92, 100], [60, 95], [74, 140], [76, 182], [48, 132]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6"/>`).join('')}</g>
+</svg>`;
+
+// ---------- the pages (batch 1: entry → onboarding → home) ----------
+export const PAGES = [
+  { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
+    <div style="height:40px"></div>
+    <div class="col" style="align-items:center;gap:14px;text-align:center">
+      <div style="width:84px;height:84px;border-radius:26px;background:var(--cta);display:grid;place-items:center;font-size:40px;box-shadow:0 0 34px rgba(163,230,53,.35)">🦾</div>
+      <h1>מאמן אישי AI</h1>
+      <div class="sub">אימון, שיקום וספורט מותאם — עם מאמן שרואה אותך דרך המצלמה</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="card hero col" style="gap:12px">
+      <div class="cta">כניסה כמתאמן</div>
+      <div class="btn">כניסה כפיזיותרפיסט / מטפל</div>
+    </div>
+    <div class="tiny" style="text-align:center">המידע הרפואי שלך נשאר אצלך ואצל המטפל שלך בלבד</div>` },
+
+  { id: '02', name: 'כניסת מתאמן', flow: 'הרשמה וכניסה', bar: false, body: `
+    <div class="row between"><span class="link" style="color:var(--muted)">→ חזרה</span><span class="chip">מתאמן</span></div>
+    <h1>התחברות</h1><div class="sub">טוב לראות אותך שוב</div>
+    <div class="card col" style="gap:14px">
+      <div class="field"><label>אימייל</label><div class="input focus">dani@example.com</div></div>
+      <div class="field"><label>סיסמה</label><div class="input">••••••••</div></div>
+      <span class="link" style="font-size:13px">שכחתי סיסמה</span>
+      <div class="cta">התחבר</div>
+    </div>
+    <div class="sub" style="text-align:center">אין לך חשבון? <span class="link">הירשם</span></div>` },
+
+  { id: '03', name: 'הרשמה', flow: 'הרשמה וכניסה', bar: false, body: `
+    <div class="row between"><span class="link" style="color:var(--muted)">→ חזרה</span><span class="chip">מתאמן</span></div>
+    <h1>הרשמה</h1><div class="sub">דקה אחת — ואחר כך סריקה קצרה שבונה את האימון שלך</div>
+    <div class="card col" style="gap:12px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>אימייל</label><div class="input">dani@example.com</div></div>
+      <div class="field"><label>סיסמה</label><div class="input">••••••••</div></div>
+      <div class="field"><label>אימות סיסמה</label><div class="input focus">••••••••</div></div>
+      <div class="cta">הרשם</div>
+    </div>
+    <div class="sub" style="text-align:center">כבר יש חשבון? <span class="link">התחבר</span></div>` },
+
+  { id: '04', name: 'פרופיל אישי (פרטים)', flow: 'פרופיל', bar: false, body: `
+    ${steps(0)}
+    <h1>!ברוכים הבאים</h1><div class="sub">ספרו לנו קצת על עצמכם כדי להתחיל</div>
+    <div class="card col" style="gap:12px">
+      <div class="grid2">
+        <div class="field"><label>גיל</label><div class="input">34</div></div>
+        <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
+        <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
+        <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
+      </div>
+      <div class="field"><label>מוגבלות</label><div class="seg"><div>ללא</div><div class="on">קטוע רגל אחת</div><div>אחר</div></div></div>
+      <div class="grid2">
+        <div class="field"><label>צד הקטיעה</label><div class="seg"><div class="on">שמאל</div><div>ימין</div></div></div>
+        <div class="field"><label>רמת הקטיעה</label><div class="seg"><div>מעל</div><div class="on">מתחת לברך</div></div></div>
+      </div>
+      <div class="field"><label>אמצעי תנועה בספורט</label><div class="seg"><div class="on">קביים</div><div>פרוטזה</div><div>ללא</div></div></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">הבא – התחל סריקה</div>` },
+
+  { id: '05', name: 'סריקה אנטומית', flow: 'סריקה', bar: false, body: `
+    ${steps(1)}
+    <div class="row between"><h2>סריקה אנטומית</h2><span class="chip lime"><span class="dot"></span>מודד עכשיו</span></div>
+    <div class="cam" style="height:420px">
+      ${skeleton(420)}
+      <div class="hud" style="top:10px"><span class="chip sky">00:38</span><span class="chip">ניתוח תנועה</span></div>
+    </div>
+    <div class="card" style="padding:10px 14px;text-align:center;border-color:rgba(163,230,53,.35)"><b>מודד עכשיו — בצע את התנועה</b><div class="tiny">הרם את היד הימנית לאט עד הסוף</div></div>
+    <div class="col" style="gap:6px"><div class="row between"><span class="sub">התקדמות הסריקה</span><span class="sub">64%</span></div><div class="bar"><i style="width:64%"></i></div></div>
+    <div class="btn">ביטול</div>` },
+
+  { id: '06', name: 'תוצאות הסריקה', flow: 'סריקה', bar: false, body: `
+    ${steps(1)}
+    <div class="row between"><h2>✨ אבחון אנטומי</h2><span class="chip lime">הסריקה הושלמה!</span></div>
+    <div class="card col" style="gap:10px">
+      <div class="note">🦯 <span>עזרים שזוהו: <b>קביים</b></span></div>
+      <div class="note">📐 <span>זיהיתי שאתה נעזר בקביים</span></div>
+      <div class="divider"></div>
+      ${[['רגל שמאל', 'קטיעה מתחת לברך', 'amber'], ['רגל ימין', 'בריא · טווח תנועה מלא', 'lime'], ['יד שמאל', 'בריא', 'lime'], ['יד ימין', 'בריא', 'lime']]
+        .map(([l, s, c]) => `<div class="row between"><span>${l}</span><span class="chip ${c}">${s}</span></div>`).join('')}
+    </div>
+    <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
+    <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div>` },
+
+  { id: '07', name: 'בחירת ענף', flow: 'פרופיל', bar: false, body: `
+    ${steps(3)}
+    <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
+    <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
+    <div class="col" style="gap:9px">
+      <div class="opt on"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div>
+      <div class="opt"><div class="ic">🧤</div><div><b>שוער כדורגל קטועים</b></div></div>
+      <div class="opt"><div class="ic">💪</div><div><b>כושר כללי</b></div></div>
+      <div class="opt"><div class="ic">🩹</div><div><b>שיקום ושיפור תפקוד</b></div></div>
+      <div class="opt off"><div class="ic">🏀</div><div><b>כדורסל</b><div class="tiny">לא מתאים לתוצאות הסריקה</div></div></div>
+    </div>
+    <div style="flex:1"></div><div class="cta">המשך</div>` },
+
+  { id: '08', name: 'מטרות', flow: 'פרופיל', bar: false, body: `
+    ${steps(4)}
+    <h1>בחירת מטרות</h1><div class="sub">בחר את המטרות שלך (ניתן לבחור מספר מטרות)</div>
+    <div class="grid2">
+      ${[['🎯', 'שיפור טכניקה', 1], ['💪', 'כוח', 1], ['⚡', 'מהירות', 0], ['🫁', 'כושר אירובי', 0], ['🤸', 'גמישות', 0], ['⚖️', 'ירידה במשקל', 0]]
+        .map(([i, t, on]) => `<div class="opt ${on ? 'on' : ''}" style="flex-direction:column;align-items:flex-start;gap:8px"><div class="ic">${i}</div><b>${t}</b></div>`).join('')}
+    </div>
+    <div class="card col" style="gap:10px"><b>מיקוד קבוצת שרירים</b><div class="sub">באיזה אזור בגוף לשים דגש?</div>
+      <div class="seg" style="flex-wrap:wrap"><div>כל הגוף</div><div class="on">ליבה</div><div>פלג גוף עליון</div></div></div>
+    <div style="flex:1"></div><div class="cta">המשך לתוכנית האימונים שלי</div>` },
+
+  { id: '09', name: 'בית', flow: 'בית', bar: 'בית', body: `
+    <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>
+      <div class="row"><span class="chip amber">🔥 4 שבועות ברצף</span><div class="bell">🔔</div></div></div>
+    <h2><span class="spark">✦</span> הסיכום שלך</h2>
+    <div class="card col" style="gap:12px">
+      <div class="row" style="justify-content:space-around">
+        <div class="col" style="align-items:center;gap:8px"><div class="ring" style="--p:75"><div><b>11</b><span>אימונים</span></div></div><span class="chip lime">3 השבוע · יעד: 4</span></div>
+        <div class="col" style="align-items:center;gap:8px"><div class="ring sky" style="--p:25"><div><b>2.5</b><span>שעות</span></div></div><span class="chip sky">יעד חודשי: 10 שעות</span></div>
+      </div>
+      <div class="opt" style="padding:10px 12px;border-color:rgba(163,230,53,.4)"><span>⚡</span><span style="font-size:13px"><b>דיוק תנועה: <span style="color:var(--lime)">+14%</span></b> <span class="tiny">(עוד 2 אימונים למדד מלא)</span></span></div>
+    </div>
+    <h2><span style="color:var(--amber)">➤</span> האימון הבא שלך</h2>
+    <div class="card hero col" style="gap:10px">
+      <div class="row"><span class="chip">⏱ 25 דק׳</span><span class="chip lime">מותאם לפיזיותרפיה</span></div>
+      <div style="font-size:21px;font-weight:800">שיווי משקל וליבה</div>
+      <div class="sub">5 תרגילים · דגש על יציבות על הרגל המתפקדת</div>
+      <div class="tiny">• רוטציות גו · גשר ישבן · שכיבות סמיכה · פלאנק · מסירה בכדור לקיר</div>
+      <div class="cta">▶ התחל אימון</div>
+      <span class="link" style="text-align:center">לתוכנית האימונים המלאה ←</span>
+    </div>`, },
+
+  { id: '10', name: 'צ׳ק-אין להיום', flow: 'אימונים', bar: false, body: `
+    <div class="row between"><h1>צ׳ק-אין להיום</h1><span class="chip">1/2</span></div>
+    <div class="opt on" style="padding:11px 14px"><span>✓</span><b>כמו בפעם הקודמת</b><span class="tiny" style="margin-inline-start:auto">בית · כדור · קביים</span></div>
+    <div class="card col" style="gap:10px"><b>איפה מתאמנים היום?</b><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
+    <div class="card col" style="gap:10px"><b>יש כדור זמין היום?</b><div class="seg"><div class="on">כן</div><div>לא</div></div></div>
+    <div class="card col" style="gap:10px"><b>איך אתה מתאמן היום?</b><div class="seg"><div class="on">קביים</div><div>פרוטזה</div></div></div>
+    <div class="card col" style="gap:10px"><b>מי מאמן אותך היום?</b><div class="seg"><div class="on">מאמן</div><div>מאמנת</div><div>בלי דמות</div></div></div>
+    <div style="flex:1"></div>
+    <div class="cta">יאללה, בונים את האימון של היום</div>` },
+];
+
+// ---------- write + render ----------
+const page = (p) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${p.id} · ${p.name}</title><link rel="stylesheet" href="../kit.css"></head>
+<body><div class="phone"><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? tabbar(p.bar) : ''}</div></body></html>`;
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const only = process.argv[2];
+  mkdirSync(join(here, 'pages'), { recursive: true }); mkdirSync(join(here, 'shots'), { recursive: true });
+  const list = PAGES.filter(p => !only || p.id === only);
+  for (const p of list) writeFileSync(join(here, 'pages', `${p.id}.html`), page(p));
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 460, height: 900 }, deviceScaleFactor: 2 });
+  const pg = await ctx.newPage();
+  for (const p of list) {
+    await pg.goto(pathToFileURL(join(here, 'pages', `${p.id}.html`)).href, { waitUntil: 'networkidle' });
+    await pg.locator('.phone').screenshot({ path: join(here, 'shots', `${p.id}_${p.name.replace(/[\s/()׳'"]+/g, '_')}.png`) });
+    console.log('shot', p.id, p.name);
+  }
+  await browser.close();
+}
