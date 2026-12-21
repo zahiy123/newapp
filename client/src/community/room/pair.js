@@ -91,3 +91,22 @@ export function ballHe(b, me, partnerName) {
   if (b.flight) return b.flight.to === me ? '⚽ הכדור בדרך אליך — קבל אותו' : `⚽ מסרת ל${partnerName}`;
   return b.holder === me ? '⚽ הכדור אצלך — מסור!' : `⚽ הכדור אצל ${partnerName}`;
 }
+
+/**
+ * The coach's line in the CENTRE of the windows, by the room's kind and moment (v3 fix: the lobby said "each one his own
+ * workout" in a PAIR too). { pair, status, goalHe, hasPartner, shared, firstHe, stepHe, reps, target, done, stopped, ballLine }
+ */
+export function centerLine({ pair, status, goalHe = '', hasPartner, shared, firstHe, stepHe, reps, target, done, stopped, ballLine }) {
+  if (stopped) return 'האימון נעצר בשבילך';
+  if (status === 'live') {
+    if (done) return pair ? 'סיימתם את האימון הזוגי — כל הכבוד' : 'סיימת — כל הכבוד';
+    if (!stepHe) return pair && firstHe ? `מתחילים יחד: ${firstHe}` : '';
+    if (pair && ballLine) return `${stepHe} · ${ballLine}`;
+    return `${stepHe}${target ? ` · ${reps}/${target}` : ''}${pair ? ' · אותו תרגיל לשניכם' : ''}`;
+  }
+  if (!goalHe) return '';
+  if (!pair) return `${goalHe} · כל אחד באימון שלו`;
+  if (!hasPartner) return `${goalHe} · אימון זוגי — ממתין לחבר`;
+  if (!shared) return `${goalHe} · בונים אימון משותף לשניכם…`;
+  return `${goalHe} · אותו תרגיל לשניכם${firstHe ? ` — מתחילים ב${firstHe}` : ''}`;
+}

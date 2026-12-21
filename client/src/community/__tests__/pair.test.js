@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { offerOf, canDoOf, sharedFrom, myStepFor, scheduleAt, patternOf, isPassStep, newBall, reduceBall, landing, ballPos, ballHe, FLIGHT_MS } from '../room/pair.js';
+import { offerOf, canDoOf, sharedFrom, myStepFor, scheduleAt, patternOf, isPassStep, newBall, reduceBall, landing, ballPos, ballHe, centerLine, FLIGHT_MS } from '../room/pair.js';
 import { buildGoalWorkout } from '../coTraining/goalWorkout.js';
 import { joinProblem, maxOf } from '../room/room.js';
 import { DEMO_PROFILE } from '../../../harness/ui/demoData.js';
@@ -72,5 +72,25 @@ describe('6.6 v3 PAIR — the virtual ball (send → receive → his turn); sepa
     const b = reduceBall(newBall(1, 'dani'), { type: 'pass', from: 'dani', to: 'yossi', at: 0, n: 1 });
     expect(ballPos(newBall(1, 'dani'), ['dani', 'yossi'], 0)).toBe(0);
     expect(ballPos(b, ['dani', 'yossi'], FLIGHT_MS / 2)).toBeCloseTo(0.5);
+  });
+});
+
+describe('6.6 v3 — the centre line follows the room\'s KIND (a pair never says "each one his own workout")', () => {
+  const base = { pair: true, goalHe: 'טכניקה וענף' };
+  it('a PAIR, every moment: before the friend joins, while building, ready, the countdown, an exercise, the ball, the end', () => {
+    expect(centerLine({ ...base, status: 'lobby', hasPartner: false })).toBe('טכניקה וענף · אימון זוגי — ממתין לחבר');
+    expect(centerLine({ ...base, status: 'lobby', hasPartner: true, shared: false })).toBe('טכניקה וענף · בונים אימון משותף לשניכם…');
+    expect(centerLine({ ...base, status: 'lobby', hasPartner: true, shared: true, firstHe: 'גשר ישבן' })).toBe('טכניקה וענף · אותו תרגיל לשניכם — מתחילים בגשר ישבן');
+    expect(centerLine({ ...base, status: 'live', firstHe: 'גשר ישבן' })).toBe('מתחילים יחד: גשר ישבן');
+    expect(centerLine({ ...base, status: 'live', stepHe: 'שכיבות סמיכה', reps: 3, target: 20 })).toBe('שכיבות סמיכה · 3/20 · אותו תרגיל לשניכם');
+    expect(centerLine({ ...base, status: 'live', stepHe: 'מסירה בכדור לקיר', ballLine: '⚽ הכדור אצלך — מסור!' })).toBe('מסירה בכדור לקיר · ⚽ הכדור אצלך — מסור!');
+    expect(centerLine({ ...base, status: 'live', done: true })).toContain('הזוגי');
+    for (const st of ['lobby', 'live']) for (const x of [{ hasPartner: false }, { hasPartner: true }, { hasPartner: true, shared: true }, { stepHe: 'x' }]) {
+      expect(centerLine({ ...base, status: st, ...x })).not.toContain('כל אחד באימון שלו');
+    }
+  });
+  it('a GROUP room keeps "each one his own workout"; a pain stop wins everywhere', () => {
+    expect(centerLine({ pair: false, status: 'lobby', goalHe: 'כוח' })).toBe('כוח · כל אחד באימון שלו');
+    expect(centerLine({ pair: true, status: 'live', stepHe: 'x', stopped: true })).toBe('האימון נעצר בשבילך');
   });
 });

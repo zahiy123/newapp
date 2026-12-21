@@ -35,7 +35,7 @@ import { useCoLink, newSessionCode } from '../coTraining/useCoLink';
 import { roomData } from './roomTransport';
 import { MAX_MEMBERS, HEARTBEAT_MS, WRITE_GAP_MS, ROOM_LADDER_LEVEL, buildRoom, joinProblem, isPresent, ordered, myLinks, myState, presenceHe,
   sportOptions, sportsShare, MODES } from './room';
-import { offerOf, canDoOf, sharedFrom, myStepFor, scheduleAt, isPassStep, newBall, reduceBall, landing, ballPos, ballHe } from './pair';
+import { offerOf, canDoOf, sharedFrom, myStepFor, scheduleAt, isPassStep, newBall, reduceBall, landing, ballPos, ballHe, centerLine } from './pair';
 
 const DAY = 86400000;
 const gapLeft = (last) => Math.max(0, WRITE_GAP_MS - (Date.now() - last));   // my state at most every WRITE_GAP_MS
@@ -344,7 +344,7 @@ export default function RoomScreen() {
   if (stage === 'setup') {
     return (
       <div dir="rtl" className="max-w-2xl mx-auto p-4 space-y-4 text-gray-900">
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">שלב 6.6, תצוגה מקדימה בלבד: חדר אימון עד {MAX_MEMBERS}. כולם חברים של כולם, כל אחד באימון שלו. המתג כבוי באתר.</div>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">שלב 6.6, תצוגה מקדימה בלבד: {mode === 'pair' ? 'אימון זוגי — אותו תרגיל לשניכם באותו זמן, וכדור וירטואלי בתרגילי מסירה' : `חדר עד ${MAX_MEMBERS} — כולם חברים של כולם, כל אחד באימון שלו`}. המתג כבוי באתר.</div>
         <h1 className="text-xl font-bold">חדר אימון</h1>
         {note && <div className="rounded-lg border p-3 text-sm">{note}</div>}
         {blocked ? <div className="rounded-lg border p-3 text-sm">{blocked}</div> : (
@@ -413,7 +413,12 @@ export default function RoomScreen() {
   };
   async function startRoom() { await data.hostUpdate(code, { status: 'live', startAt: Date.now() + 3000 }); }
   const ballX = passStep && ball ? 75 - 50 * (ballPos(ball, room.members, now) ?? 0) : null;      // RTL: the first window is on the right
-  const coachLine = prog.stopped ? 'האימון נעצר בשבילך' : cap?.text || (room?.status === 'live' ? (st ? `${st.he}${st.reps ? ` · ${prog.reps}/${st.reps}` : ''}` : prog.done ? 'סיימת — כל הכבוד' : '') : room?.goal ? `${goalName(room.goal)} · כל אחד באימון שלו` : '');
+  // the coach in the centre: his live line, else the moment's line — by the room's KIND (a pair: the shared exercise / the ball)
+  const coachLine = (!prog.stopped && cap?.text) || centerLine({
+    pair, status: room?.status, goalHe: room?.goal ? goalName(room.goal) : '', hasPartner: !!partner, shared: !!room?.shared,
+    firstHe: pair && room?.shared ? myStepFor(plan, room.shared.patterns[0])?.he : null, stepHe: st?.he || null, reps: prog.reps, target: st?.reps || null,
+    done: prog.done, stopped: prog.stopped, ballLine: passStep && ball ? ballHe(ball, uid, nameOf(partner)) : null,
+  });
 
   return (
     <div dir="rtl" className="max-w-2xl mx-auto p-2 space-y-2 text-gray-900">
