@@ -166,7 +166,8 @@ export const PAGES = [
   // strength → (yes) the muscle groups (multi-select, a small icon each) / (no) skip; back, a subtle progress bar, a summary.
   // The goals = the app's own six (sportLogic.js GOALS; he.json labels); a goal the body cannot train is skipped (not shown).
   ...[
-    ['08a', 'technique', '🎯', 'האם אתה רוצה שיפור טכניקה בענפי ספורט?', 'דיוק, תזמון ותנועה נכונה בענף שלך', 1],
+    // (the sport he already chose on page 07 — the same source: the first sport he can do, selected there)
+    ['08a', 'technique', '🎯', `האם אתה רוצה שיפור טכניקה ב${LABEL[sportsFor(DEMO)[0]][1]}?`, 'דיוק, תזמון ותנועה נכונה בענף שלך', 1],
     ['08b', 'strength', '💪', 'האם אחת המטרות שלך היא כוח?', 'ב"כן" נבחר יחד אילו קבוצות שרירים לחזק', 2],
     ['08d', 'aerobic', '🫁', 'האם אחת המטרות שלך היא כושר אירובי?', 'סיבולת, נשימה ויכולת להחזיק לאורך זמן', 3],
     ['08e', 'weightLoss', '⚖️', 'האם אחת המטרות שלך היא ירידה במשקל?', 'אימונים שמעלים את ההוצאה האנרגטית', 4],
