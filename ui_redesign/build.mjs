@@ -6,6 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
+import { sportsFor, LABEL, DEMO } from './eligibility.mjs';   // the sport page: only what the trainee CAN do (the app's own rules)
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(here, '..', 'client', 'package.json'));
@@ -120,11 +121,7 @@ export const PAGES = [
     <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
     <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
     <div class="col" style="gap:9px">
-      <div class="opt on"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div>
-      <div class="opt"><div class="ic">🧤</div><div><b>שוער כדורגל קטועים</b></div></div>
-      <div class="opt"><div class="ic">💪</div><div><b>כושר כללי</b></div></div>
-      <div class="opt"><div class="ic">🩹</div><div><b>שיקום ושיפור תפקוד</b></div></div>
-      <div class="opt off"><div class="ic">🏀</div><div><b>כדורסל</b><div class="tiny">לא מתאים לתוצאות הסריקה</div></div></div>
+      ${sportsFor(DEMO).map((k, i) => `<div class="opt ${i === 0 ? 'on' : ''}"><div class="ic">${LABEL[k][0]}</div><div><b>${LABEL[k][1]}</b>${k === 'footballAmputee' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : ''}</div></div>`).join('')}
     </div>
     <div style="flex:1"></div><div class="cta">המשך</div>` },
 
