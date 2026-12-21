@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createMatch, step, substitute, snapshot, homeOf, clockHe, FIELD, EFFORT_DEAD, HOLD_TICKS } from '../pitch/sim.js';
 import { createBodyInput, warmFrame, finishWarmUp, matchFrame, inputMode } from '../pitch/input.js';
-import { formatsFor, teamsFor, versusBot, buildPitchRoom, maxInvited, sizeOf, startProblem, MATCH_SEC } from '../pitch/match.js';
+import { formatsFor, teamsFor, versusBot, buildPitchRoom, maxInvited, sizeOf, startProblem, botsIn, MATCH_SEC } from '../pitch/match.js';
 import { COMMUNITY_FLAGS } from '../flags.js';
 
 const play = (s, n, inputs) => { let x = s; const ev = []; for (let i = 0; i < n && x.phase !== 'end'; i++) { x = step(x, typeof inputs === 'function' ? inputs(x) : inputs); ev.push(...x.events); } return { s: x, ev }; };
@@ -9,12 +9,14 @@ const shooter = (id, effort = 1) => (s) => ({ [id]: { effort, kick: s.owner === 
 
 describe('6.7 — the switch + the formats (stage A)', () => {
   it('VIRTUAL_PITCH stays OFF in the app', () => { expect(COMMUNITY_FLAGS.VIRTUAL_PITCH).toBe(false); });
-  it('the formats come from the sport modes: stage A only (1v1, 2v2, 3v3); no pitch for fitness / rehab-only', () => {
-    expect(formatsFor('footballAmputee')).toEqual(['1v1', '2v2', '3v3']);
+  it('the formats come from the sport modes (6.8: up to 6v6 where the sport has it); no pitch for fitness / rehab-only', () => {
+    expect(formatsFor('footballAmputee')).toEqual(['1v1', '2v2', '3v3', '4v4', '5v5', '6v6']);
     expect(formatsFor('basketballWheelchair')).toEqual(['1v1', '2v2', '3v3']);
     expect(formatsFor('tennis')).toEqual(['1v1', '2v2']);
     expect(formatsFor('fitness')).toEqual([]); expect(formatsFor('rehab')).toEqual([]);
     expect([sizeOf('3v3'), maxInvited('1v1'), maxInvited('2v2'), maxInvited('3v3')]).toEqual([3, 1, 3, 5]);
+    expect([maxInvited('4v4'), maxInvited('6v6')]).toEqual([5, 5]);               // up to 6 devices (the star) — the rest bots
+    expect(botsIn('6v6', 6)).toBe(6);
   });
   it('the teams: by joining order, alternating; short teams filled with BOTS; 1 v 1 against a bot', () => {
     expect(teamsFor(['h', 'a', 'b'], '2v2')).toEqual({ A: ['h', 'b'], B: ['a', 'bot-B1'], bots: ['bot-B1'] });
@@ -26,7 +28,8 @@ describe('6.7 — the switch + the formats (stage A)', () => {
     expect(buildPitchRoom({ ...base, invited: ['a', 'b', 'c'] }).doc).toMatchObject({ mode: 'pitch', format: '2v2', members: ['h'] });
     expect(buildPitchRoom({ ...base, invited: [] }).ok).toBe(false);
     expect(buildPitchRoom({ ...base, format: '1v1', invited: ['a', 'b'] }).ok).toBe(false);
-    expect(buildPitchRoom({ ...base, format: '5v5', invited: ['a'] }).ok).toBe(false);
+    expect(buildPitchRoom({ ...base, format: '5v5', invited: ['a'] }).ok).toBe(true);                // (6.8)
+    expect(buildPitchRoom({ ...base, format: '7v7', invited: ['a'] }).ok).toBe(false);
     expect(buildPitchRoom({ ...base, sport: 'fitness', invited: ['a'] }).ok).toBe(false);
     expect(buildPitchRoom({ ...base, invited: ['stranger'] }).ok).toBe(false);
   });

@@ -4,7 +4,7 @@
 //   1. 1 v 1 against a bot: no game buttons; the 3D view draws (frames, my eyes at my player's height); 'running' moves my
 //      eyes; a strong kick = a shot / a soft touch = a pass; a lean moves me sideways; 'it hurts' → the bench → my eyes go up
 //      to the spectator seat + a bot comes on; the end
-//   2. 2 v 2 with a friend: the host referees; the friend's 3D view draws the host's picture; his body's input reaches the referee
+//   2. (6.8) 6 v 6 with a friend (2 devices + 10 bots): the host's referee core; the friend's 3D view draws the host's picture; his body's input reaches the referee
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ headless: false, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: { width: 820, height: 1000 }, locale: 'he-IL', permissions: ['camera'] });
@@ -48,13 +48,15 @@ await A.goto(`${base}?round=2#/pitch`, { waitUntil: 'networkidle' });
 await A.evaluate(() => { window.__PITCH_TEST_INPUT = {}; });
 const B = await ctx.newPage(); B.on('pageerror', e => errors.push(`B: ${e.message.slice(0, 150)}`));
 await B.goto(`${base}?as=demo-yossi#/pitch`, { waitUntil: 'networkidle' }); await A.waitForTimeout(1200);
-await A.selectOption('#pitch-kind', 'friends'); await A.selectOption('#pitch-format', '2v2'); await A.getByLabel('יוסי').check();
+console.log(ts(), 'the formats (6.8):', (await A.locator('#pitch-format option').allInnerTexts()).join(' | '));
+await A.selectOption('#pitch-kind', 'friends'); await A.selectOption('#pitch-format', '6v6'); await A.getByLabel('יוסי').check();
 await A.getByRole('button', { name: 'פתח משחק והזמן' }).click();
 await B.waitForFunction(() => document.body.innerText.includes('הזמין אותך למשחק'), null, { timeout: 15000 });
 await B.getByRole('button', { name: 'הצטרף' }).click();
 await A.waitForFunction(() => /שריקת פתיחה/.test(document.body.innerText), null, { timeout: 20000 }); await A.waitForTimeout(3000);
 await A.getByRole('button', { name: 'שריקת פתיחה' }).click();
 await B.waitForFunction(() => /כחולים \d+ : \d+ אדומים/.test(document.body.innerText), null, { timeout: 20000 }); await A.waitForTimeout(1500);
+console.log(ts(), '6v6 — players on the referee:', await A.evaluate(() => Object.keys(window.__pitchSnap?.players || {}).length), '| humans:', await A.evaluate(() => Object.values(window.__pitchSnap?.players || {}).filter(p => !p[4]).length), '| on the friend screen:', await head(B));
 console.log(ts(), 'A (host) 3D:', JSON.stringify(await view(A)), '| B 3D:', JSON.stringify(await view(B)));
 console.log(ts(), 'B draws the host\'s picture:', await head(B), '| B eyes at יוסי:', JSON.stringify((await view(B)).eye), 'vs יוסי on the host:', JSON.stringify((await me(A, 'demo-yossi')).slice(0, 2)));
 const eff = async () => (await me(A, 'demo-yossi'))?.[5];

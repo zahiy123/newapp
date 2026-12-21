@@ -14,6 +14,10 @@
 import { SPORT_MODES } from '../sports';
 
 export const STAGE_A = Object.freeze(['1v1', '2v2', '3v3']);
+// (6.8) up to 6 v 6 — with up to DEVICES_MAX people on their own devices (the host's star of direct links; the rest bots).
+// More people than that need the real-time server (the referee core moves there — the owner's numbers decision, §7.6)
+export const FORMATS = Object.freeze(['1v1', '2v2', '3v3', '4v4', '5v5', '6v6']);
+export const DEVICES_MAX = 6;
 export const MATCH_SEC = 360;               // 6 minutes — the safety limit of a match
 export const WARMUP_SEC = 60;               // the mandatory warm-up (= the calibration)
 export const sizeOf = (format) => Number(String(format).split('v')[0]) || 1;
@@ -21,13 +25,15 @@ export const sizeOf = (format) => Number(String(format).split('v')[0]) || 1;
 /** The formats this player's sport offers in stage A ([] = no pitch for his sport). */
 export function formatsFor(mode) {
   const p = SPORT_MODES[mode]?.pitch;
-  return p ? STAGE_A.filter(f => p.formats.includes(f)) : [];
+  return p ? FORMATS.filter(f => p.formats.includes(f)) : [];
 }
 /** The roles of his sport (shown on the pitch; the simulation places a defender + attackers). */
 export const rolesFor = (mode) => SPORT_MODES[mode]?.pitch?.roles || [];
 
 /** How many friends a host may invite for a format (2n − 1 people besides him). */
-export const maxInvited = (format) => sizeOf(format) * 2 - 1;
+export const maxInvited = (format) => Math.min(sizeOf(format) * 2 - 1, DEVICES_MAX - 1);
+/** How many of the format's places are filled by bots when every invited friend comes. */
+export const botsIn = (format, humans) => Math.max(0, sizeOf(format) * 2 - humans);
 
 /** The teams for a match: by the joining order, alternating A / B; each team filled with bots up to the format. */
 export function teamsFor(members, format) {

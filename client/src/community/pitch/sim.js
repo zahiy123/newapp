@@ -40,7 +40,14 @@ const ownGoalX = (team) => (team === 'A' ? 0 : FIELD.w);
 const inMouth = (y) => Math.abs(y - FIELD.h / 2) <= FIELD.goal / 2;
 
 /** The home spot of the i-th of n players of a team (a defender behind, the rest up front). */
+// (6.8) the bigger formats — team A's spots (B mirrored): defenders behind, a midfielder, attackers up front
+const FORMATIONS = Object.freeze({
+  4: [[8, 7, 'def'], [8, 13, 'def'], [19, 6, 'att'], [19, 14, 'att']],
+  5: [[8, 10, 'def'], [11, 5, 'def'], [11, 15, 'def'], [19, 7, 'att'], [19, 13, 'att']],
+  6: [[7, 10, 'def'], [10, 5, 'def'], [10, 15, 'def'], [15, 10, 'mid'], [20, 6, 'att'], [20, 14, 'att']],
+});
 export function homeOf(team, i, n) {
+  if (FORMATIONS[n]) { const [x, y, role] = FORMATIONS[n][i % n]; return { x: team === 'A' ? x : FIELD.w - x, y, role }; }
   const def = n >= 2 && i === 0;
   const x = def ? 9 : 20 - (n > 2 ? (i % 2) * 3 : 0);
   const ys = n === 1 ? [10] : def ? [10] : [6, 14, 10];

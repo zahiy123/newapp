@@ -25,7 +25,9 @@ import { coTrainingAllowed, limbsOf } from '../coTraining/goalWorkout';
 import { useCoLink, newSessionCode } from '../coTraining/useCoLink';
 import { roomData } from '../room/roomTransport';
 import { joinProblem, isPresent, pairCode, myState, sportsShare, presenceHe } from '../room/room';
-import { createMatch, step, substitute, snapshot, clockHe, DT } from './sim';
+import { clockHe, DT } from './sim';
+import { createReferee } from './net/refereeCore';
+import { createBuffer, push, sample } from './net/interp';
 import { createRenderer } from './three/render';
 import { staticScene, dynamicScene } from './scene3d';
 import { firstPerson, viewOf } from './viewer';
@@ -44,9 +46,10 @@ const testInput = () => (typeof window !== 'undefined' && window.__PITCH_TEST ==
  * smaller picture — MY movement detection comes first (as the video in 6.5).
  */
 function Pitch3D({ snap, me, sport, seated, slowRef }) {
-  const canvasRef = useRef(null); const snapRef = useRef(snap); const prevRef = useRef(null);
+  const canvasRef = useRef(null); const bufRef = useRef(createBuffer()); const prevRef = useRef(null);
   const [noGL, setNoGL] = useState(false);
-  useEffect(() => { if (snapRef.current !== snap) { prevRef.current = snapRef.current; snapRef.current = snap; } }, [snap]);
+  // (6.8) the snapshots into a smoothing buffer — the view draws ~150 ms in the past, between two of them (net/interp.js)
+  useEffect(() => { if (snap) push(bufRef.current, snap, performance.now()); }, [snap]);
   useEffect(() => {
     const c = canvasRef.current; if (!c) return undefined;
     const r = createRenderer(c);
@@ -60,8 +63,10 @@ function Pitch3D({ snap, me, sport, seated, slowRef }) {
       const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (slow ? 0.6 : 1);
       const w = Math.max(2, Math.round(c.clientWidth * scale)); const h = Math.max(2, Math.round(c.clientHeight * scale));
       if (c.width !== w || c.height !== h) r.size(w, h);
-      cam = firstPerson(snapRef.current, me, cam, dt, { seated });
-      r.draw([...still, ...dynamicScene(snapRef.current, { me, sport, prev: prevRef.current })], viewOf(cam, w / h));
+      const pic = sample(bufRef.current, performance.now());
+      cam = firstPerson(pic, me, cam, dt, { seated });
+      r.draw([...still, ...dynamicScene(pic, { me, sport, prev: prevRef.current })], viewOf(cam, w / h));
+      prevRef.current = pic;
       if (window.__LINK_SIGNAL === 'broadcast') window.__pitch3d = { frames: r.frames(), eye: cam.eye, target: cam.target, size: [w, h] };   // (the preview's test)
     };
     raf = requestAnimationFrame(frame);
@@ -102,7 +107,7 @@ export default function PitchScreen() {
   const myVideo = useRef(null); const myCanvas = useRef(null);
   const body = useRef(createBodyInput(inputMode(seated)));
   const slowRef = useRef(false); const poseTicks = useRef({ n: 0, last: null });
-  const simRef = useRef(null); const inputsRef = useRef({}); const linkMsg = useRef(null);
+  const refRef = useRef(null); const linkMsg = useRef(null);       // (6.8) the referee core on the host (net/refereeCore.js)
   const dataOnly = useMemo(() => (typeof MediaStream !== 'undefined' ? new MediaStream() : null), []);
   const pose = usePose(myCanvas, null, null, stage !== 'setup' && stage !== 'done');
   const nameOf = useCallback((u) => (u === uid ? (myName || 'אני') : states[u]?.name || friends.find(f => f.uid === u)?.name || (u?.startsWith('bot') ? 'בוט' : 'חבר')), [uid, myName, states, friends]);
@@ -187,8 +192,8 @@ export default function PitchScreen() {
   useEffect(() => {
     linkMsg.current = (m) => {
       if (m?.k === 'snap') setSnap(m.s);                                         // (a player) the host's picture
-      else if (m?.k === 'in' && m.who) inputsRef.current[m.who] = { ...(inputsRef.current[m.who] || {}), ...m.i, kick: !!(inputsRef.current[m.who]?.kick || m.i.kick), pass: !!(inputsRef.current[m.who]?.pass || m.i.pass) };
-      else if (m?.k === 'sub' && m.who && simRef.current) simRef.current = substitute(simRef.current, m.who);
+      else if (m?.k === 'in' && m.who) refRef.current?.input(m.who, m.i);          // checked by the referee core — never trusted
+      else if (m?.k === 'sub' && m.who) refRef.current?.out(m.who);
     };
   });
 
@@ -212,25 +217,23 @@ export default function PitchScreen() {
   // THE MATCH: the host runs the simulation (the referee) and sends its picture; the others send their input
   const startMatch = useCallback(() => {
     const t = code ? teamsFor(room.members, room.format) : versusBot(uid);
-    simRef.current = createMatch({ teams: { A: t.A, B: t.B }, bots: t.bots, seconds: (typeof window !== 'undefined' && window.__PITCH_MATCH_SEC) || MATCH_SEC });
+    refRef.current = createReferee({ teams: { A: t.A, B: t.B }, bots: t.bots, seconds: (typeof window !== 'undefined' && window.__PITCH_MATCH_SEC) || MATCH_SEC });
     if (code) data.hostUpdate(code, { status: 'live', startAt: Date.now() }).catch(() => {});
     setStage('match');
   }, [code, room, uid, data]);
   useEffect(() => {
-    if (stage === 'match' && !code && !simRef.current) Promise.resolve().then(startMatch);
+    if (stage === 'match' && !code && !refRef.current) Promise.resolve().then(startMatch);
     if (stage === 'lobby' && code && room?.status === 'live' && !isHost) Promise.resolve().then(() => setStage('match'));
   }, [stage, code, room?.status, isHost, startMatch]);
   useEffect(() => {
     if (stage !== 'match') return undefined;
     const id = setInterval(() => {
-      if (isHost && simRef.current) {
-        const inputs = { ...inputsRef.current, [uid]: myInput() };
-        for (const k of Object.keys(inputsRef.current)) inputsRef.current[k] = { ...inputsRef.current[k], kick: false, pass: false };
-        simRef.current = step(simRef.current, inputs);
-        const s = snapshot(simRef.current); setSnap(s);
+      if (isHost && refRef.current) {
+        refRef.current.input(uid, myInput());
+        const s = refRef.current.tick(); setSnap(s);
         if (typeof window !== 'undefined' && window.__LINK_SIGNAL === 'broadcast') window.__pitchSnap = s;   // (the preview's test reads the referee's picture)
         linksRef.current.forEach(l => l.send({ k: 'snap', s }));
-        if (simRef.current.phase === 'end') { clearInterval(id); if (code) data.hostUpdate(code, { status: 'done' }).catch(() => {}); }
+        if (s.phase === 'end') { clearInterval(id); if (code) data.hostUpdate(code, { status: 'done' }).catch(() => {}); }
       } else if (!isHost) linksRef.current[0]?.send({ k: 'in', who: uid, i: myInput() });
     }, DT * 1000);
     return () => clearInterval(id);
@@ -238,7 +241,7 @@ export default function PitchScreen() {
 
   function hurts() {
     setNote('יצאת לספסל — בוט נכנס במקומך. אם הכאב ממשיך, עצור ופנה למטפל שלך.');
-    if (isHost && simRef.current) simRef.current = substitute(simRef.current, uid);
+    if (isHost && refRef.current) refRef.current.out(uid);
     else links[0]?.send({ k: 'sub', who: uid });
   }
   function leave() {

@@ -224,8 +224,8 @@
           && d.mode in ['pair', 'group', 'pitch']
           && d.members is list && d.members.size() >= 1 && d.members.size() <= cRoomMax(d.mode)
           && d.invited is list && d.invited.size() >= 1 && d.invited.size() <= cRoomMax(d.mode) - 1 && !(d.host in d.invited)
-          // (6.7) the pitch: stage A's formats only (4 v 4 – 6 v 6 need the real-time server — a numbers decision)
-          && ((d.mode == 'pitch' && d.format in ['1v1', '2v2', '3v3']) || (d.mode != 'pitch' && !('format' in d)))
+          // (6.8) the pitch: up to 6 v 6 — with up to 6 devices in the room (the rest bots); more people = the server (§7.6)
+          && ((d.mode == 'pitch' && d.format in ['1v1', '2v2', '3v3', '4v4', '5v5', '6v6']) || (d.mode != 'pitch' && !('format' in d)))
           && (!('offer' in d) || d.offer == null || (d.offer is list && d.offer.size() <= 20))
           && (!('shared' in d) || d.shared == null || (d.shared is map && d.shared.keys().hasOnly(['patterns', 'seconds'])
             && d.shared.patterns is list && d.shared.patterns.size() <= 20 && d.shared.seconds is list && d.shared.seconds.size() == d.shared.patterns.size()))

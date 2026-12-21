@@ -547,7 +547,8 @@ test('6.7 PITCH: a pitch room — stage A formats only, up to 6 (5 invited), eve
   await allFriends('h', 'a', 'b', 'c', 'd', 'e', 'f'); await friends('h', 'teen');
   const pitch = (extra = {}) => room('h', ['a', 'b', 'c', 'd', 'e'], { mode: 'pitch', goal: 'pitch', format: '3v3', ...extra });
   const ref = (who) => doc(as(who), 'communityRooms/424242');
-  await assertFails(setDoc(ref('h'), pitch({ format: '5v5' })));                                     // stage A only (4v4+ needs the server)
+  await assertFails(setDoc(ref('h'), pitch({ format: '7v7' })));                                     // up to 6v6 (6.8)
+  await assertSucceeds(setDoc(doc(as('h'), 'communityRooms/525252'), { ...pitch({ format: '6v6' }), code: '525252' }));   // 6v6 — up to 6 devices + bots
   await assertFails(setDoc(ref('h'), pitch({ invited: ['a', 'b', 'c', 'd', 'e', 'f'] })));             // 6 invited
   await assertFails(setDoc(ref('h'), room('h', ['a'], { format: '1v1' })));                           // a format only on a pitch room
   await assertSucceeds(setDoc(ref('h'), pitch()));
