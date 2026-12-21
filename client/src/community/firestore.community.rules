@@ -216,10 +216,15 @@
     function cRoom(code) { return get(/databases/$(database)/documents/communityRooms/$(code)).data; }
     match /communityRooms/{code} {
       function roomOk(d) {
-        return d.keys().hasOnly(['code', 'host', 'members', 'invited', 'status', 'sport', 'goal', 'startAt', 'createdAt'])
+        return d.keys().hasOnly(['code', 'host', 'members', 'invited', 'status', 'sport', 'goal', 'mode', 'offer', 'shared', 'startAt', 'createdAt'])
           && d.code == code && code.matches('^[0-9]{6}$') && d.host is string
-          && d.members is list && d.members.size() >= 1 && d.members.size() <= 4
-          && d.invited is list && d.invited.size() >= 1 && d.invited.size() <= 3 && !(d.host in d.invited)
+          // (v3) PAIR = 2 (one invited friend, the SAME workout in sync); GROUP = up to 4
+          && d.mode in ['pair', 'group']
+          && d.members is list && d.members.size() >= 1 && d.members.size() <= (d.mode == 'pair' ? 2 : 4)
+          && d.invited is list && d.invited.size() >= 1 && d.invited.size() <= (d.mode == 'pair' ? 1 : 3) && !(d.host in d.invited)
+          && (!('offer' in d) || d.offer == null || (d.offer is list && d.offer.size() <= 20))
+          && (!('shared' in d) || d.shared == null || (d.shared is map && d.shared.keys().hasOnly(['patterns', 'seconds'])
+            && d.shared.patterns is list && d.shared.patterns.size() <= 20 && d.shared.seconds is list && d.shared.seconds.size() == d.shared.patterns.size()))
           && d.status in ['lobby', 'live', 'done']
           && d.sport in ['football', 'footballAmputee', 'basketball', 'basketballWheelchair', 'tennis', 'tennisWheelchair', 'fitness', 'rehabSport', 'rehab']
           && cStr(d.goal, 40)
@@ -233,22 +238,26 @@
       allow update: if cSignedIn() && roomOk(request.resource.data) && (
           // JOIN: invited, not full, the room open — and an accepted friend of EVERY member already in it
           (request.auth.uid in resource.data.invited && !(request.auth.uid in resource.data.members)
-            && resource.data.status != 'done' && resource.data.members.size() < 4 && cMember(request.auth.uid)
+            && resource.data.status != 'done' && resource.data.members.size() < (resource.data.mode == 'pair' ? 2 : 4) && cMember(request.auth.uid)
             && request.resource.data.members == resource.data.members.concat([request.auth.uid]) && onlyKeys(['members'])
             && cFriendsOfAll(request.auth.uid, resource.data.members))
           // LEAVE (not the host — the host closes the room)
           || (request.auth.uid in resource.data.members && request.auth.uid != resource.data.host
             && request.resource.data.members == resource.data.members.removeAll([request.auth.uid]) && onlyKeys(['members']))
-          // THE HOST: the start, closing; more invitations — only his friends; the goal — only before the start; never the sport
-          || (request.auth.uid == resource.data.host && onlyKeys(['status', 'goal', 'startAt', 'invited'])
+          // THE HOST: the start, closing; more invitations — only his friends; the goal + (a pair) the offer / the shared
+          // workout — only before the start; never the sport or the mode
+          || (request.auth.uid == resource.data.host && onlyKeys(['status', 'goal', 'offer', 'shared', 'startAt', 'invited'])
             && request.resource.data.host == resource.data.host && invitedFriends(request.auth.uid, request.resource.data.invited)
-            && (request.resource.data.goal == resource.data.goal || resource.data.status == 'lobby'))
+            && ((request.resource.data.goal == resource.data.goal && request.resource.data.get('offer', null) == resource.data.get('offer', null)
+              && request.resource.data.get('shared', null) == resource.data.get('shared', null)) || resource.data.status == 'lobby'))
         );
       allow read: if cSignedIn() && (request.auth.uid in resource.data.members || request.auth.uid in resource.data.invited);
       allow delete: if false;
       match /members/{uid} {
         function stateOk(d) {
-          return d.keys().hasOnly(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'lastSeen'])
+          return d.keys().hasOnly(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'canDo', 'passes', 'received', 'lastSeen'])
+            && (!('canDo' in d) || (d.canDo is list && d.canDo.size() <= 20))
+            && (!('passes' in d) || d.passes is int) && (!('received' in d) || d.received is int)
             && (!('name' in d) || cStr(d.name, 40))
             && (!('ready' in d) || d.ready is bool) && (!('paused' in d) || d.paused is bool) && (!('done' in d) || d.done is bool)
             && (!('step' in d) || d.step is int) && (!('steps' in d) || d.steps is int) && (!('reps' in d) || d.reps is int)

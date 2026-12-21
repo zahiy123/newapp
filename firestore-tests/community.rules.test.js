@@ -453,7 +453,7 @@ test('6.3 MODERATION data: the author alone reads / dismisses his notices (writt
 });
 
 // ---------- 6.6 THE TRAINING ROOM (v2: up to 4, a window each; the sport + the goal before the start; no shared counter) ----------
-const room = (host, invited, extra = {}) => ({ code: '424242', host, members: [host], invited, status: 'lobby', sport: 'footballAmputee', goal: 'strength', ...extra });
+const room = (host, invited, extra = {}) => ({ code: '424242', host, members: [host], invited, status: 'lobby', sport: 'footballAmputee', goal: 'strength', mode: 'group', ...extra });
 async function allFriends(...uids) { for (let i = 0; i < uids.length; i++) for (let j = i + 1; j < uids.length; j++) await friends(uids[i], uids[j]); }
 
 test('6.6 ROOM: the sport + the goal set when opening; the host invites only his friends (up to 3); joining as a friend of EVERY member', async () => {
@@ -516,4 +516,27 @@ test('6.6 ROOM STATE + CHAT: each member writes only his own whitelisted state (
   await assertFails(addDoc(collection(as('a'), 'communityRooms/424242/messages'), { from: 'h', name: 'h', text: 'x' }));
   await assertSucceeds(getDocs(collection(as('h'), 'communityRooms/424242/messages')));
   await assertFails(getDocs(collection(as('z'), 'communityRooms/424242/messages')));
+});
+
+test('6.6 v3 PAIR: 2 only (one invited); the host sets the offer + the shared workout before the start; the partner answers in his own state; own passes / receptions', async () => {
+  await members(['h', '18+'], ['a', '18+'], ['b', '18+']);
+  await allFriends('h', 'a', 'b');
+  const ref = (who) => doc(as(who), 'communityRooms/424242');
+  await assertFails(setDoc(ref('h'), room('h', ['a', 'b'], { mode: 'pair' })));                 // a pair invites ONE friend
+  await assertFails(setDoc(ref('h'), room('h', ['a'], { mode: 'trio' })));
+  await assertSucceeds(setDoc(ref('h'), room('h', ['a'], { mode: 'pair' })));
+  await assertSucceeds(updateDoc(ref('a'), { members: ['h', 'a'] }));
+  await assertFails(updateDoc(ref('h'), { invited: ['a', 'b'] }));                                 // still one
+  await assertFails(updateDoc(ref('a'), { offer: ['pushUp'] }));                                   // only the host
+  await assertSucceeds(updateDoc(ref('h'), { offer: ['gluteBridge', 'pushUp', 'plank', 'shadowPass'] }));
+  const st = (who, data) => setDoc(doc(as(who), `communityRooms/424242/members/${who}`), data);
+  await assertSucceeds(st('a', { name: 'a', canDo: ['gluteBridge', 'pushUp', 'shadowPass'] }));
+  await assertFails(st('a', { name: 'a', canDo: 'everything' }));
+  await assertSucceeds(updateDoc(ref('h'), { shared: { patterns: ['gluteBridge', 'pushUp', 'shadowPass'], seconds: [60, 60, 60] } }));
+  await assertFails(updateDoc(ref('h'), { shared: { patterns: ['a', 'b'], seconds: [60] } }));      // a length for every exercise
+  await assertFails(updateDoc(ref('h'), { mode: 'group' }));                                       // the mode never changes
+  await assertSucceeds(updateDoc(ref('h'), { status: 'live', startAt: Date.now() }));
+  await assertFails(updateDoc(ref('h'), { shared: { patterns: ['plank'], seconds: [60] } }));      // not after the start
+  await assertSucceeds(st('a', { name: 'a', step: 2, reps: 6, passes: 4, received: 3 }));
+  await assertFails(st('a', { name: 'a', passes: 'many' }));
 });

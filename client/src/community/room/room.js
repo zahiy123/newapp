@@ -18,6 +18,10 @@
 import { SPORT_MODES, sportLabel } from '../sports';
 
 export const MAX_MEMBERS = 4;               // (v2: was 6 — every member gets a window; the coach in the centre)
+// (v3, the owner) two kinds of room: PAIR — 2, the SAME workout in sync (pair.js, + the virtual ball in passing exercises);
+// GROUP — up to 4, each one's own workout around the goal
+export const MODES = Object.freeze({ pair: { he: 'אימון זוגי — אותו אימון לשניכם, בסנכרון', max: 2 }, group: { he: 'חדר עד 4 — כל אחד באימון שלו', max: 4 } });
+export const maxOf = (room) => MODES[room?.mode]?.max || MAX_MEMBERS;
 export const MAX_VIDEO = 4;                 // = everyone
 export const PRESENT_MS = 40000;            // seen within this → present
 export const HEARTBEAT_MS = 15000;
@@ -32,7 +36,7 @@ export function joinProblem(room, uid, friendsWith, { mySport = null, myGoals = 
   if (room.status === 'done') return 'החדר נסגר';
   if (room.members?.includes(uid)) return null;
   if (!room.invited?.includes(uid)) return 'לא הוזמנת לחדר הזה';
-  if ((room.members?.length || 0) >= MAX_MEMBERS) return `החדר מלא (עד ${MAX_MEMBERS})`;
+  if ((room.members?.length || 0) >= maxOf(room)) return `החדר מלא (עד ${maxOf(room)})`;
   if (room.sport && mySport && !sportsShare(room.sport, mySport)) return `החדר באימון ${sportLabel(room.sport)} — הענף שלך לא חולק איתו אימון`;
   if (room.goal && Array.isArray(myGoals) && !myGoals.includes(room.goal)) return 'מטרת החדר לא נבנית לאימון שלך — בקש מהמארח מטרה אחרת';
   const strangers = (room.members || []).filter(m => !friendsWith(m));
@@ -41,14 +45,15 @@ export function joinProblem(room, uid, friendsWith, { mySport = null, myGoals = 
 }
 
 /** A new room: the host + up to 3 invited ACCEPTED friends, the SPORT + the GOAL chosen before the start. → { ok, doc } | { ok: false, reason } */
-export function buildRoom({ host, invited = [], friendsOfHost = [], sport, goal }) {
+export function buildRoom({ host, invited = [], friendsOfHost = [], sport, goal, mode = 'group' }) {
   const list = [...new Set(invited)].filter(u => u && u !== host);
   if (!list.length) return { ok: false, reason: 'הזמן לפחות חבר אחד' };
-  if (list.length > MAX_MEMBERS - 1) return { ok: false, reason: `עד ${MAX_MEMBERS - 1} חברים` };
+  if (!MODES[mode]) return { ok: false, reason: 'בחר סוג אימון' };
+  if (list.length > MODES[mode].max - 1) return { ok: false, reason: mode === 'pair' ? 'באימון זוגי מזמינים חבר אחד' : `עד ${MODES[mode].max - 1} חברים` };
   if (list.some(u => !friendsOfHost.includes(u))) return { ok: false, reason: 'אפשר להזמין רק חברים מאושרים' };
   if (!SPORT_MODES[sport]) return { ok: false, reason: 'בחר ענף' };
   if (!goal) return { ok: false, reason: 'בחר מטרה' };
-  return { ok: true, doc: { host, members: [host], invited: list, status: 'lobby', sport, goal } };
+  return { ok: true, doc: { host, members: [host], invited: list, status: 'lobby', sport, goal, mode } };
 }
 
 /** Is a member present now? */
@@ -84,12 +89,13 @@ export function pairCode(roomCode, a, b) {
 }
 
 /** MY member state — ONLY these fields ever leave the device (never pain / physio / medical; v2: no shared totals). */
-export const STATE_FIELDS = Object.freeze(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'lastSeen']);
+export const STATE_FIELDS = Object.freeze(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'canDo', 'passes', 'received', 'lastSeen']);
 export function myState(fields) {
   const out = {};
   for (const k of STATE_FIELDS) if (fields[k] !== undefined) out[k] = fields[k];
   if (out.cap != null) out.cap = String(out.cap).slice(0, 200);
   if (out.paused != null) out.paused = !!out.paused;               // a pause carries no reason
+  if (out.canDo != null) out.canDo = (Array.isArray(out.canDo) ? out.canDo : []).filter(x => typeof x === 'string').slice(0, 20);
   return out;
 }
 

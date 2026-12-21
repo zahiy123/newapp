@@ -15,7 +15,9 @@ describe('6.6 v2 — the room: up to 4, the sport + the goal before the start', 
     expect(videoMembers({ members: ['h', 'a', 'b', 'c'] })).toEqual(['h', 'a', 'b', 'c']);
   });
   it('opening: the host + 1–3 accepted friends + the SPORT + the GOAL (chosen before the start)', () => {
-    expect(buildRoom({ ...base, invited: ['a', 'b'] })).toEqual({ ok: true, doc: { host: 'h', members: ['h'], invited: ['a', 'b'], status: 'lobby', sport: 'footballAmputee', goal: 'strength' } });
+    expect(buildRoom({ ...base, invited: ['a', 'b'] })).toEqual({ ok: true, doc: { host: 'h', members: ['h'], invited: ['a', 'b'], status: 'lobby', sport: 'footballAmputee', goal: 'strength', mode: 'group' } });
+    expect(buildRoom({ ...base, mode: 'pair', invited: ['a', 'b'] }).reason).toContain('חבר אחד');   // a pair: one friend
+    expect(buildRoom({ ...base, mode: 'pair' }).doc.mode).toBe('pair');
     expect(buildRoom({ ...base, invited: ['a', 'b', 'c', 'teen'] }).ok).toBe(false);          // 4 invited
     expect(buildRoom({ ...base, invited: ['stranger'] }).reason).toContain('חברים מאושרים');
     expect(buildRoom({ ...base, sport: 'chess' }).reason).toContain('ענף');
