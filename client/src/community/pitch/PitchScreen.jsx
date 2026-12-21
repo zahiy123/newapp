@@ -1,10 +1,14 @@
 // /pitch — THE VIRTUAL PITCH (Stage 6.7, owner 2026-12-21; COMMUNITY_PLAN §7) — stage A: 1 v 1 against a bot, 2 v 2,
-// 3 v 3. A community screen behind VIRTUAL_PITCH (off); opened only by the community preview. A plain 2D view for now —
-// the visual polish comes in the page-by-page round at the end (the owner).
+// 3 v 3. A community screen behind VIRTUAL_PITCH (off); opened only by the community preview.
+// v2 (the owner): a FIRST-PERSON 3D pitch around the trainee (the players, the ball, the goals, the stands) instead of a
+// flat 2D map — our own small WebGL renderer (three/render.js; no library added), the eyes from viewer.js (a WebXR
+// headset can give each eye later — the VR hook); PHYSICAL CONTROL ONLY: running in place / a soft touch (a pass) / a
+// strong kick (a shot) / leaning to steer — no game buttons (an internal test hook only, for the automated tests).
 //   • the body plays: the camera's skeleton (usePose, AS IS) → input.js (effort / kick / power, relative to MY own best —
 //     measured in the mandatory warm-up) → sim.js on the HOST's device (the referee, 10 steps a second) → its snapshot to
 //     everyone over the room's direct links (useCoLink, data only — no video)
-//   • the buttons (run / kick / pass) are a second way to play (and how the preview is tested — its camera has no person)
+//   • (v2) NO game buttons. The automated tests (the preview's camera shows no person) drive the input through an internal
+//     hook — window.__PITCH_TEST_INPUT — read ONLY when window.__PITCH_TEST === true (the test harness sets it; the app never)
 //   • 'it hurts' → my figure goes to the bench and a bot comes on; nothing about why is sent
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,7 +25,10 @@ import { coTrainingAllowed, limbsOf } from '../coTraining/goalWorkout';
 import { useCoLink, newSessionCode } from '../coTraining/useCoLink';
 import { roomData } from '../room/roomTransport';
 import { joinProblem, isPresent, pairCode, myState, sportsShare, presenceHe } from '../room/room';
-import { createMatch, step, substitute, snapshot, clockHe, FIELD, DT } from './sim';
+import { createMatch, step, substitute, snapshot, clockHe, DT } from './sim';
+import { createRenderer } from './three/render';
+import { staticScene, dynamicScene } from './scene3d';
+import { firstPerson, viewOf } from './viewer';
 import { createBodyInput, inputMode, warmFrame, finishWarmUp, matchFrame } from './input';
 import { formatsFor, rolesFor, teamsFor, versusBot, buildPitchRoom, maxInvited, MATCH_SEC, WARMUP_SEC, startProblem } from './match';
 
@@ -29,24 +36,39 @@ const DAY = 86400000;
 const when = (d) => { const v = d?.createdAt || d?.date || d?.at || d?.timestamp; return v?.toMillis ? v.toMillis() : v?.toDate ? v.toDate().getTime() : typeof v === 'number' ? v : null; };
 const COLORS = { A: '#2563eb', B: '#dc2626', field: '#15803d', line: '#ffffff', ball: '#facc15' };
 
-/** The 2D pitch (SVG — colours as attributes, no style classes). */
-function PitchView({ snap, me, names }) {
-  const S = 20;                                            // px per unit
-  return (
-    <svg viewBox={`0 0 ${FIELD.w * S} ${FIELD.h * S}`} width="100%" role="img" aria-label="המגרש הווירטואלי">
-      <rect x="0" y="0" width={FIELD.w * S} height={FIELD.h * S} fill={COLORS.field} />
-      <line x1={(FIELD.w / 2) * S} y1="0" x2={(FIELD.w / 2) * S} y2={FIELD.h * S} stroke={COLORS.line} strokeWidth="2" />
-      <circle cx={(FIELD.w / 2) * S} cy={(FIELD.h / 2) * S} r={3 * S} fill="none" stroke={COLORS.line} strokeWidth="2" />
-      {[0, FIELD.w].map(x => <rect key={x} x={x === 0 ? 0 : x * S - 8} y={((FIELD.h - FIELD.goal) / 2) * S} width="8" height={FIELD.goal * S} fill={COLORS.line} />)}
-      {snap && Object.entries(snap.players).filter(([, p]) => !p[3]).map(([id, [x, y, team, , bot]]) => (
-        <g key={id}>
-          <circle cx={x * S} cy={y * S} r={id === me ? 13 : 11} fill={COLORS[team]} stroke={id === me ? COLORS.ball : COLORS.line} strokeWidth={id === me ? 4 : 2} />
-          <text x={x * S} y={y * S - 16} textAnchor="middle" fontSize="13" fill={COLORS.line}>{bot ? '🤖' : names(id)}</text>
-        </g>
-      ))}
-      {snap && <circle cx={snap.ball.x * S} cy={snap.ball.y * S} r="6" fill={COLORS.ball} stroke="#000" strokeWidth="1" />}
-    </svg>
-  );
+/** The test hook (the automated tests only — never the app): an input the test sets, read when __PITCH_TEST is on. */
+const testInput = () => (typeof window !== 'undefined' && window.__PITCH_TEST === true ? window.__PITCH_TEST_INPUT || null : null);
+
+/**
+ * THE 3D PITCH in first person. ~30 frames a second; when the pose detector is starving (slowRef), fewer frames and a
+ * smaller picture — MY movement detection comes first (as the video in 6.5).
+ */
+function Pitch3D({ snap, me, sport, seated, slowRef }) {
+  const canvasRef = useRef(null); const snapRef = useRef(snap); const prevRef = useRef(null);
+  const [noGL, setNoGL] = useState(false);
+  useEffect(() => { if (snapRef.current !== snap) { prevRef.current = snapRef.current; snapRef.current = snap; } }, [snap]);
+  useEffect(() => {
+    const c = canvasRef.current; if (!c) return undefined;
+    const r = createRenderer(c);
+    if (!r) { Promise.resolve().then(() => setNoGL(true)); return undefined; }
+    const still = staticScene(); let cam = null; let last = 0; let raf = 0;
+    const frame = (t) => {
+      raf = requestAnimationFrame(frame);
+      const slow = !!slowRef.current;
+      if (t - last < (slow ? 50 : 33)) return;
+      const dt = last ? (t - last) / 1000 : 0.033; last = t;
+      const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (slow ? 0.6 : 1);
+      const w = Math.max(2, Math.round(c.clientWidth * scale)); const h = Math.max(2, Math.round(c.clientHeight * scale));
+      if (c.width !== w || c.height !== h) r.size(w, h);
+      cam = firstPerson(snapRef.current, me, cam, dt, { seated });
+      r.draw([...still, ...dynamicScene(snapRef.current, { me, sport, prev: prevRef.current })], viewOf(cam, w / h));
+      if (window.__LINK_SIGNAL === 'broadcast') window.__pitch3d = { frames: r.frames(), eye: cam.eye, target: cam.target, size: [w, h] };   // (the preview's test)
+    };
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); r.dispose(); };
+  }, [me, sport, seated, slowRef]);
+  if (noGL) return <div className="rounded-lg border p-3 text-sm">הדפדפן הזה לא תומך בתלת-ממד (WebGL) — המגרש הווירטואלי צריך דפדפן עדכני.</div>;
+  return <canvas ref={canvasRef} aria-label="המגרש הווירטואלי בתלת-ממד" className="rounded-lg" style={{ width: '100%', aspectRatio: '16 / 9', background: '#87bff2' }} />;
 }
 
 export default function PitchScreen() {
@@ -79,7 +101,7 @@ export default function PitchScreen() {
   const [now, setNow] = useState(() => Date.now());
   const myVideo = useRef(null); const myCanvas = useRef(null);
   const body = useRef(createBodyInput(inputMode(seated)));
-  const btn = useRef({ runUntil: 0, kick: false, pass: false });
+  const slowRef = useRef(false); const poseTicks = useRef({ n: 0, last: null });
   const simRef = useRef(null); const inputsRef = useRef({}); const linkMsg = useRef(null);
   const dataOnly = useMemo(() => (typeof MediaStream !== 'undefined' ? new MediaStream() : null), []);
   const pose = usePose(myCanvas, null, null, stage !== 'setup' && stage !== 'done');
@@ -170,14 +192,22 @@ export default function PitchScreen() {
     };
   });
 
-  // MY input every 0.1 s: the body (relative to my own best) + the buttons
+  // MY input every 0.1 s: ONLY my body (relative to my own best) — + the automated tests' hook (never in the app)
   const myInput = useCallback(() => {
-    const b = matchFrame(body.current, pose.landmarksRef.current, Date.now());
-    const run = Date.now() < btn.current.runUntil;
-    const i = { effort: Math.max(b.effort, run ? 1 : 0), kick: b.kick || btn.current.kick, pass: btn.current.pass, power: b.kick ? b.power : 0.8 };
-    btn.current.kick = false; btn.current.pass = false;
-    return i;
+    const lm = pose.landmarksRef.current;
+    if (lm && lm !== poseTicks.current.last) { poseTicks.current.n += 1; poseTicks.current.last = lm; }
+    const b = matchFrame(body.current, lm, Date.now());
+    const h = testInput();
+    if (!h) return b;
+    window.__PITCH_TEST_INPUT = { ...h, kick: false, pass: false };          // a kick / a pass is one moment
+    return { effort: Math.max(b.effort, h.effort || 0), kick: b.kick || !!h.kick, pass: b.pass || !!h.pass, power: h.power ?? b.power, lean: h.lean ?? b.lean };
   }, [pose.landmarksRef]);
+  // the pose detector's pace → the 3D view gives way when it starves (< 12 a second)
+  useEffect(() => {
+    if (stage !== 'match') return undefined;
+    const id = setInterval(() => { const fps = poseTicks.current.n / 2; poseTicks.current.n = 0; slowRef.current = poseTicks.current.last != null && fps < 12; }, 2000);
+    return () => clearInterval(id);
+  }, [stage]);
 
   // THE MATCH: the host runs the simulation (the referee) and sends its picture; the others send their input
   const startMatch = useCallback(() => {
@@ -320,15 +350,17 @@ export default function PitchScreen() {
   }
 
   const myTeam = snap?.players?.[uid]?.[2];
+  const myEffort = snap?.players?.[uid]?.[5] ?? 0;
   return (
     <div dir="rtl" className="max-w-2xl mx-auto p-2 space-y-2 text-gray-900">
       <div className="text-sm font-bold">כחולים {snap?.score.A ?? 0} : {snap?.score.B ?? 0} אדומים · ⏱ {clockHe(snap?.clock ?? 0)}{snap?.phase === 'goal' ? ' · ⚽ גול!' : ''}{myTeam ? ` · אתה ב${myTeam === 'A' ? 'כחולים' : 'אדומים'}` : ''}{snap?.players?.[uid]?.[3] ? ' · על הספסל' : ''}</div>
-      <PitchView snap={snap} me={uid} names={nameOf} />
+      <Pitch3D snap={snap} me={uid} sport={room?.sport || cls.mode} seated={seated} slowRef={slowRef} />
+      <div className="rounded-lg border p-3 text-sm">
+        <div>המאמץ שלך (יחסית למקסימום שלך): <span className="rounded bg-gray-900 px-2 py-1 text-xs text-white" style={{ display: 'inline-block', width: `${Math.round(myEffort * 100)}%`, minWidth: 28 }}>{Math.round(myEffort * 100)}%</span></div>
+        <div className="text-gray-600">{seated ? 'דחוף במקום כדי לנוע · תנועת זריקה רכה = מסירה, חזקה = בעיטה לשער · הטה את הגוף לכוון' : 'רוץ במקום כדי לנוע · נגיעה רכה = מסירה, בעיטה חזקה = לשער · הטה את הגוף לכוון'}</div>
+      </div>
       {note && <div className="rounded-lg border p-3 text-sm">{note}</div>}
       <div className="flex gap-2">
-        <button type="button" onClick={() => { btn.current.runUntil = Date.now() + 1500; }} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">🏃 רוץ</button>
-        <button type="button" onClick={() => { btn.current.kick = true; }} className="rounded border px-4 py-2 text-sm">🦶 בעט</button>
-        <button type="button" onClick={() => { btn.current.pass = true; }} className="rounded border px-4 py-2 text-sm">↪ מסור</button>
         <button type="button" onClick={hurts} className="rounded border px-4 py-2 text-sm">🚦 כואב לי</button>
         <button type="button" onClick={leave} className="rounded border px-4 py-2 text-sm">יציאה</button>
       </div>

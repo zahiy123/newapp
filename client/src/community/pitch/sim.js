@@ -10,6 +10,8 @@
 //     ball / back to his position) — the body sets how hard, and when to kick / pass
 //   • a field of 40 × 20; team A attacks to the right (x = 40), team B to the left; a goal mouth 6 wide
 //   • a player who stops (the pain window) goes to the bench and a BOT comes on for him (the plan: "the figure goes off")
+//   • (v2) input.lean −1…1 — the body's lean steers: a side-step from the automatic line, and the shot's aim
+//     (a player facing his attack: his right = +y for team A, −y for team B — the 3D view's right too)
 // ============================================================
 
 export const DT = 0.1;                      // 10 steps a second
@@ -90,7 +92,8 @@ export function step(s0, inputs = {}) {
   s.clock = r1(s.clock - DT);
   if (s.clock <= 0) return { ...s, clock: 0, phase: 'end', owner: null, events: [{ t: s.t, type: 'end' }] };
   const field = Object.values(s.players).filter(p => !p.bench);
-  const inp = (p) => (p.bot ? botInput(s, p) : { effort: 0, kick: false, pass: false, power: 0.6, ...(inputs[p.id] || {}) });
+  const inp = (p) => (p.bot ? botInput(s, p) : { effort: 0, kick: false, pass: false, power: 0.6, lean: 0, ...(inputs[p.id] || {}) });
+  const right = (team) => (team === 'A' ? 1 : -1);
   const ballAt = s.owner ? s.players[s.owner] : s.ball;
   // who chases: the closest of each team to the ball; the rest hold their spot (pulled towards the ball's side)
   const chaser = {};
@@ -106,6 +109,8 @@ export function step(s0, inputs = {}) {
     if (s.owner === p.id) target = { x: goalX(p.team), y: FIELD.h / 2 };
     else if (chaser[p.team] === p.id) target = ballAt;
     else { const h = homeOf(p.team, p.i, s.size); target = { x: h.x + (ballAt.x - h.x) * 0.3, y: h.y }; }
+    const lean = Math.max(-1, Math.min(1, Number(i.lean) || 0));
+    if (lean) target = { x: target.x, y: clampY(target.y + lean * 4 * right(p.team)) };
     const d = dist(p, target);
     const v = MAX_SPEED * effort * (s.owner === p.id ? 0.85 : 1) * DT;
     const k = d > 0 ? Math.min(1, v / d) : 0;
@@ -116,7 +121,8 @@ export function step(s0, inputs = {}) {
     const o = s.players[s.owner]; const i = inp(o);
     const mates = field.filter(p => p.team === o.team && p.id !== o.id);
     if (i.kick || (i.pass && !mates.length)) {
-      const aim = { x: goalX(o.team), y: FIELD.h / 2 + ((s.t % 5) - 2) * 0.6 };
+      const lean = Math.max(-1, Math.min(1, Number(i.lean) || 0));
+      const aim = { x: goalX(o.team), y: FIELD.h / 2 + (lean ? lean * 2.4 * right(o.team) : ((s.t % 5) - 2) * 0.6) };
       const d = dist(o, aim) || 1; const sp = SHOT_SPEED * Math.max(0.3, Math.min(1, i.power ?? 0.6));
       s.ball = { x: o.x, y: o.y, vx: ((aim.x - o.x) / d) * sp, vy: ((aim.y - o.y) / d) * sp };
       s.players[o.id] = { ...o, cool: 8 }; s.owner = null; s.events.push({ t: s.t, type: 'shot', by: o.id });
