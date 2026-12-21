@@ -203,29 +203,29 @@
       allow read, write: if false;
     }
 
-    // (6.6) THE TRAINING ROOM — up to 6 (community/room/room.js). EVERY member is an accepted friend of EVERY other
-    // member (checked when joining) — so the presence, the chat and the video are always between friends (also the 14–17
-    // rule). The host invites only his own friends (up to 5); each member writes ONLY his own state (whitelisted fields —
-    // never pain / physio / medical; a pause carries no reason); the chat: the forum's clean-text rules; members only.
+    // (6.6 v2) THE TRAINING ROOM — up to 4, a window each (community/room/room.js). The SPORT + the GOAL are set by the
+    // host when opening (the goal may change only before the start); no shared counter / challenge. EVERY member is an
+    // accepted friend of EVERY other member (checked when joining) — so the presence, the chat and the video are always
+    // between friends (also the 14–17 rule). The host invites only his own friends (up to 3); each member writes ONLY his
+    // own state (whitelisted — never pain / physio / medical; a pause carries no reason); the chat: the forum's clean text.
     // (one get() per friendship — at most 5 in a request, under the rules' 10-reads limit; a missing friendship is an
     // evaluation error, which inside this && chain means: refused)
     function cFriendGet(a, b) { return get(/databases/$(database)/documents/communityFriendships/$(cPair(a, b))).data.status == 'accepted'; }
     function cFrAt(u, ms, i) { return ms.size() <= i || ms[i] == u || cFriendGet(u, ms[i]); }
-    function cFriendsOfAll(u, ms) { return cFrAt(u, ms, 0) && cFrAt(u, ms, 1) && cFrAt(u, ms, 2) && cFrAt(u, ms, 3) && cFrAt(u, ms, 4) && cFrAt(u, ms, 5); }
+    function cFriendsOfAll(u, ms) { return cFrAt(u, ms, 0) && cFrAt(u, ms, 1) && cFrAt(u, ms, 2) && cFrAt(u, ms, 3); }
     function cRoom(code) { return get(/databases/$(database)/documents/communityRooms/$(code)).data; }
     match /communityRooms/{code} {
       function roomOk(d) {
-        return d.keys().hasOnly(['code', 'host', 'members', 'invited', 'status', 'goal', 'challenge', 'startAt', 'createdAt'])
+        return d.keys().hasOnly(['code', 'host', 'members', 'invited', 'status', 'sport', 'goal', 'startAt', 'createdAt'])
           && d.code == code && code.matches('^[0-9]{6}$') && d.host is string
-          && d.members is list && d.members.size() >= 1 && d.members.size() <= 6
-          && d.invited is list && d.invited.size() >= 1 && d.invited.size() <= 5 && !(d.host in d.invited)
+          && d.members is list && d.members.size() >= 1 && d.members.size() <= 4
+          && d.invited is list && d.invited.size() >= 1 && d.invited.size() <= 3 && !(d.host in d.invited)
           && d.status in ['lobby', 'live', 'done']
-          && (!('goal' in d) || d.goal == null || cStr(d.goal, 40))
-          && (!('challenge' in d) || d.challenge == null || (d.challenge is map && d.challenge.keys().hasOnly(['type', 'target'])
-            && d.challenge.type in ['reps', 'minutes'] && d.challenge.target is int && d.challenge.target > 0 && d.challenge.target <= 1000))
+          && d.sport in ['football', 'footballAmputee', 'basketball', 'basketballWheelchair', 'tennis', 'tennisWheelchair', 'fitness', 'rehabSport', 'rehab']
+          && cStr(d.goal, 40)
           && (!('startAt' in d) || d.startAt == null || d.startAt is int);
       }
-      function invitedFriends(h, inv) { return cFrAt(h, inv, 0) && cFrAt(h, inv, 1) && cFrAt(h, inv, 2) && cFrAt(h, inv, 3) && cFrAt(h, inv, 4); }
+      function invitedFriends(h, inv) { return cFrAt(h, inv, 0) && cFrAt(h, inv, 1) && cFrAt(h, inv, 2); }
       function onlyKeys(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
       allow create: if cSignedIn() && cMember(request.auth.uid) && roomOk(request.resource.data)
         && request.resource.data.host == request.auth.uid && request.resource.data.members == [request.auth.uid]
@@ -233,26 +233,26 @@
       allow update: if cSignedIn() && roomOk(request.resource.data) && (
           // JOIN: invited, not full, the room open — and an accepted friend of EVERY member already in it
           (request.auth.uid in resource.data.invited && !(request.auth.uid in resource.data.members)
-            && resource.data.status != 'done' && resource.data.members.size() < 6 && cMember(request.auth.uid)
+            && resource.data.status != 'done' && resource.data.members.size() < 4 && cMember(request.auth.uid)
             && request.resource.data.members == resource.data.members.concat([request.auth.uid]) && onlyKeys(['members'])
             && cFriendsOfAll(request.auth.uid, resource.data.members))
           // LEAVE (not the host — the host closes the room)
           || (request.auth.uid in resource.data.members && request.auth.uid != resource.data.host
             && request.resource.data.members == resource.data.members.removeAll([request.auth.uid]) && onlyKeys(['members']))
-          // THE HOST: the goal, the challenge, the start, closing; more invitations — only his friends
-          || (request.auth.uid == resource.data.host && onlyKeys(['status', 'goal', 'challenge', 'startAt', 'invited'])
-            && request.resource.data.host == resource.data.host && invitedFriends(request.auth.uid, request.resource.data.invited))
+          // THE HOST: the start, closing; more invitations — only his friends; the goal — only before the start; never the sport
+          || (request.auth.uid == resource.data.host && onlyKeys(['status', 'goal', 'startAt', 'invited'])
+            && request.resource.data.host == resource.data.host && invitedFriends(request.auth.uid, request.resource.data.invited)
+            && (request.resource.data.goal == resource.data.goal || resource.data.status == 'lobby'))
         );
       allow read: if cSignedIn() && (request.auth.uid in resource.data.members || request.auth.uid in resource.data.invited);
       allow delete: if false;
       match /members/{uid} {
         function stateOk(d) {
-          return d.keys().hasOnly(['name', 'ready', 'goals', 'step', 'steps', 'reps', 'target', 'total', 'activeSec', 'cap', 'capKind', 'paused', 'done', 'lastSeen'])
+          return d.keys().hasOnly(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'lastSeen'])
             && (!('name' in d) || cStr(d.name, 40))
             && (!('ready' in d) || d.ready is bool) && (!('paused' in d) || d.paused is bool) && (!('done' in d) || d.done is bool)
-            && (!('goals' in d) || (d.goals is list && d.goals.size() <= 16))
             && (!('step' in d) || d.step is int) && (!('steps' in d) || d.steps is int) && (!('reps' in d) || d.reps is int)
-            && (!('target' in d) || d.target == null || d.target is int) && (!('total' in d) || d.total is int) && (!('activeSec' in d) || d.activeSec is int)
+            && (!('target' in d) || d.target == null || d.target is int)
             && (!('cap' in d) || d.cap == null || (d.cap is string && d.cap.size() <= 200 && cForumClean(d.cap)))
             && (!('capKind' in d) || d.capKind == null || d.capKind in ['good', 'fix']);
         }

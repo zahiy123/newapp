@@ -1,51 +1,54 @@
 // ============================================================
-// COMMUNITY 6.6 — THE TRAINING ROOM for up to 6 (owner 2026-12-21; COMMUNITY_PLAN §6). Pure rules of the room.
+// COMMUNITY 6.6 — THE TRAINING ROOM (owner 2026-12-21; COMMUNITY_PLAN §6). Pure rules of the room.
+// v2 (the owner, 2026-12-21): the room is for up to FOUR — every member has a WINDOW (his video) and the coach sits in the
+//   centre (no hidden name cards); the goal is chosen BY SPORT before the start; NO shared reps counter / challenge — each
+//   trainee counts and moves on by himself.
 //
 // ⛔ IRON LAW: community only, behind CO_TRAINING (off). Solo training / game mode are not touched; the 6.5 pieces
-// (the shared goal → each one's own workout, the expert coach on MY device, the live link) are reused as they are.
-//   • WHO: the host invites up to 5 friends; EVERY member is an accepted friend of EVERY other member (checked when
-//     joining — here and by the rules). So the chat, the video and the presence are always between friends — which is
-//     also the 14–17 rule (video / messages only with accepted friends)
-//   • ON SCREEN: the presence board, each one's exercise + reps, the GROUP COUNTER, a live GROUP CHALLENGE (co-operative:
-//     a shared target — never a ranking between different bodies / classifications), a short text chat
-//   • VIDEO: small and low, for the first 4 members only (each pair a direct link — a mesh); members 5–6: name cards
-//   • a member's state holds ONLY: name, ready, the exercise, reps, the goals the catalog can build for him, the coach's
-//     caption, 'paused', the last-seen time — never pain / physio / medical (a pain stop = 'paused', no reason)
+// (the goal → each one's own workout, the expert coach on MY device, the live link) are reused as they are.
+//   • WHO: the host invites up to 3 friends whose sport can share his chosen sport; EVERY member is an accepted friend of
+//     EVERY other member (checked when joining — here and by the rules) — so the chat / the video / the presence are always
+//     between friends (also the 14–17 rule)
+//   • BEFORE THE START: the host picks the SPORT (his own, or one the sport modes say can share a workout with it) and the
+//     GOAL inside it; each member then gets HIS OWN full workout around that goal (his body — the catalog)
+//   • a member's state holds ONLY: name, ready, his step, his reps, the coach's caption, 'paused', the last-seen time —
+//     never pain / physio / medical (a pain stop = 'paused', no reason)
 // ============================================================
 
-export const MAX_MEMBERS = 6;
-export const MAX_VIDEO = 4;                 // members with small video (the first by joining order)
+import { SPORT_MODES, sportLabel } from '../sports';
+
+export const MAX_MEMBERS = 4;               // (v2: was 6 — every member gets a window; the coach in the centre)
+export const MAX_VIDEO = 4;                 // = everyone
 export const PRESENT_MS = 40000;            // seen within this → present
 export const HEARTBEAT_MS = 15000;
 export const WRITE_GAP_MS = 3000;           // my state at most every 3 s
 export const ROOM_LADDER_LEVEL = 2;         // the room's video starts at the 'low' step (180 kbps, ÷1.5, 12 fps)
 
-export const CHALLENGES = Object.freeze({
-  reps: { he: 'חזרות יחד', unit: 'חזרות', targets: [50, 100, 200, 300] },
-  minutes: { he: 'דקות פעילות יחד', unit: 'דקות', targets: [10, 20, 30, 45] },
-});
-
 const asMs = (v) => (v?.toMillis ? v.toMillis() : typeof v === 'number' ? v : null);
 
-/** May `uid` join? (invited, room open, not full, an accepted friend of EVERY member). friendsWith(u) → bool. */
-export function joinProblem(room, uid, friendsWith) {
+/** May `uid` join? (invited, open, not full, his sport can share the room's, the goal builds for his body, a friend of EVERY member). */
+export function joinProblem(room, uid, friendsWith, { mySport = null, myGoals = null } = {}) {
   if (!room) return 'החדר לא נמצא';
   if (room.status === 'done') return 'החדר נסגר';
   if (room.members?.includes(uid)) return null;
   if (!room.invited?.includes(uid)) return 'לא הוזמנת לחדר הזה';
   if ((room.members?.length || 0) >= MAX_MEMBERS) return `החדר מלא (עד ${MAX_MEMBERS})`;
+  if (room.sport && mySport && !sportsShare(room.sport, mySport)) return `החדר באימון ${sportLabel(room.sport)} — הענף שלך לא חולק איתו אימון`;
+  if (room.goal && Array.isArray(myGoals) && !myGoals.includes(room.goal)) return 'מטרת החדר לא נבנית לאימון שלך — בקש מהמארח מטרה אחרת';
   const strangers = (room.members || []).filter(m => !friendsWith(m));
   if (strangers.length) return 'בחדר יש מי שאינו חבר מאושר שלך — בחדר כולם חברים של כולם';
   return null;
 }
 
-/** A new room: the host + up to 5 invited ACCEPTED friends. → { ok, doc } | { ok: false, reason } */
-export function buildRoom({ host, invited = [], friendsOfHost = [] }) {
+/** A new room: the host + up to 3 invited ACCEPTED friends, the SPORT + the GOAL chosen before the start. → { ok, doc } | { ok: false, reason } */
+export function buildRoom({ host, invited = [], friendsOfHost = [], sport, goal }) {
   const list = [...new Set(invited)].filter(u => u && u !== host);
   if (!list.length) return { ok: false, reason: 'הזמן לפחות חבר אחד' };
   if (list.length > MAX_MEMBERS - 1) return { ok: false, reason: `עד ${MAX_MEMBERS - 1} חברים` };
   if (list.some(u => !friendsOfHost.includes(u))) return { ok: false, reason: 'אפשר להזמין רק חברים מאושרים' };
-  return { ok: true, doc: { host, members: [host], invited: list, status: 'lobby' } };
+  if (!SPORT_MODES[sport]) return { ok: false, reason: 'בחר ענף' };
+  if (!goal) return { ok: false, reason: 'בחר מטרה' };
+  return { ok: true, doc: { host, members: [host], invited: list, status: 'lobby', sport, goal } };
 }
 
 /** Is a member present now? */
@@ -54,7 +57,15 @@ export const isPresent = (m, now = Date.now()) => { const t = asMs(m?.lastSeen);
 /** The members in joining order (the room's members list), with their state. */
 export const ordered = (room, states = {}) => (room?.members || []).map((uid, i) => ({ uid, order: i, ...(states[uid] || {}) }));
 
-/** Who has small video: the first MAX_VIDEO members (by joining order). */
+/** The sports a room can be opened in by a host of `mode`: his own + the ones that share a workout with it (both ways). */
+export function sportOptions(mode) {
+  const m = SPORT_MODES[mode]; if (!m) return [];
+  return [mode, ...m.coTraining.sameWorkoutWith.filter(x => x !== mode && SPORT_MODES[x]?.coTraining.sameWorkoutWith.includes(mode))];
+}
+/** Can a trainee of sport `b` train in a room of sport `a`? (the same, or the sport modes say they share a workout) */
+export const sportsShare = (a, b) => a === b || (!!SPORT_MODES[a] && !!SPORT_MODES[b] && SPORT_MODES[a].coTraining.sameWorkoutWith.includes(b) && SPORT_MODES[b].coTraining.sameWorkoutWith.includes(a));
+
+/** Who has video: everyone (the first MAX_VIDEO by joining order). */
 export const videoMembers = (room) => (room?.members || []).slice(0, MAX_VIDEO);
 
 /** MY video links: me ↔ every other video member (pairs; the smaller uid leads). [] if I am not a video member. */
@@ -72,35 +83,8 @@ export function pairCode(roomCode, a, b) {
   return String(100000 + (h % 900000));
 }
 
-/** The group counter: everyone's reps + active minutes together. */
-export function groupTotals(states = {}) {
-  let reps = 0; let activeSec = 0;
-  for (const s of Object.values(states)) { reps += Number(s?.total) || 0; activeSec += Number(s?.activeSec) || 0; }
-  return { reps, minutes: Math.floor(activeSec / 60) };
-}
-
-/** The live group challenge's progress: { pct, done, have, target, unit }. */
-export function challengeProgress(challenge, states = {}) {
-  if (!challenge || !CHALLENGES[challenge.type]) return null;
-  const t = groupTotals(states);
-  const have = challenge.type === 'reps' ? t.reps : t.minutes;
-  const target = challenge.target;
-  return { have, target, unit: CHALLENGES[challenge.type].unit, pct: Math.min(100, Math.round((have / target) * 100)), done: have >= target };
-}
-export function buildChallenge(type, target) {
-  if (!CHALLENGES[type] || !CHALLENGES[type].targets.includes(target)) return { ok: false, reason: 'אתגר לא מוכר' };
-  return { ok: true, challenge: { type, target } };
-}
-
-/** The goals EVERY present member can train (the catalog's per-body lists — each member's own `goals`). */
-export function roomGoals(states = {}, members = []) {
-  const lists = members.map(u => states[u]?.goals).filter(Array.isArray);
-  if (!lists.length || lists.length < members.length) return [];
-  return lists.reduce((acc, l) => acc.filter(g => l.includes(g)));
-}
-
-/** MY member state — ONLY these fields ever leave the device (never pain / physio / medical). */
-export const STATE_FIELDS = Object.freeze(['name', 'ready', 'goals', 'step', 'steps', 'reps', 'target', 'total', 'activeSec', 'cap', 'capKind', 'paused', 'done', 'lastSeen']);
+/** MY member state — ONLY these fields ever leave the device (never pain / physio / medical; v2: no shared totals). */
+export const STATE_FIELDS = Object.freeze(['name', 'ready', 'step', 'steps', 'reps', 'target', 'cap', 'capKind', 'paused', 'done', 'lastSeen']);
 export function myState(fields) {
   const out = {};
   for (const k of STATE_FIELDS) if (fields[k] !== undefined) out[k] = fields[k];

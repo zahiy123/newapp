@@ -1,11 +1,12 @@
-// /room — THE TRAINING ROOM for up to 6 (Stage 6.6, owner 2026-12-21). A SEPARATE community screen behind CO_TRAINING
+// /room — THE TRAINING ROOM for up to 4 (Stage 6.6 v2, owner 2026-12-21: a window for every member + the coach in the
+// centre; the sport + the goal chosen before the start; no shared counter — each counts his own). A SEPARATE community screen behind CO_TRAINING
 // (off); opened only by the community preview. Reused AS IS: the camera + skeleton (usePose), the voice (useSpeech),
 // the coach's live words (aiCue), the app's analyzers (getAnalyzer), the solo workout's expert coach
 // (useExpertExecution), and 6.5's pieces — the shared goal → each one's own workout (goalWorkout), the live link
 // (useCoLink, one per video pair), the quality ladder.
-//   • the host invites up to 5 friends; everyone in the room is a friend of everyone (room.js + the rules)
-//   • the presence board · each one's exercise + reps · the GROUP COUNTER · a co-operative GROUP CHALLENGE · a short chat
-//   • small, low video for the first 4 members (direct pairs); members 5–6: name cards
+//   • the host picks the SPORT + the GOAL, then invites up to 3 friends whose sport can share it; everyone in the room is a
+//     friend of everyone (room.js + the rules); each member gets HIS OWN workout around the goal
+//   • every member's window (his live video, his exercise + HIS OWN reps), the coach in the centre, a short chat
 //   • MY coach speaks to ME only; others see my line as a silent caption with my name; pain → 'הפסקה' (no reason)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -19,6 +20,7 @@ import { getAnalyzer } from '../../utils/exerciseAnalysis';
 import { useExpertExecution } from '../../hooks/training/useExpertExecution';
 import { sportContextsFor } from '../../engine/sports/sportLibrary';
 import { communityOn, COMMUNITY_FLAGS } from '../flags';
+import { sportLabel } from '../sports';
 import { ageBandOf } from '../model';
 import { classify } from '../classification';
 import { listFriendships, getCommunityProfile } from '../api';
@@ -28,10 +30,13 @@ import { createCoCoach, lineKind, myTraineeData, captionText } from '../coTraini
 import { LADDER } from '../coTraining/quality';
 import { useCoLink, newSessionCode } from '../coTraining/useCoLink';
 import { roomData } from './roomTransport';
-import { MAX_MEMBERS, MAX_VIDEO, HEARTBEAT_MS, WRITE_GAP_MS, ROOM_LADDER_LEVEL, CHALLENGES, buildRoom, joinProblem, isPresent, ordered, videoMembers, myLinks,
-  groupTotals, challengeProgress, buildChallenge, roomGoals, myState, presenceHe } from './room';
+import { MAX_MEMBERS, HEARTBEAT_MS, WRITE_GAP_MS, ROOM_LADDER_LEVEL, buildRoom, joinProblem, isPresent, ordered, myLinks, myState, presenceHe,
+  sportOptions, sportsShare } from './room';
 
 const DAY = 86400000;
+// every window the same 16:9 size (an inline style — no new style class: the live site's CSS stays the same)
+const WIN = { aspectRatio: '16 / 9' };
+const FILL = { width: '100%', height: '100%', objectFit: 'cover' };
 const when = (d) => { const v = d?.createdAt || d?.date || d?.at || d?.timestamp; return v?.toMillis ? v.toMillis() : v?.toDate ? v.toDate().getTime() : typeof v === 'number' ? v : null; };
 function cardTrack(text) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 180;
@@ -44,7 +49,7 @@ function cardTrack(text) {
 function PeerVideo({ stream }) {
   const ref = useRef(null);
   useEffect(() => { if (ref.current && stream) { ref.current.srcObject = stream; ref.current.play().catch(() => {}); } }, [stream]);
-  return <video ref={ref} muted playsInline className="w-full rounded-lg" />;
+  return <video ref={ref} muted playsInline className="rounded-lg" style={FILL} />;
 }
 
 export default function RoomScreen() {
@@ -74,12 +79,12 @@ export default function RoomScreen() {
   const [note, setNote] = useState('');
   const [stream, setStream] = useState(null);
   const [plan, setPlan] = useState(null);
-  const [prog, setProg] = useState({ index: -1, stepAt: null, reps: 0, doneReps: 0, activeSec: 0, paused: false, stopped: false, done: false });
+  const [prog, setProg] = useState({ index: -1, stepAt: null, reps: 0, log: [], paused: false, stopped: false, done: false });
   const [ready, setReady] = useState(false);
   const [cap, setCap] = useState(null);           // { text, kind }
   const [camHidden, setCamHidden] = useState(false);
+  const [roomSport, setRoomSport] = useState('');
   const [goalPick, setGoalPick] = useState('');
-  const [chal, setChal] = useState('reps:100');
   const [now, setNow] = useState(() => Date.now());
   const myVideo = useRef(null); const myCanvas = useRef(null);
   const analyzerState = useRef({}); const lastIndex = useRef(-1); const execRef = useRef(null); const progRef = useRef(prog);
@@ -113,15 +118,20 @@ export default function RoomScreen() {
     setStream(s);
     coachRef.current = createCoCoach({ myName: myName || 'אני', partnerName: 'החברים', sport: cls.mode, body: me.body });
   }
+  // BEFORE THE START: the sport (mine, or one that shares a workout with it) and the goal inside it (the catalog for my body)
+  const sportNow = roomSport || cls.mode;
+  const sportGoals = useMemo(() => (uid && userProfile ? coGoals(sportNow === cls.mode ? userProfile : { ...userProfile, sport: sportNow }, uid) : []), [userProfile, uid, sportNow, cls.mode]);
+  const goalNow = sportGoals.some(g => g.id === goalPick) ? goalPick : sportGoals[0]?.id || '';
+  const invitable = friends.filter(f => f.sport && sportsShare(sportNow, f.sport));
   async function create() {
-    const r = buildRoom({ host: uid, invited: pick, friendsOfHost: friends.map(f => f.uid) });
+    const r = buildRoom({ host: uid, invited: pick.filter(u => invitable.some(f => f.uid === u)), friendsOfHost: friends.map(f => f.uid), sport: sportNow, goal: goalNow });
     if (!r.ok) { setNote(r.reason); return; }
     const c = newSessionCode();
     await data.createRoom(c, r.doc);
     await openCamera(); setCode(c); setStage('room');
   }
   async function join(r) {
-    const problem = joinProblem(r, uid, friendsWith);
+    const problem = joinProblem(r, uid, friendsWith, { mySport: cls.mode, myGoals });
     if (problem) { setNote(problem); return; }
     await data.join(r.code, uid);
     await openCamera(); setCode(r.code); setStage('room');
@@ -138,10 +148,9 @@ export default function RoomScreen() {
   // MY state → the room (only the whitelisted fields; throttled; a heartbeat)
   const st = plan && prog.index >= 0 ? plan.steps[prog.index] || null : null;
   const stateNow = useCallback(() => myState({
-    name: myName || 'אני', ready, goals: myGoals, step: prog.index, steps: plan?.steps.length || 0, reps: prog.reps,
-    target: st?.reps ?? null, total: prog.doneReps + prog.reps, activeSec: prog.activeSec, cap: cap?.text ?? null, capKind: cap?.kind ?? null,
-    paused: prog.paused || prog.stopped, done: prog.done,
-  }), [myName, ready, myGoals, prog, plan, st, cap]);
+    name: myName || 'אני', ready, step: prog.index, steps: plan?.steps.length || 0, reps: prog.reps,
+    target: st?.reps ?? null, cap: cap?.text ?? null, capKind: cap?.kind ?? null, paused: prog.paused || prog.stopped, done: prog.done,
+  }), [myName, ready, prog, plan, st, cap]);
   useEffect(() => {
     if (!live || !code || !uid) return undefined;
     const t = Date.now();
@@ -166,7 +175,7 @@ export default function RoomScreen() {
     if (room?.status === 'live' && room.startAt && plan && progRef.current.index < 0) Promise.resolve().then(() => setProg(p => ({ ...p, index: 0, stepAt: room.startAt })));
   }, [room?.status, room?.startAt, plan]);
 
-  // my clock: the time / the target → my next step; active seconds
+  // my clock: the time / the target → my next step (MY reps only — no shared counter)
   useEffect(() => {
     if (!live) return undefined;
     const id = setInterval(() => {
@@ -174,12 +183,11 @@ export default function RoomScreen() {
       if (!plan || p.index < 0 || p.done || p.stopped || t < (p.stepAt ?? Infinity)) return;
       const step = plan.steps[p.index]; if (!step) return;
       const over = t - p.stepAt >= step.seconds * 1000 || (step.reps && p.reps >= step.reps);
+      if (!over) return;
       setProg(q => {
-        const active = q.paused ? q.activeSec : q.activeSec + 1;
-        if (!over) return { ...q, activeSec: active };
+        const log = [...q.log, { he: step.he, reps: q.reps, timed: !step.reps }];
         const next = q.index + 1;
-        return next >= plan.steps.length ? { ...q, doneReps: q.doneReps + q.reps, reps: 0, done: true, activeSec: active }
-          : { ...q, index: next, stepAt: t, doneReps: q.doneReps + q.reps, reps: 0, activeSec: active };
+        return next >= plan.steps.length ? { ...q, log, reps: 0, done: true } : { ...q, index: next, stepAt: t, log, reps: 0 };
       });
     }, 1000);
     return () => clearInterval(id);
@@ -278,14 +286,25 @@ export default function RoomScreen() {
             ))}
             <div className="rounded-lg border p-3 text-sm space-y-2">
               <h2 className="font-bold">פתח חדר</h2>
-              <div className="text-gray-600">בחר עד {MAX_MEMBERS - 1} חברים. רק מי שחבר של כל מי שכבר בחדר יוכל להצטרף.</div>
-              {friends.map(f => (
+              <label htmlFor="room-sport" className="block">ענף האימון
+                <select id="room-sport" value={sportNow} onChange={e => { setRoomSport(e.target.value); setGoalPick(''); setPick([]); }} className="mt-1 w-full rounded border px-2 py-1.5">
+                  {sportOptions(cls.mode).map(m => <option key={m} value={m}>{sportLabel(m)}</option>)}
+                </select>
+              </label>
+              <label htmlFor="room-goal" className="block">מטרת האימון
+                <select id="room-goal" value={goalNow} onChange={e => setGoalPick(e.target.value)} className="mt-1 w-full rounded border px-2 py-1.5">
+                  {sportGoals.map(g => <option key={g.id} value={g.id}>{g.he}{g.mine ? ' (המטרה שלך)' : ''}</option>)}
+                </select>
+              </label>
+              <div className="text-gray-600">כל אחד יקבל אימון מלא סביב המטרה, מותאם לגוף שלו. בחר עד {MAX_MEMBERS - 1} חברים מהענף; רק מי שחבר של כל מי שכבר בחדר יוכל להצטרף.</div>
+              {invitable.map(f => (
                 <label key={f.uid} htmlFor={`rf-${f.uid}`} className="block">
                   <input id={`rf-${f.uid}`} type="checkbox" checked={pick.includes(f.uid)} onChange={e => setPick(p => (e.target.checked ? [...p, f.uid] : p.filter(x => x !== f.uid)))} /> {f.name}
                 </label>
               ))}
-              <button type="button" disabled={!pick.length || pick.length > MAX_MEMBERS - 1 || !myGoals.length} onClick={create} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">פתח חדר והפעל מצלמה</button>
-              <div className="text-gray-600">וידאו קטן ל-{MAX_VIDEO} הראשונים בלבד. הווידאו עובר ישירות בין המכשירים ולא נשמר. כאב ומידע רפואי לא משותפים.</div>
+              {friends.length > invitable.length && <div className="text-gray-600">{friends.length - invitable.length} חברים בענף אחר — לא מוזמנים לחדר הזה.</div>}
+              <button type="button" disabled={!pick.length || pick.length > MAX_MEMBERS - 1 || !goalNow} onClick={create} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">פתח חדר והפעל מצלמה</button>
+              <div className="text-gray-600">עד {MAX_MEMBERS} בחדר, לכל אחד חלון וידאו, והמאמן במרכז. הווידאו עובר ישירות בין המכשירים ולא נשמר. כאב ומידע רפואי לא משותפים.</div>
             </div>
           </>
         )}
@@ -294,11 +313,11 @@ export default function RoomScreen() {
     );
   }
   if (stage === 'done' || room?.status === 'done') {
-    const t = groupTotals(states);
+    const mine = prog.log.filter(x => !x.timed);
     return (
       <div dir="rtl" className="max-w-2xl mx-auto p-4 space-y-3 text-gray-900">
-        <h1 className="text-xl font-bold">החדר נסגר</h1>
-        <div className="rounded-lg border p-3 text-sm">יחד: {t.reps} חזרות · {t.minutes} דקות פעילות{room?.goal ? ` · ${goalName(room.goal)}` : ''}</div>
+        <h1 className="text-xl font-bold">החדר נסגר{room?.goal ? ` · ${goalName(room.goal)}` : ''}</h1>
+        <div className="rounded-lg border p-3 text-sm">{mine.length ? mine.map((x, i) => <div key={i}>{x.he}: {x.reps} חזרות</div>) : 'האימון שלך: אין חזרות שנספרו'}</div>
         <Link to="/community" className="text-sm underline">← חזרה לקהילה</Link>
       </div>
     );
@@ -306,10 +325,7 @@ export default function RoomScreen() {
 
   const isHost = room?.host === uid;
   const members = ordered(room, states);
-  const vids = videoMembers(room);
-  const common = roomGoals(states, (room?.members || []).filter(u => isPresent(states[u], now) || u === uid));
-  const totals = groupTotals(states);
-  const challenge = challengeProgress(room?.challenge, states);
+  const slots = members.length <= 2 ? 2 : MAX_MEMBERS;                 // 2 windows side by side, or a 2×2 of 4
   const presentReady = (room?.members || []).filter(u => isPresent(states[u], now)).every(u => states[u]?.ready);
   const tileLine = (u, s) => {
     if (room?.status !== 'live') return s?.ready ? 'מוכן' : room?.goal ? 'מתכונן…' : '';
@@ -318,52 +334,36 @@ export default function RoomScreen() {
     if (u === uid && st) return `${BLOCK_HE[st.block] || ''} · ${st.he} · ${st.reps ? `${prog.reps}/${st.reps}` : `${Math.max(0, Math.ceil((st.seconds * 1000 - (now - prog.stepAt)) / 1000))} ש׳`}`;
     return s?.steps ? `תרגיל ${Math.max(0, (s.step ?? 0) + 1)}/${s.steps}${s.target ? ` · ${s.reps}/${s.target}` : ''}` : '';
   };
-  async function startRoom() {
-    const [type, target] = chal.split(':'); const c = buildChallenge(type, Number(target));
-    await data.hostUpdate(code, { status: 'live', startAt: Date.now() + 3000, challenge: c.ok ? c.challenge : null });
-  }
+  async function startRoom() { await data.hostUpdate(code, { status: 'live', startAt: Date.now() + 3000 }); }
+  const coachLine = prog.stopped ? 'האימון נעצר בשבילך' : cap?.text || (room?.status === 'live' ? (st ? `${st.he}${st.reps ? ` · ${prog.reps}/${st.reps}` : ''}` : prog.done ? 'סיימת — כל הכבוד' : '') : room?.goal ? `${goalName(room.goal)} · כל אחד באימון שלו` : '');
 
   return (
     <div dir="rtl" className="max-w-2xl mx-auto p-2 space-y-2 text-gray-900">
-      <div className="text-sm">חדר {code} · {presenceHe(room, states, now)}{room?.goal ? ` · ${goalName(room.goal)}` : ''}</div>
+      <div className="text-sm">חדר {code} · {presenceHe(room, states, now)}{room?.sport ? ` · ${sportLabel(room.sport)}` : ''}{room?.goal ? ` · ${goalName(room.goal)}` : ''}</div>
+      <div className="relative">
       <div className="grid grid-cols-2 gap-2">
         {members.map(m => {
-          const s = states[m.uid]; const mine = m.uid === uid; const hasVideo = vids.includes(m.uid); const remote = !mine && hasVideo ? streamOf(m.uid) : null;
+          const s = states[m.uid]; const mine = m.uid === uid; const remote = !mine ? streamOf(m.uid) : null;
           const present = mine || isPresent(s, now);
           const capLine = !mine && s?.cap ? captionText({ name: nameOf(m.uid), kind: s.capKind, text: s.cap }) : mine && cap ? cap.text : '';
           return (
-            <div key={m.uid} className="relative rounded-lg bg-black">
-              {mine ? <><video ref={myVideo} muted playsInline className="w-full rounded-lg" /><canvas ref={myCanvas} width={640} height={360} className="absolute inset-0 w-full h-full" /></>
-                : remote ? <PeerVideo stream={remote} /> : <div className="flex items-center justify-center p-4 text-white font-bold">{nameOf(m.uid)}{hasVideo ? '' : ' · בלי וידאו'}</div>}
+            <div key={m.uid} className="relative rounded-lg bg-black" style={WIN}>
+              {mine ? <><video ref={myVideo} muted playsInline className="rounded-lg" style={FILL} /><canvas ref={myCanvas} width={640} height={360} className="absolute inset-0 w-full h-full" /></>
+                : remote ? <PeerVideo stream={remote} /> : <div className="flex items-center justify-center text-white font-bold" style={FILL}>{nameOf(m.uid)} · מתחבר לווידאו…</div>}
               <div className="absolute top-2 left-2 rounded bg-black/60 px-2 py-1 text-xs text-white">{present ? '🟢' : '⚪'} {nameOf(m.uid)}{m.uid === room?.host ? ' (מארח)' : ''} · {tileLine(m.uid, mine ? stateNow() : s)}</div>
               {s?.paused && !mine && <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white font-bold">הפסקה</div>}
               {capLine && <div className="absolute bottom-2 left-2 right-2 rounded bg-black/60 px-2 py-1 text-xs text-white">{capLine}</div>}
             </div>
           );
         })}
+        {Array.from({ length: Math.max(0, slots - members.length) }, (_, i) => <div key={`free-${i}`} className="flex items-center justify-center rounded-lg bg-black text-white" style={WIN}>מקום פנוי</div>)}
       </div>
-      <div className="rounded-lg border p-3 text-sm">👥 מונה קבוצתי: <b>{totals.reps}</b> חזרות · <b>{totals.minutes}</b> דקות פעילות
-        {challenge && <div>🏁 האתגר: {CHALLENGES[room.challenge.type].he} — {challenge.have}/{challenge.target} {challenge.unit} ({challenge.pct}%){challenge.done ? ' 🎉 הושלם יחד!' : ''}</div>}
+      {coachLine && <div className="absolute inset-0 flex items-center justify-center"><div className="rounded bg-black/60 px-2 py-1 text-xs text-white">🧑‍🏫 {coachLine}</div></div>}
       </div>
       {room?.status === 'lobby' && (
         <div className="rounded-lg border p-3 text-sm space-y-2">
-          {isHost ? (
-            <>
-              <label htmlFor="room-goal" className="block">מטרת החדר (מה שכולם יכולים לאמן)
-                <select id="room-goal" value={goalPick || room.goal || ''} onChange={e => setGoalPick(e.target.value)} className="mt-1 w-full rounded border px-2 py-1.5">
-                  <option value="">{common.length ? 'בחר מטרה' : 'ממתין לחברים…'}</option>
-                  {common.map(g => <option key={g} value={g}>{goalName(g)}</option>)}
-                </select>
-              </label>
-              <button type="button" disabled={!goalPick || goalPick === room.goal} onClick={() => data.hostUpdate(code, { goal: goalPick })} className="rounded border px-4 py-2 text-sm">קבע מטרה</button>
-              <label htmlFor="room-chal" className="block">אתגר קבוצתי
-                <select id="room-chal" value={chal} onChange={e => setChal(e.target.value)} className="mt-1 w-full rounded border px-2 py-1.5">
-                  {Object.entries(CHALLENGES).flatMap(([k, c]) => c.targets.map(t => <option key={`${k}:${t}`} value={`${k}:${t}`}>{t} {c.he}</option>))}
-                </select>
-              </label>
-              <button type="button" disabled={!room.goal || !ready || !presentReady} onClick={startRoom} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">התחילו יחד</button>
-            </>
-          ) : <div>{room?.goal ? `המטרה: ${goalName(room.goal)}` : 'המארח בוחר מטרה…'}</div>}
+          <div>{room?.sport ? `${sportLabel(room.sport)} · ` : ''}המטרה: <b>{room?.goal ? goalName(room.goal) : '—'}</b> — כל אחד באימון משלו, וכל אחד סופר את החזרות שלו.</div>
+          {isHost && <button type="button" disabled={!room.goal || !ready || !presentReady || (room.members || []).length < 2} onClick={startRoom} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">התחילו יחד</button>}
           {plan && <div className="text-gray-600">האימון שלך: {plan.steps.map(x => `${BLOCK_HE[x.block] || ''}: ${x.he}`).join(' · ')}</div>}
           {plan && !ready && <button type="button" onClick={() => setReady(true)} className="rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white">אני מוכן</button>}
         </div>
