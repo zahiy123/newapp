@@ -44,7 +44,8 @@ export const PAGES = [
       <div class="cta" dir="rtl"><span aria-hidden="true">🏋️</span><span>כניסה כמתאמן</span></div>
       <div class="btn" dir="rtl"><span aria-hidden="true">🧑‍⚕️</span><span>כניסה כפיזיותרפיסט / מטפל</span></div>
     </div>
-    <div class="row" dir="rtl" style="justify-content:center;gap:8px;font-size:15px"><span class="sub" style="font-size:15px">אין לך חשבון?</span><span class="link" style="font-size:15px;text-decoration:underline;text-underline-offset:4px">הרשמה ←</span></div>
+    <div class="row" dir="rtl" style="gap:10px"><div class="divider" style="flex:1"></div><span class="tiny">או</span><div class="divider" style="flex:1"></div></div>
+    <div class="btn" dir="rtl" style="font-weight:800">אין לך חשבון? הרשמה</div>
     <div class="tiny" style="text-align:center">המידע הרפואי שלך נשאר אצלך ואצל המטפל שלך בלבד</div>` },
 
   { id: '02', name: 'כניסת מתאמן', flow: 'הרשמה וכניסה', bar: false, body: `
