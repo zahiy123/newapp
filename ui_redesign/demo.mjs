@@ -95,8 +95,17 @@ const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-
     padding: 10px 16px; border-radius: 14px; font-size: 14px; direction: rtl; box-shadow: 0 0 20px var(--amber-glow); z-index: 99; max-width: 90vw; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .phone .screen { overflow-y: auto; scrollbar-width: none; } .phone .screen::-webkit-scrollbar { display: none; }
+  /* (owner 2026-12-22 — shared with others) on a phone: the side panel is a menu behind a button, the phone mockup fits the width */
+  .demo-menu-btn { display: none; }
+  @media (max-width: 700px) {
+    body { flex-direction: column; align-items: center; gap: 12px; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 24px max(12px, env(safe-area-inset-left, 0px)); }
+    .demo-menu-btn { display: block; width: 100%; max-width: 420px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: right; cursor: pointer; }
+    .demo-side { position: static; width: 100%; max-width: 420px; display: none; }
+    .demo-side.open { display: flex; }
+  }
 </style></head><body>
-<div class="demo-side"><h3>דמו מקומי · מסכים 01 עד 10</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
+<button class="demo-menu-btn" type="button">☰ תפריט הדמו · מסכים וסימולציות</button>
+<div class="demo-side"><h3>דמו · המאמן האישי · כל המסכים</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
 ${pages.map(p => `<button data-jump="${p.id}">${p.id} · ${p.name}</button>`).join('')}
 <button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
@@ -502,10 +511,23 @@ rm.querySelector('.rm-send').addEventListener('click', () => {
   toast(r.status === 'unclear' && !pick.reset ? 'הדיווח נקלט — המגבלה נשלחה לבדיקה (בדמו בלבד)' : 'הדיווח נקלט — הסימולציה עודכנה (בדמו בלבד)');
 });
 window.__demo = state;
+// the phone mockup scales down on a narrow screen (390px + the frame = 410px)
+function fitPhones() { const z = Math.min(1, (window.innerWidth - 24) / 410); $$('.phone').forEach(p => { p.style.zoom = z < 1 ? String(z) : ''; }); }
+fitPhones(); window.addEventListener('resize', fitPhones);
+const menuBtn = document.querySelector('.demo-menu-btn'); const side = document.querySelector('.demo-side');
+menuBtn.addEventListener('click', () => { side.classList.toggle('open'); menuBtn.textContent = side.classList.contains('open') ? '✕ סגור את תפריט הדמו' : '☰ תפריט הדמו · מסכים וסימולציות'; });
+side.addEventListener('click', (e) => { if (e.target.closest('[data-jump]') && window.innerWidth <= 700) { side.classList.remove('open'); menuBtn.textContent = '☰ תפריט הדמו · מסכים וסימולציות'; window.scrollTo(0, 0); } });
 show((location.hash || '#01').slice(1), false);
 </script></body></html>`;
 mkdirSync(join(here, 'demo'), { recursive: true });
 writeFileSync(join(here, 'demo', 'index.html'), html);
+const share = html
+  .replace(/^<!doctype html><html[^>]*><head><meta charset="utf-8"><meta name="viewport"[^>]*>\n/, '')
+  .replace('<title>דמו אינטראקטיבי · 01 עד 10</title>', '<title>דמו המאמן האישי</title>')
+  .replace('</style></head><body>', '\n  :root { color-scheme: dark; } html { direction: rtl; }\n</style>')
+  .replace('</script></body></html>', '</script>');
+if (share.includes('<head>') || share.includes('<body>') || !share.startsWith('<title>')) throw new Error('share: the skeleton tags are still there');
+writeFileSync(join(here, 'demo', 'share.html'), share);
 
 // the list of what is still a mock / a stub
 const stubs = [

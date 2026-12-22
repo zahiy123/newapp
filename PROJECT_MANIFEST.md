@@ -799,6 +799,8 @@ The platform coaches like a REAL coach for every sport: an exact kinematic analy
 
 | 12-22 bb | Preview only: trim page 20 — keep on top the clinician card (name, link status / since, the profession tag as demo) + the active guidance; remove 'מי צפה ומתי', 'ניתוק מהמטפל' and the 'תרגילים מהמטפל' block (the exercises are in the plan); keep the bottom bar ('המטפל שלי' on), RTL; map + gaps #19; rebuild 20 | done — CARE_VIEW: [clinician] → [guidance] → 2 actions ('מה המטפל רואה', 'שלח הודעה' — demo) → the demo legend → the bar; the audit / unlink / exercises code removed from build + demo (+ CARE_AUDIT, the unlinked screen); GAPS 19 notes the audit + unlink still exist in the app (a decision where they live — the trainee's right to transparency and to unlink); shot 20; the click-through passes (0 errors); 0 client/ files; live unchanged |
 
+| 12-22 cc | Before continuing: anyone the owner sends the HTML (or a link) to should be able to open the demo as we work with it, for more opinions | done — demo.mjs: a phone layout (≤ 700px: the side panel behind a '☰ תפריט הדמו' button, the phone mockup scaled to the width — no sideways scroll; desktop unchanged) + a publish version ui_redesign/demo/share.html (no document skeleton, a proper title); PUBLISHED as a link: https://claude.ai/artifact/QHakAyPr3LLRAiwy26GtDD (private until the owner shares it from the page's Share menu); the standalone file still works on a computer (Desktop copy updated); the click-through passes (0 errors); a phone check at 390px (no sideways scroll, the menu opens / closes); 0 client/ files; live unchanged |
+
 ---
 
 ### 6. Session Summaries — exactly what was done, round by round (owner, 2026-10-14: "add every summary to our page so nothing is forgotten")

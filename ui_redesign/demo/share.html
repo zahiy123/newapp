@@ -1,0 +1,1465 @@
+<title>דמו המאמן האישי</title><style>/* ============================================================
+   THE UI REDESIGN — the design kit (owner 2026-12-21; the reference: Desktop\UI_preview\Gemini_Generated_Image_lf5mhxlf5mhxlf5m)
+   "Dark Kinetic Studio": charcoal-navy, glass cards with a hairline border, glowing rings, lime = progress / done / ready,
+   sky = time / info, amber = streak / alerts, one sharp gradient CTA, a floating bottom bar.
+   PREVIEW ONLY — plain CSS, outside client/ (Tailwind never sees it; the live build cannot change).
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap');
+:root {
+  --bg: #0b111e; --bg2: #111827; --card: rgba(255,255,255,.045); --card2: rgba(255,255,255,.07); --line: rgba(255,255,255,.09);
+  --text: #eef2f7; --muted: #9aa4b2; --faint: #6b7380;
+  --lime: #a3e635; --lime-glow: rgba(163,230,53,.45); --sky: #38bdf8; --sky-glow: rgba(56,189,248,.45);
+  --amber: #f59e0b; --amber-glow: rgba(245,158,11,.4); --red: #f87171; --violet: #a78bfa;
+  --cta: linear-gradient(270deg, #38bdf8 0%, #a3e635 55%, #f59e0b 100%);
+  --r: 22px; --r-sm: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #2b3038; font-family: 'Heebo', 'Segoe UI', Arial, sans-serif; color: var(--text); }
+body { display: flex; justify-content: center; align-items: flex-start; padding: 24px; min-height: 100vh; }
+/* the phone */
+.phone { width: 390px; height: 844px; border-radius: 46px; background: radial-gradient(120% 60% at 50% 0%, #16213a 0%, var(--bg) 55%); border: 10px solid #0a0c10;
+  box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.06); position: relative; overflow: hidden; direction: rtl; }
+.notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #05070a; box-shadow: 0 0 0 2px #151a22; z-index: 5; }
+.screen { position: absolute; inset: 0; padding: 44px 18px 96px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+.screen.nobar { padding-bottom: 24px; }
+.screen.scroll { overflow-y: auto; scrollbar-width: none; } .screen.scroll::-webkit-scrollbar { display: none; } .screen.scroll > * { flex-shrink: 0; }
+/* type */
+h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.sub { color: var(--muted); font-size: 13px; line-height: 1.5; } .tiny { color: var(--faint); font-size: 11px; }
+.spark { color: var(--lime); }
+/* surfaces */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; backdrop-filter: blur(8px); }
+.card.hero { border: 1.5px solid transparent; background: linear-gradient(var(--bg2), var(--bg2)) padding-box, linear-gradient(135deg, #38bdf8, #a3e635 50%, #f59e0b) border-box;
+  box-shadow: 0 0 28px rgba(163,230,53,.12), 0 0 40px rgba(56,189,248,.08); }
+.row { display: flex; align-items: center; gap: 10px; } .between { justify-content: space-between; } .col { display: flex; flex-direction: column; gap: 10px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* chips / pills */
+.chip { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); }
+.chip.amber { border-color: rgba(245,158,11,.5); box-shadow: 0 0 12px var(--amber-glow); } .chip.lime { border-color: rgba(163,230,53,.5); color: #d9f99d; }
+.chip.sky { border-color: rgba(56,189,248,.5); color: #bae6fd; } .chip.red { border-color: rgba(248,113,113,.5); color: #fecaca; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); display: inline-block; }
+/* buttons */
+.cta { display: flex; justify-content: center; align-items: center; gap: 10px; height: 54px; border-radius: 16px; background: var(--cta); color: #0b111e; font-weight: 800; font-size: 18px;
+  box-shadow: 0 0 22px rgba(163,230,53,.35), 0 8px 24px rgba(56,189,248,.18); border: 0; width: 100%; }
+.btn { display: flex; justify-content: center; align-items: center; gap: 8px; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-weight: 700; font-size: 15px; width: 100%; }
+.btn.lime { border-color: rgba(163,230,53,.55); color: #d9f99d; box-shadow: 0 0 14px rgba(163,230,53,.18); }
+.link { color: var(--lime); font-size: 14px; font-weight: 700; } .link.amber { color: var(--amber); }
+/* inputs */
+.field { display: flex; flex-direction: column; gap: 6px; } .field label { font-size: 12px; color: var(--muted); }
+.input { height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); padding: 0 14px; display: flex; align-items: center; font-size: 15px; }
+.input.focus { border-color: rgba(56,189,248,.6); box-shadow: 0 0 0 3px rgba(56,189,248,.12); }
+.seg { display: flex; gap: 6px; } .seg > div { flex: 1; text-align: center; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 14px; }
+.seg > .on { border-color: rgba(163,230,53,.6); background: rgba(163,230,53,.1); color: #ecfccb; font-weight: 700; box-shadow: 0 0 12px rgba(163,230,53,.15); }
+.opt { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+.opt.on { border-color: rgba(163,230,53,.6); background: rgba(163,230,53,.08); box-shadow: 0 0 14px rgba(163,230,53,.12); }
+.opt.off { opacity: .4; } .opt .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--card2); font-size: 20px; flex: none; }
+/* rings */
+.ring { --p: 70; --c: var(--lime); --g: var(--lime-glow); width: 128px; height: 128px; border-radius: 50%; position: relative; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.07) 0); filter: drop-shadow(0 0 10px var(--g)); }
+.ring::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--bg2); }
+.ring > div { position: relative; text-align: center; } .ring b { font-size: 34px; font-weight: 800; color: var(--c); display: block; line-height: 1; } .ring span { font-size: 13px; color: var(--text); }
+.ring.sky { --c: var(--sky); --g: var(--sky-glow); }
+/* progress bars + the onboarding steps */
+.bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; } .bar > i { display: block; height: 100%; background: linear-gradient(270deg, var(--sky), var(--lime)); border-radius: 99px; }
+.steps { display: flex; gap: 6px; } .steps > div { flex: 1; text-align: center; font-size: 11px; color: var(--faint); }
+.steps > div::before { content: ''; display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); margin-bottom: 6px; }
+.steps > .done { color: var(--muted); } .steps > .done::before { background: var(--lime); }
+.steps > .now { color: var(--text); font-weight: 700; } .steps > .now::before { background: linear-gradient(270deg, var(--sky), var(--lime)); box-shadow: 0 0 8px var(--lime-glow); }
+/* the top bar + the bottom bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #334155, #1e293b); border: 2px solid rgba(163,230,53,.6); display: grid; place-items: center; font-weight: 800; }
+.bell { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; position: relative; background: var(--card); }
+.bell::after { content: ''; position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.tabbar { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line);
+  display: flex; justify-content: space-around; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.tabbar > div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 12px; border-radius: 14px; }
+.tabbar > div .i { width: 22px; height: 22px; display: block; } .tabbar > div .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .tabbar > .on { color: var(--sky); background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+/* the camera stage (scan / training) */
+.cam { border-radius: var(--r); background: radial-gradient(80% 60% at 50% 40%, #1f2a3f, #0c111b); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.cam .hud { position: absolute; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; }
+.ghost { position: absolute; left: 50%; transform: translateX(-50%); }
+.note { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: flex-start; } .note b { color: var(--text); }
+.divider { height: 1px; background: var(--line); }
+.label-page { position: fixed; top: 10px; right: 14px; font-size: 12px; color: #c7ccd4; direction: rtl; }
+
+  body { gap: 28px; align-items: flex-start; }
+  .demo-side { width: 230px; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 6px; direction: rtl; }
+  .demo-side h3 { font-size: 15px; margin-bottom: 4px; } .demo-side .tiny { margin-bottom: 8px; }
+  .demo-side button { text-align: right; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .demo-side button.cur { color: #0b111e; background: var(--lime); font-weight: 700; }
+  section[data-id] { display: none; } section[data-id].cur { display: block; }
+  [data-tap] { cursor: pointer; } [data-tap]:active { transform: scale(.98); }
+  .seg > div, .opt, .g8-row, .wz-yes, .wz-no { cursor: pointer; }
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(30px); opacity: 0; transition: .25s; background: #1f2937; border: 1px solid var(--amber); color: var(--text);
+    padding: 10px 16px; border-radius: 14px; font-size: 14px; direction: rtl; box-shadow: 0 0 20px var(--amber-glow); z-index: 99; max-width: 90vw; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .phone .screen { overflow-y: auto; scrollbar-width: none; } .phone .screen::-webkit-scrollbar { display: none; }
+  /* (owner 2026-12-22 — shared with others) on a phone: the side panel is a menu behind a button, the phone mockup fits the width */
+  .demo-menu-btn { display: none; }
+  @media (max-width: 700px) {
+    body { flex-direction: column; align-items: center; gap: 12px; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 24px max(12px, env(safe-area-inset-left, 0px)); }
+    .demo-menu-btn { display: block; width: 100%; max-width: 420px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: right; cursor: pointer; }
+    .demo-side { position: static; width: 100%; max-width: 420px; display: none; }
+    .demo-side.open { display: flex; }
+  }
+
+  :root { color-scheme: dark; } html { direction: rtl; }
+</style>
+<button class="demo-menu-btn" type="button">☰ תפריט הדמו · מסכים וסימולציות</button>
+<div class="demo-side"><h3>דמו · המאמן האישי · כל המסכים</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
+<button data-jump="01">01 · כניסה — בחירה</button><button data-jump="02">02 · כניסת מתאמן</button><button data-jump="03">03 · הרשמה</button><button data-jump="04">04 · פרופיל אישי (פרטים)</button><button data-jump="05">05 · סריקה אנטומית</button><button data-jump="06">06 · תוצאות הסריקה</button><button data-jump="06p">06p · סיום פרופיל</button><button data-jump="07">07 · בחירת ענף</button><button data-jump="08m">08m · מטרות — מסת שריר או חיטוב</button><button data-jump="08a">08a · מטרות — שאלה 1</button><button data-jump="08x">08x · מטרות — שאלה 2</button><button data-jump="08r">08r · מטרות — שיקום</button><button data-jump="08b">08b · מטרות — שאלה 3</button><button data-jump="08c">08c · מטרות — קבוצות שרירים</button><button data-jump="08d">08d · מטרות — שאלה 4</button><button data-jump="08e">08e · מטרות — שאלה 5</button><button data-jump="08f">08f · מטרות — שאלה 6</button><button data-jump="08g">08g · מטרות — שאלה 7</button><button data-jump="08h">08h · מטרות — סיכום</button><button data-jump="11">11 · תוכנית האימונים</button><button data-jump="09">09 · בית</button><button data-jump="10b">10b · הכנה לאימון</button><button data-jump="12p">12p · הערות הפיזיותרפיסט</button><button data-jump="15">15 · אימון — חימום</button><button data-jump="16">16 · אימון — תרגיל</button><button data-jump="18">18 · מנוחה בין סטים</button><button data-jump="18d">18d · כל הסטים הושלמו</button><button data-jump="19">19 · סיכום האימון</button><button data-jump="20">20 · המטפל שלי</button>
+<button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
+<h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
+<button data-sim="dani">קטיעת רגל שמאל מתחת לברך · קביים</button><button data-sim="arm">קטיעת יד ימין מתחת למרפק</button><button data-sim="chair">כיסא גלגלים (שתי הרגליים)</button><button data-sim="none">ללא מגבלה</button>
+<h3 style="margin-top:14px">🧑‍⚕️ הערות פיזיותרפיסט</h3><div class="tiny">מצב בדיקה: עם הערות, מסך ההערות (12p) נפתח לפני האימון; בלי, ישר לחימום</div>
+<button data-physio="1" class="cur">יש הערות מטפל ✓</button>
+<h3 style="margin-top:14px">⌚ שעון</h3><div class="tiny">קלוריות בסיכום רק כשיש שעון מחובר</div>
+<button data-watch="1">אין שעון מחובר</button></div>
+<section data-id="01"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div style="height:40px"></div>
+    <div class="col" style="align-items:center;gap:14px;text-align:center">
+      <div style="width:84px;height:84px;border-radius:26px;background:var(--cta);display:grid;place-items:center;font-size:40px;box-shadow:0 0 34px rgba(163,230,53,.35)">🦾</div>
+      <h1>מאמן אישי AI</h1>
+      <div class="sub">אימון, שיקום וספורט מותאם — עם מאמן שרואה אותך דרך המצלמה</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="card hero col" style="gap:12px">
+      <div class="cta" dir="rtl"><span aria-hidden="true">🏋️</span><span>כניסה כמתאמן</span></div>
+      <div class="btn" dir="rtl"><span aria-hidden="true">🧑‍⚕️</span><span>כניסה כפיזיותרפיסט / מטפל</span></div>
+    </div>
+    <div class="row" dir="rtl" style="gap:10px"><div class="divider" style="flex:1"></div><span class="tiny">או</span><div class="divider" style="flex:1"></div></div>
+    <div class="btn" dir="rtl" style="font-weight:800">אין לך חשבון? הרשמה</div>
+    <div class="tiny" style="text-align:center">המידע הרפואי שלך נשאר אצלך ואצל המטפל שלך בלבד</div></div></div></section>
+<section data-id="02"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="row between"><span class="link" style="color:var(--muted)">→ חזרה</span><span class="chip">מתאמן</span></div>
+    <h1>התחברות</h1><div class="sub">טוב לראות אותך שוב</div>
+    <div class="card col" style="gap:14px">
+      <div class="field"><label>אימייל</label><div class="input focus">dani@example.com</div></div>
+      <div class="field"><label>סיסמה</label><div class="input">••••••••</div></div>
+      <span class="link" style="font-size:13px">שכחתי סיסמה</span>
+      <div class="cta">התחבר</div>
+    </div>
+    <div class="sub" style="text-align:center">אין לך חשבון? <span class="link">הירשם</span></div></div></div></section>
+<section data-id="03"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="row between"><span class="link" style="color:var(--muted)">→ חזרה</span><span class="chip">מתאמן</span></div>
+    <h1>הרשמה</h1><div class="sub">דקה אחת — ואחר כך סריקה קצרה שבונה את האימון שלך</div>
+    <div class="card col" style="gap:12px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>אימייל</label><div class="input">dani@example.com</div></div>
+      <div class="field"><label>סיסמה</label><div class="input">••••••••</div></div>
+      <div class="field"><label>אימות סיסמה</label><div class="input focus">••••••••</div></div>
+      <div class="cta">הרשם</div>
+    </div>
+    <div class="sub" style="text-align:center">כבר יש חשבון? <span class="link">התחבר</span></div></div></div></section>
+<section data-id="04"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="now">פרטים</div><div class="">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <h1>!ברוכים הבאים</h1><div class="sub">ספרו לנו קצת על עצמכם כדי להתחיל</div>
+    <div class="card col" style="gap:14px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="field"><label>גיל</label><div class="input">34</div></div>
+        <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
+        <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
+      </div>
+    </div>
+    <div class="card" style="padding:10px 14px"><div class="note">📷 <span>בשלב הבא סריקה קצרה מול המצלמה — היא מזהה לבד קטיעות, מגבלות ועזרי תנועה. אין שאלון ידני.</span></div></div>
+    <div style="flex:1"></div>
+    <div class="cta">הבא – התחל סריקה</div></div></div></section>
+<section data-id="05"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="now">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <div class="row between"><h2>סריקה אנטומית</h2><span class="chip lime"><span class="dot"></span>מודד עכשיו</span></div>
+    <div class="cam" style="height:420px">
+      
+<svg class="ghost" style="top:42px" width="202" height="319" viewBox="0 0 120 190" fill="none" stroke="#a3e635" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 6px #a3e635)">
+  <circle cx="60" cy="18" r="11"/><path d="M60 29 V95 M60 42 L34 70 L28 100 M60 42 L86 70 L92 100 M60 95 L74 140 L76 182 M60 95 L48 132"/>
+  <path d="M28 100 L22 184 M92 100 L98 184" stroke="#9aa4b2" stroke-width="2.4"/>
+  <g fill="#a3e635" stroke="none"><circle cx="60" cy="42" r="3.6"/><circle cx="34" cy="70" r="3.6"/><circle cx="86" cy="70" r="3.6"/><circle cx="28" cy="100" r="3.6"/><circle cx="92" cy="100" r="3.6"/><circle cx="60" cy="95" r="3.6"/><circle cx="74" cy="140" r="3.6"/><circle cx="76" cy="182" r="3.6"/><circle cx="48" cy="132" r="3.6"/></g>
+</svg>
+      <div class="hud" style="top:10px"><span class="chip sky">00:38</span><span class="chip">ניתוח תנועה</span></div>
+    </div>
+    <div class="card" style="padding:10px 14px;text-align:center;border-color:rgba(163,230,53,.35)"><b>מודד עכשיו — בצע את התנועה</b><div class="tiny">הרם את היד הימנית לאט עד הסוף</div></div>
+    <div class="col" style="gap:6px"><div class="row between"><span class="sub">התקדמות הסריקה</span><span class="sub">64%</span></div><div class="bar"><i style="width:64%"></i></div></div>
+    <div class="btn">ביטול</div></div></div></section>
+<section data-id="06"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="now">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <div class="row between"><h2>✨ אבחון אנטומי</h2><span class="chip lime">הסריקה הושלמה!</span></div>
+    <div class="card col" style="gap:10px">
+      <div class="note">🦯 <span>עזרים שזוהו: <b class="scan-aid">קביים</b></span></div>
+      <div class="note">📐 <span class="scan-posture">זיהיתי שאתה נעזר בקביים</span></div>
+      <div class="divider"></div>
+      <div class="col scan-rows" style="gap:10px"><div class="row between"><span>רגל שמאל</span><span class="chip amber">קטיעה מתחת לברך</span></div><div class="row between"><span>רגל ימין</span><span class="chip lime">בריא · טווח תנועה מלא</span></div><div class="row between"><span>יד שמאל</span><span class="chip lime">בריא</span></div><div class="row between"><span>יד ימין</span><span class="chip lime">בריא</span></div></div>
+    </div>
+    <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
+    <div class="card col" style="gap:8px" dir="rtl">
+      <div class="field"><label style="font-size:13px;color:var(--text);font-weight:700">פציעה או מגבלה נוספת <span class="tiny" style="font-weight:400">(לא חובה)</span></label>
+        <div class="input extra-in" style="height:64px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: פציעה ישנה בכתף שמאל, או משהו שהסריקה לא זיהתה</div></div>
+    </div>
+    <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div><div class="card col rm-ack" style="gap:4px;display:none;border-color:rgba(163,230,53,.45)"><b style="font-size:14px">📝 הדיווח שלך נקלט</b><div class="tiny rm-ack-txt"></div><div class="tiny" style="color:var(--faint)">נשמר בדמו בלבד — לא נשלח לשרת</div></div><div class="rm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:14px;z-index:20" dir="rtl">
+  <div class="card col rm-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(245,158,11,.45);box-shadow:0 0 30px rgba(245,158,11,.15)">
+    <div class="row between"><b style="font-size:17px">דווח על טעות בסריקה</b><span class="rm-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>
+    <div class="col" style="gap:4px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)">
+      <div class="tiny" style="color:var(--muted)">🔎 מה זיהתה הסריקה כרגע</div>
+      <div style="font-size:14px;font-weight:700" class="rm-sum">קטיעה ברגל שמאל מתחת לברך.</div>
+      <div class="tiny">📐 <span class="rm-pos">זיהיתי שאתה נעזר בקביים</span></div>
+      <div class="tiny">🦯 עזר ניידות: <span class="rm-aid">קביים</span></div>
+    </div>
+    <div class="row between"><b style="font-size:14px">תקן את הבעיה שלי</b><span class="link rm-reset" style="font-size:12px;cursor:pointer">↺ איפוס לתוצאת הסריקה</span></div>
+    <div class="tiny" style="color:var(--muted)">המגבלה שלי — במילים שלך</div>
+    <div class="input rm-limtext" style="height:46px;color:var(--faint)">למשל: קטיעה ברגל שמאל מתחת לברך</div>
+    <div class="rm-parse"><div class="tiny" style="color:var(--faint)">השאר ריק כדי לא לשנות (כרגע: קטיעה ברגל שמאל מתחת לברך.)</div></div>
+    <div class="tiny" style="color:var(--muted)">עזר ניידות</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" class="rm-aids"><span class="chip " data-aid="ללא" style="cursor:pointer;justify-content:center">ללא</span><span class="chip lime" data-aid="קביים" style="cursor:pointer;justify-content:center">קביים</span><span class="chip " data-aid="פרוטזה" style="cursor:pointer;justify-content:center">פרוטזה</span><span class="chip " data-aid="כיסא גלגלים" style="cursor:pointer;justify-content:center">כיסא גלגלים</span></div>
+    <div class="tiny rm-err" style="color:var(--amber);display:none">תאר את המגבלה או שנה את עזר הניידות לפני השמירה</div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px"><div class="cta rm-send" style="height:46px;font-size:15px">שמור והחל</div><div class="btn rm-rescan" style="font-size:13px">סריקה חוזרת</div><div class="btn rm-cancel" style="font-size:13px">ביטול</div></div>
+  </div>
+</div></div></div></section>
+<section data-id="06p"><div class="phone" style="height:760px"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="now">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <h1>פרופיל אישי</h1>
+    <div class="card col" style="gap:12px">
+      <div class="field"><label>רמה בספורט</label><div class="seg"><div>מתחיל</div><div class="on">בינוני</div><div>מתקדם/מקצועי</div></div></div>
+      <div class="field"><label>כמה ימי אימון בשבוע?</label><div class="seg"><div>2</div><div class="on">3</div><div>4</div><div>5</div><div>6</div></div></div>
+      <div class="field"><label>מקום אימון</label><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
+      <div class="field"><label>ציוד זמין</label><div class="row eq" style="flex-wrap:wrap;gap:6px"><span class="chip lime">משקל גוף בלבד</span><span class="chip">משקולות</span><span class="chip lime">גומיות התנגדות</span></div></div>
+    </div>
+    <div class="cta">שמור</div></div></div></section>
+<section data-id="07"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="now">ספורט</div><div class="">מטרות</div></div>
+    <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
+    <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
+    <div class="col sport-list" style="gap:9px">
+      <div class="opt on" data-sport="footballAmputee"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div><div class="opt " data-sport="basketballWheelchair"><div class="ic">🏀</div><div><b>כדורסל כיסאות גלגלים</b></div></div><div class="opt " data-sport="tennisWheelchair"><div class="ic">🎾</div><div><b>טניס כיסאות גלגלים</b></div></div><div class="opt " data-sport="fitness"><div class="ic">💪</div><div><b>כושר כללי</b></div></div><div class="opt " data-sport="rehab"><div class="ic">🏥</div><div><b>שיקום ושיפור תפקוד</b></div></div><div class="opt " data-sport="rehab_sport"><div class="ic">🏅</div><div><b>שיקום עם ענף</b><div class="tiny rs-chosen">שיקום קודם, עם כלי הענף שלך</div></div></div>
+    </div>
+    <div style="flex:1"></div><div class="cta">המשך</div><div class="rs-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20" dir="rtl"><div class="card col rs-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(56,189,248,.45);box-shadow:0 0 30px rgba(56,189,248,.15)"><div class="row between"><b style="font-size:17px">🏅 באיזה ענף לשלב בשיקום?</b><span class="rs-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div><div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה. השיקום קודם, ותנועות הענף משתלבות בו בצורה בטוחה.</div><div class="col rs-list" style="gap:8px"></div><div class="tiny rs-err" style="color:var(--amber);display:none">בחר ענף לפני האישור</div><div class="grid2"><div class="cta rs-ok" style="height:48px;font-size:16px">אישור</div><div class="btn rs-cancel">ביטול</div></div></div></div></div></div></section>
+<section data-id="08m"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 1 מתוך 6</span></div><div class="wz-prog"><i style="width:17%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🎚️</div>
+      <div class="wz-q">עלייה במסת שריר או חיטוב?</div>
+      <div class="wz-hint">התשובה מכוונת את השאלות הבאות</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="col wz-aims" style="gap:10px" dir="rtl"><div class="opt on" data-aim="mass" style="height:58px"><div class="ic">💪</div><div><b>עלייה במסת שריר</b></div></div><div class="opt " data-aim="tone" style="height:58px"><div class="ic">🔥</div><div><b>חיטוב</b></div></div><div class="opt " data-aim="none" style="height:58px"><div class="ic">➖</div><div><b>אף אחד מהם</b></div></div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08a"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 1 מתוך 7</span></div><div class="wz-prog"><i style="width:14%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🎯</div>
+      <div class="wz-q">האם אתה רוצה שיפור טכניקה בכדורגל קטועים?</div>
+      <div class="wz-hint">דיוק, תזמון ותנועה נכונה בענף שלך</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08x"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 2 מתוך 7</span></div><div class="wz-prog"><i style="width:29%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🚀</div>
+      <div class="wz-q">האם אתה רוצה לשפר כוח מתפרץ בכדורגל קטועים?</div>
+      <div class="wz-hint">האצות, קפיצות ותנועות חזקות ומהירות</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08r"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>מטרות השיקום</span></div><div class="wz-prog"><i style="width:29%"></i></div></div>
+    <div dir="rtl"><div class="wz-q" style="text-align:right;font-size:22px">מה חשוב לך בשיקום?</div><div class="sub">ניתן לבחור כמה</div></div>
+    <div class="g8-list r8-list" dir="rtl">
+      <div class="g8-row on"><span class="ico">💪</span><span>חיזוק שרירים ממוקד</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico">⚖️</span><span>יציבות ושיווי משקל</span><span class="box">✓</span></div><div class="g8-row "><span class="ico">🔄</span><span>טווח תנועה</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico">🏅</span><span>שילוב תנועות הכדורגל קטועים בשיקום</span><span class="box">✓</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך</div>
+    <div class="wz-auto">נבחרו 3 מטרות שיקום</div></div></div></section>
+<section data-id="08b"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 3 מתוך 7</span></div><div class="wz-prog"><i style="width:43%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">💪</div>
+      <div class="wz-q">האם אחת המטרות שלך היא כוח?</div>
+      <div class="wz-hint">ב"כן" נבחר יחד אילו קבוצות שרירים לחזק</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08c"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>כוח · בחירת שרירים</span></div><div class="wz-prog"><i style="width:43%"></i></div></div>
+    <div dir="rtl"><div class="wz-q" style="text-align:right;font-size:22px">אילו שרירים תרצה לחזק?</div><div class="sub">ניתן לבחור כמה</div></div>
+    <div class="g8-list" dir="rtl">
+      <div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M7 9.5l5-1.5 5 1.5M12 14l-3 7M12 14l3 7"/></svg></span><span>כל הגוף</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 4h6l5 3.5-2.5 3-1.5-1V20H8V9.5l-1.5 1L4 7.5z"/></svg></span><span>פלג גוף עליון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 4h12l1.5 9-4 1-1.5-5h-4l-1.5 5-4-1zM12 4v5"/></svg></span><span>פלג גוף תחתון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="3"/><path d="M12 4v16M7 9.5h10M7 14.5h10"/></svg></span><span>ליבה</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M5 8v8M19 8v8M8 9.5v5M16 9.5v5M8 12h8"/></svg></span><span>כתפיים וידיים</span><span class="box">✓</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך</div>
+    <div class="wz-auto">נבחרו 2 קבוצות שרירים</div></div></div></section>
+<section data-id="08d"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 4 מתוך 7</span></div><div class="wz-prog"><i style="width:57%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🫁</div>
+      <div class="wz-q">האם אחת המטרות שלך היא כושר אירובי?</div>
+      <div class="wz-hint">סיבולת, נשימה ויכולת להחזיק לאורך זמן</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08e"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 5 מתוך 7</span></div><div class="wz-prog"><i style="width:71%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">⚖️</div>
+      <div class="wz-q">האם אחת המטרות שלך היא ירידה במשקל?</div>
+      <div class="wz-hint">אימונים שמעלים את ההוצאה האנרגטית</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08f"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 6 מתוך 7</span></div><div class="wz-prog"><i style="width:86%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">⚡</div>
+      <div class="wz-q">האם אחת המטרות שלך היא מהירות?</div>
+      <div class="wz-hint">זריזות, תגובה ושינויי כיוון</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08g"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 7 מתוך 7</span></div><div class="wz-prog"><i style="width:100%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🤸</div>
+      <div class="wz-q">האם אחת המטרות שלך היא גמישות?</div>
+      <div class="wz-hint">טווחי תנועה וגמישות במפרקים</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08h"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>סיכום</span></div><div class="wz-prog"><i style="width:100%"></i></div></div>
+    <div dir="rtl"><h1>המטרות שלך</h1><div class="sub">אפשר לחזור ולשנות כל תשובה</div></div>
+    <div class="card col" style="gap:8px" dir="rtl">
+      <div class="wz-sum on"><span class="e">🎯</span><span>שיפור טכניקה</span><span class="v">✓ כן</span></div><div class="wz-sum on"><span class="e">🚀</span><span>כוח מתפרץ</span><span class="v">✓ כן</span></div><div class="wz-sum on"><span class="e">💪</span><span>כוח</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🫁</span><span>כושר אירובי</span><span class="v">לא</span></div><div class="wz-sum "><span class="e">⚖️</span><span>ירידה במשקל</span><span class="v">לא</span></div><div class="wz-sum on"><span class="e">⚡</span><span>מהירות</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🤸</span><span>גמישות</span><span class="v">לא</span></div>
+      <div class="divider" style="margin:4px 0"></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span><span class="chip lime">פלג גוף תחתון</span><span class="chip lime">ליבה</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך לתוכנית האימונים שלי</div></div></div></section>
+<section data-id="11"><div class="phone" style="height:1060px"><div class="notch"></div><div class="screen "><div><h1>תוכנית האימונים שלי</h1><div class="sub">שבוע 1 · נבנתה לפי הענף, המטרות והסריקה שלך</div></div><div class="card col plan-basis" style="gap:8px"><div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip lime">⚽ כדורגל קטועים</span><span class="chip ">🦯 קביים</span><span class="chip ">3 ימים בשבוע</span><span class="chip ">📍 בית</span></div><div class="tiny">🔎 קטיעה ברגל שמאל מתחת לברך.</div></div><div class="card col plan-day hero" style="gap:8px"><div class="row between"><b style="font-size:15px">יום ראשון</b><span class="chip lime">היום</span></div><div style="font-size:19px;font-weight:800">🎯 טכניקה בכדורגל קטועים</div><div class="tiny plan-ex">• חימום 5 דק׳<br>• מסירות לקיר על קביים<br>• שליטה בכדור ברגל המתפקדת<br>• בעיטה לשער מעמידה על הקביים</div><div class="cta plan-start">▶ התחל אימון · 35 דק׳</div></div><div class="card col plan-day" style="gap:8px"><div class="row between"><b style="font-size:15px">יום שלישי</b><span class="chip ">⏱ 35 דק׳</span></div><div style="font-size:19px;font-weight:800">🚀 כוח מתפרץ</div><div class="tiny plan-ex">• חימום 5 דק׳<br>• קפיצות קביים קדימה<br>• דחיפות מתפרצות מהקביים<br>• ספרינט קצר על קביים</div></div><div class="card col plan-day" style="gap:8px"><div class="row between"><b style="font-size:15px">יום חמישי</b><span class="chip ">⏱ 35 דק׳</span></div><div style="font-size:19px;font-weight:800">💪 כוח</div><div class="tiny plan-ex">• חימום 5 דק׳<br>• סקוואט על רגל אחת לכיסא<br>• פלאנק</div></div><div class="tiny" style="text-align:center;color:var(--faint)">דמו: התוכנית האמיתית נבנית בשרת לפי אותם נתונים</div><div style="height:84px;flex:none"></div></div><style>
+  .tabscroll { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+  .tabscroll .track { direction: rtl; display: flex; gap: 2px; height: 100%; align-items: center; padding: 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+  .tabscroll .track::-webkit-scrollbar { display: none; }
+  .tabscroll .track > div { flex: 0 0 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 4px; border-radius: 14px; white-space: nowrap; }
+  .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+</style><div class="tabscroll"><div class="track"><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>בית</div><div class="on"><span class="i"><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg></span>אימונים</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg></span>המטפל שלי</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg></span>התקדמות</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/></svg></span>סטטיסטיקות</div></div></div></div></section>
+<section data-id="09"><div class="phone"><div class="notch"></div><div class="screen ">
+    <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>
+      <div class="row"><span class="chip amber">🔥 4 שבועות ברצף</span><div class="bell">🔔</div></div></div>
+    <h2><span class="spark">✦</span> הסיכום שלך</h2>
+    <div class="card col" style="gap:12px">
+      <div class="row" style="justify-content:space-around">
+        <div class="col" style="align-items:center;gap:8px"><div class="ring" style="--p:75"><div><b>11</b><span>אימונים</span></div></div><span class="chip lime">3 השבוע · יעד: 4</span></div>
+        <div class="col" style="align-items:center;gap:8px"><div class="ring sky" style="--p:25"><div><b>2.5</b><span>שעות</span></div></div><span class="chip sky">יעד חודשי: 10 שעות</span></div>
+      </div>
+    </div>
+    <h2><span style="color:var(--amber)">➤</span> האימון הבא שלך</h2>
+    <div class="card hero col" style="gap:10px">
+      <div class="row"><span class="chip">⏱ 25 דק׳</span><span class="chip lime">מותאם לפיזיותרפיה</span></div>
+      <div style="font-size:21px;font-weight:800">שיווי משקל וליבה</div>
+      <div class="sub">5 תרגילים · דגש על יציבות על הרגל המתפקדת</div>
+      <div class="tiny">• רוטציות גו · גשר ישבן · שכיבות סמיכה · פלאנק · מסירה בכדור לקיר</div>
+      <div class="cta">▶ התחל אימון</div>
+      <span class="link" style="text-align:center">לתוכנית האימונים המלאה ←</span>
+    </div></div><style>
+  .tabscroll { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+  .tabscroll .track { direction: rtl; display: flex; gap: 2px; height: 100%; align-items: center; padding: 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+  .tabscroll .track::-webkit-scrollbar { display: none; }
+  .tabscroll .track > div { flex: 0 0 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 4px; border-radius: 14px; white-space: nowrap; }
+  .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+</style><div class="tabscroll"><div class="track"><div class="on"><span class="i"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>בית</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg></span>אימונים</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg></span>המטפל שלי</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg></span>התקדמות</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/></svg></span>סטטיסטיקות</div></div></div></div></section>
+<section data-id="10b"><div class="phone"><div class="notch"></div><div class="screen nobar"><div><h1>הכנה לאימון</h1><div class="sub">האימון של היום נבנה בדיוק לפי התשובות האלה</div></div><div class="opt ck-same" style="padding:11px 14px"><span>✓</span><b>כמו בפעם הקודמת</b><span class="tiny ck-last" style="margin-inline-start:auto">בית · כדור · קביים · מאמן</span></div><div class="card col" style="gap:10px"><b>📍 איפה מתאמנים היום?</b><div class="seg ck-place"><div class="on">בית</div><div class="">חצר</div><div class="">מגרש</div><div class="">חדר כושר</div></div></div><div class="card col" style="gap:10px"><b>⚽ יש כדור זמין היום?</b><div class="seg ck-ball"><div class="on">כן</div><div class="">לא</div></div></div><div class="card col" style="gap:10px"><b>🦯 עם איזה עזרים אנחנו היום?</b><div class="seg ck-aid"><div class="on">קביים</div><div class="">פרוטזה</div></div><div class="tiny ck-note" style="color:var(--amber);">על קביים: עבודה רק על הרגל המתפקדת ובתמיכת הקביים — בלי עמידה או החלפה לצד השני.</div></div><div class="card col" style="gap:10px"><b>🎽 מי מאמן אותך?</b><div class="seg ck-coach"><div class="on">מאמן</div><div class="">מאמנת</div><div class="">בלי דמות</div></div></div><div style="flex:1"></div><div class="cta ck-start">▶ התחל אימון</div><span class="link ck-back" style="text-align:center">→ חזרה</span></div></div></section>
+<section data-id="12p"><div class="phone"><div class="notch"></div><div class="screen nobar"><div><h1>🧑‍⚕️ הערות הפיזיותרפיסט</h1><div class="sub">לפני שמתחילים — מה שהמטפל שלך ביקש להקפיד עליו</div></div><div class="card col" style="gap:10px;border-color:rgba(56,189,248,.45)"><div class="row between"><b>מיכל · פיזיותרפיסטית</b><span class="chip sky">עודכן לפני יומיים</span></div><div class="col ph-notes" style="gap:8px"><div class="row" style="gap:10px;align-items:flex-start"><span class="chip amber" style="flex:none">1</span><span style="font-size:15px;line-height:1.45">השבוע בלי עמידה על הגדם — רק על הרגל המתפקדת, בתמיכת הקביים.</span></div><div class="row" style="gap:10px;align-items:flex-start"><span class="chip " style="flex:none">2</span><span style="font-size:15px;line-height:1.45">בעיטות: עד 15 בסט, בעוצמה בינונית.</span></div><div class="row" style="gap:10px;align-items:flex-start"><span class="chip " style="flex:none">3</span><span style="font-size:15px;line-height:1.45">כאב מעל 3 מתוך 10 — עוצרים ומדווחים ב"כואב לי".</span></div></div></div><div class="tiny">ההערות יופיעו גם ליד כל תרגיל במהלך האימון.</div><div style="flex:1"></div><div class="cta ph-start">▶ התחל אימון</div><div class="btn ph-back">→ חזרה להכנה</div></div></div></section>
+<section data-id="15"><div class="phone"><div class="notch"></div><div class="screen nobar"><div class="row between"><span class="chip amber">🔥 חימום · 5 דק׳</span><span class="chip tr-ghost" data-mode="normal" style="cursor:pointer;border-color:rgba(163,230,53,.5);color:var(--lime)">👻 צללית: רגילה</span></div><div class="tr-title" style="font-size:21px;font-weight:800">חימום: סיבובי כתפיים ונשימות</div><div class="card col" style="gap:3px;padding:10px 14px"><div class="tiny" style="color:var(--sky)">🗣 המאמן</div><div style="font-size:15px" class="tr-say">נתחיל בחימום קל — סיבובי כתפיים ונשימות, בקצב שלך.</div><div class="tiny" style="color:var(--faint)">בדמו טקסט לדוגמה — באפליקציה המאמן מדבר חי</div></div><div class="cam" style="height:270px;margin-top:4px;display:grid;place-items:center;position:relative"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span></div><svg viewBox="0 0 120 200" class="tr-fig" style="fill:none;stroke-linecap:round;stroke-linejoin:round;height:230px"><style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style><g class="me" transform="translate(5,0)"><circle cx="60" cy="30" r="12"/><path d="M60 42v63M60 55l-22 33M60 55l22 33"/><path d="M60 105l-10 50v36"/><path d="M38 88l-8 104M82 88l8 104"/></g></svg><svg viewBox="0 0 120 200" class="tr-gh" style="fill:none;stroke-linecap:round;stroke-linejoin:round;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:230px"><style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style><g class="gh" transform="translate(0,0)"><circle cx="60" cy="30" r="12"/><path d="M60 42v63M60 55l-22 33M60 55l22 33"/><path d="M60 105l-10 50v36"/><path d="M38 88l-8 104M82 88l8 104"/></g></svg><div class="hud" style="bottom:12px;justify-content:flex-end"><div style="width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:rgba(11,17,30,.8);border:3px solid var(--amber);font-size:24px;font-weight:800" class="tr-clock">0:24</div></div></div><div class="card row tr-nextup" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:20px">⏭</span><div class="col" style="gap:2px"><span class="tiny">התרגיל הבא</span><b style="font-size:15px">מסירות לקיר על קביים</b><span class="tiny">8 חזרות · לפי הצללית</span></div></div><div style="flex:1"></div><div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div><span class="link tr-skip" style="text-align:center;font-size:12px">דמו: דלג לסוף הספירה</span></div></div></section>
+<section data-id="16"><div class="phone"><div class="notch"></div><div class="screen nobar"><div class="row between"><span class="chip lime">תרגיל 1 מתוך 3</span><span class="chip tr-ghost" data-mode="normal" style="cursor:pointer;border-color:rgba(163,230,53,.5);color:var(--lime)">👻 צללית: רגילה</span></div><div class="tr-title" style="font-size:21px;font-weight:800">מסירות לקיר על קביים</div><div class="card col" style="gap:3px;padding:10px 14px"><div class="tiny" style="color:var(--sky)">🗣 המאמן</div><div style="font-size:15px" class="tr-say">יפה — שומרים על הגב ישר, עוד אחת כזו.</div><div class="tiny" style="color:var(--faint)">בדמו טקסט לדוגמה — באפליקציה המאמן מדבר חי</div></div><div class="cam" style="height:270px;margin-top:4px;display:grid;place-items:center;position:relative"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span></div><svg viewBox="0 0 120 200" class="tr-fig" style="fill:none;stroke-linecap:round;stroke-linejoin:round;height:230px"><style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style><g class="me" transform="translate(5,0)"><circle cx="60" cy="30" r="12"/><path d="M60 42v63M60 55l-22 33M60 55l22 33"/><path d="M60 105l-10 50v36"/><path d="M38 88l-8 104M82 88l8 104"/></g></svg><svg viewBox="0 0 120 200" class="tr-gh" style="fill:none;stroke-linecap:round;stroke-linejoin:round;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:230px"><style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style><g class="gh" transform="translate(0,0)"><circle cx="60" cy="30" r="12"/><path d="M60 42v63M60 55l-22 33M60 55l22 33"/><path d="M60 105l-10 50v36"/><path d="M38 88l-8 104M82 88l8 104"/></g></svg><div class="hud" style="bottom:12px"><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">חזרות</span><div style="font-size:24px;font-weight:800"><span class="tr-rep">3</span> <span style="font-size:15px;font-weight:600">מתוך 8</span></div></div><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">דיוק</span><div style="font-size:21px;font-weight:800;color:var(--lime)">86%</div></div></div></div><div class="card row tr-nextup" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:20px">⏭</span><div class="col" style="gap:2px"><span class="tiny">התרגיל הבא</span><b style="font-size:15px">שליטה בכדור ברגל המתפקדת</b><span class="tiny">8 חזרות · לפי הצללית</span></div></div><div style="flex:1"></div><div class="cta tr-next" style="display:none">✓ הסט הושלם</div><div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div></div></div></section>
+<section data-id="18"><div class="phone"><div class="notch"></div><div class="screen nobar"><div class="row between"><span class="chip sky">😮‍💨 מנוחה בין סטים</span><span class="chip lime">סט 1/2 סט הושלם!</span></div><div class="tr-title" style="font-size:21px;font-weight:800">מסירות לקיר על קביים</div><div class="card col" style="align-items:center;gap:6px;padding:14px"><div class="rest-clock" style="width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:800;border:4px solid var(--sky);box-shadow:0 0 24px rgba(56,189,248,.25)">52</div><div class="tiny">שניות מנוחה · <span style="color:var(--amber)">עוד 15 שניות אחרי הדיווח על כאב</span></div></div><div class="card col rest-debrief" style="gap:9px;padding:12px 14px"><div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(245,158,11)">🔧 הדבר המרכזי לתיקון: הקביים היו קרובים מדי לגוף. זה קרה ב-3 מתוך 6 חזרות</div><div class="tiny" style="margin-top:2px;line-height:1.45">למה זה חשוב: בסיס רחב שומר על שיווי המשקל ועל הכתפיים</div><div class="tiny" style="margin-top:2px;line-height:1.45">איך מתקנים: מניחים את הקביים ברוחב הכתפיים, מעט לפני הגוף</div></div><div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(52,211,153)">✅ מה היה טוב: המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר</div></div><div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(56,189,248)">🎯 בסט הבא — מטרה אחת: קביים ברוחב הכתפיים</div></div><div class="tiny" style="color:var(--faint)">ניתוח הסט — באפליקציה מהמדידה ומהמאמן החכם; בדמו טקסט לדוגמה</div></div><div style="flex:1"></div><div class="cta rest-skip">דלג על מנוחה ▶</div><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div></div></div></section>
+<section data-id="18d"><div class="phone"><div class="notch"></div><div class="screen nobar"><div class="row between"><span class="chip lime">🎉 כל הסטים הושלמו!</span><span class="chip">תרגיל 1 מתוך 3</span></div><div class="tr-title" style="font-size:21px;font-weight:800">מסירות לקיר על קביים</div><div class="card col rest-debrief" style="gap:9px;padding:12px 14px"><div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(245,158,11)">🔧 הדבר המרכזי לתיקון: הקביים היו קרובים מדי לגוף. זה קרה ב-3 מתוך 8 חזרות</div><div class="tiny" style="margin-top:2px;line-height:1.45">למה זה חשוב: בסיס רחב שומר על שיווי המשקל ועל הכתפיים</div><div class="tiny" style="margin-top:2px;line-height:1.45">איך מתקנים: מניחים את הקביים ברוחב הכתפיים, מעט לפני הגוף</div></div><div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(52,211,153)">✅ מה היה טוב: המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר</div></div><div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(56,189,248)">🎯 על זה נעבוד בפעם הבאה: קביים ברוחב הכתפיים</div></div><div class="tiny" style="color:var(--faint)">ניתוח הסט — באפליקציה מהמדידה ומהמאמן החכם; בדמו טקסט לדוגמה</div></div><div class="row done-sets" style="justify-content:center;gap:10px"><div style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:rgba(56,189,248,.18);border:2px solid rgb(56,189,248);color:rgb(56,189,248)">✓</div><div style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:rgba(163,230,53,.18);border:2px solid rgb(163,230,53);color:rgb(163,230,53)">★</div></div><div style="flex:1"></div><div class="cta done-next">תרגיל הבא</div><div class="tiny" style="text-align:center">ממשיכים רק כשאתה מוכן</div><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div></div></div></section>
+<section data-id="19"><div class="phone"><div class="notch"></div><div class="screen  scroll"><div class="col" style="align-items:center;gap:6px;text-align:center"><div class="row" style="gap:10px;justify-content:center"><span style="font-size:34px">🏆</span><h1 class="sum-title" style="margin:0;font-size:24px">דני, אימון מושלם!</h1></div></div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px" class="sum-stats"><div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--sky)">46</b><span class="tiny">חזרות</span></div><div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--lime)">24</b><span class="tiny">דקות</span></div></div><div class="card col sum-coach-card" style="gap:10px;border-color:rgba(56,189,248,.4)"><b style="font-size:15px">🤖 סיכום המאמן</b><div style="font-size:14px;line-height:1.55" class="sum-coach">עבודה טובה היום: 3 מתוך 3 תרגילים הושלמו עד הסוף. שמנו לב לכאב ב"מסירות לקיר על קביים" — המשכנו בעומס מותאם.</div><b style="font-size:13px">טיפים לאימון הבא</b><div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">1.</span><span style="font-size:14px">להתחיל כל סט בחזרה איטית ומבוקרת</span></div><div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">2.</span><span style="font-size:14px">לעבוד על: הקביים היו קרובים מדי לגוף</span></div><div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">3.</span><span style="font-size:14px">מנוחה מלאה בין הסטים</span></div><div class="tiny" style="color:var(--faint)">באפליקציה הסיכום מגיע מהמאמן החכם; בדמו טקסט לדוגמה</div></div><h2 style="margin:4px 0 0">פירוט תרגילים</h2><div class="card col sum-ex" style="gap:8px;position:relative;"><div class="row between sum-head" style="cursor:pointer;gap:10px" role="button" aria-expanded="false"><span style="font-size:20px;flex:none">👍</span><div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:15px">מסירות לקיר על קביים</b><span class="tiny sum-brief">14 מתוך 16 חזרות · 2 מתוך 2 סטים · <span style="color:var(--amber)">🚦 כאב 5 · עומס מופחת</span></span></div><span class="sum-arrow" style="flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--card2);color:var(--muted);font-size:14px">▼</span></div><div class="sum-pop" style="display:none;position:absolute;left:0;right:0;bottom:calc(100% + 12px);z-index:15"><div class="col sum-pop-in" style="gap:8px;padding:12px;border-radius:18px;background:var(--bg2);border:1px solid rgba(56,189,248,.55);box-shadow:0 14px 36px rgba(0,0,0,.6);max-height:360px;overflow:auto"><div class="row between"><b style="font-size:14px">מסירות לקיר על קביים</b><span class="sum-x" style="color:var(--muted);font-size:18px;cursor:pointer">✕</span></div><div class="col sum-data" style="gap:4px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><div class="row between" style="font-size:13px"><span style="color:var(--muted)">חזרות</span><span>14 מתוך 16</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">סטים</span><span>2 מתוך 2</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">דיוק</span><span>סט 1: 82% · סט 2: 91%</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">מגמה</span><span>↑ 9% מהסט הראשון לאחרון</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">עומס</span><span><span style="color:var(--amber)">🚦 עומס מופחת</span></span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">כאב</span><span><span style="color:var(--amber)">🚦 5 מתוך 10 · גדם</span></span></div></div><div class="col sum-good" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.35)"><b style="font-size:13px;color:#34d399">✅ מה היה טוב</b><span style="font-size:14px;line-height:1.45">המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר</span></div><div class="col sum-fix" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.35)"><b style="font-size:13px;color:var(--amber)">🔧 מה לשפר</b><span style="font-size:14px;line-height:1.45">הקביים היו קרובים מדי לגוף (2 פעמים)</span></div></div><span class="sum-caret" style="position:absolute;bottom:-7px;right:26px;width:14px;height:14px;background:var(--bg2);border-right:1px solid rgba(56,189,248,.55);border-bottom:1px solid rgba(56,189,248,.55);transform:rotate(45deg)"></span></div></div><div class="card col sum-ex" style="gap:8px;position:relative;"><div class="row between sum-head" style="cursor:pointer;gap:10px" role="button" aria-expanded="false"><span style="font-size:20px;flex:none">⭐</span><div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:15px">שליטה בכדור ברגל המתפקדת</b><span class="tiny sum-brief">16 מתוך 16 חזרות · 2 מתוך 2 סטים</span></div><span class="sum-arrow" style="flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--card2);color:var(--muted);font-size:14px">▼</span></div><div class="sum-pop" style="display:none;position:absolute;left:0;right:0;bottom:calc(100% + 12px);z-index:15"><div class="col sum-pop-in" style="gap:8px;padding:12px;border-radius:18px;background:var(--bg2);border:1px solid rgba(56,189,248,.55);box-shadow:0 14px 36px rgba(0,0,0,.6);max-height:360px;overflow:auto"><div class="row between"><b style="font-size:14px">שליטה בכדור ברגל המתפקדת</b><span class="sum-x" style="color:var(--muted);font-size:18px;cursor:pointer">✕</span></div><div class="col sum-data" style="gap:4px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><div class="row between" style="font-size:13px"><span style="color:var(--muted)">חזרות</span><span>16 מתוך 16</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">סטים</span><span>2 מתוך 2</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">דיוק</span><span>סט 1: 88% · סט 2: 93%</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">מגמה</span><span>↑ 5% מהסט הראשון לאחרון</span></div></div><div class="col sum-good" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.35)"><b style="font-size:13px;color:#34d399">✅ מה היה טוב</b><span style="font-size:14px;line-height:1.45">הכדור נשאר קרוב, והקצב היה קבוע</span></div><div class="col sum-fix" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.35)"><b style="font-size:13px;color:var(--amber)">🔧 מה לשפר</b><span style="font-size:14px;line-height:1.45">בלי טעויות חוזרות — להמשיך כך</span></div></div><span class="sum-caret" style="position:absolute;bottom:-7px;right:26px;width:14px;height:14px;background:var(--bg2);border-right:1px solid rgba(56,189,248,.55);border-bottom:1px solid rgba(56,189,248,.55);transform:rotate(45deg)"></span></div></div><div class="card col sum-ex" style="gap:8px;position:relative;"><div class="row between sum-head" style="cursor:pointer;gap:10px" role="button" aria-expanded="false"><span style="font-size:20px;flex:none">👍</span><div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:15px">בעיטה לשער מעמידה על הקביים</b><span class="tiny sum-brief">16 מתוך 16 חזרות · 2 מתוך 2 סטים</span></div><span class="sum-arrow" style="flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--card2);color:var(--muted);font-size:14px">▼</span></div><div class="sum-pop" style="display:none;position:absolute;left:0;right:0;bottom:calc(100% + 12px);z-index:15"><div class="col sum-pop-in" style="gap:8px;padding:12px;border-radius:18px;background:var(--bg2);border:1px solid rgba(56,189,248,.55);box-shadow:0 14px 36px rgba(0,0,0,.6);max-height:360px;overflow:auto"><div class="row between"><b style="font-size:14px">בעיטה לשער מעמידה על הקביים</b><span class="sum-x" style="color:var(--muted);font-size:18px;cursor:pointer">✕</span></div><div class="col sum-data" style="gap:4px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><div class="row between" style="font-size:13px"><span style="color:var(--muted)">חזרות</span><span>16 מתוך 16</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">סטים</span><span>2 מתוך 2</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">דיוק</span><span>סט 1: 79% · סט 2: 85%</span></div><div class="row between" style="font-size:13px"><span style="color:var(--muted)">מגמה</span><span>↑ 6% מהסט הראשון לאחרון</span></div></div><div class="col sum-good" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.35)"><b style="font-size:13px;color:#34d399">✅ מה היה טוב</b><span style="font-size:14px;line-height:1.45">המגע היה עם פנים כף הרגל</span></div><div class="col sum-fix" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.35)"><b style="font-size:13px;color:var(--amber)">🔧 מה לשפר</b><span style="font-size:14px;line-height:1.45">הקביים היו קרובים מדי לגוף (2 פעמים)</span></div></div><span class="sum-caret" style="position:absolute;bottom:-7px;right:26px;width:14px;height:14px;background:var(--bg2);border-right:1px solid rgba(56,189,248,.55);border-bottom:1px solid rgba(56,189,248,.55);transform:rotate(45deg)"></span></div></div><div style="height:84px;flex:none"></div></div><style>
+  .tabscroll { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+  .tabscroll .track { direction: rtl; display: flex; gap: 2px; height: 100%; align-items: center; padding: 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+  .tabscroll .track::-webkit-scrollbar { display: none; }
+  .tabscroll .track > div { flex: 0 0 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 4px; border-radius: 14px; white-space: nowrap; }
+  .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+</style><div class="tabscroll"><div class="track"><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>בית</div><div class="on"><span class="i"><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg></span>אימונים</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg></span>המטפל שלי</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg></span>התקדמות</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/></svg></span>סטטיסטיקות</div></div></div></div></section>
+<section data-id="20"><div class="phone"><div class="notch"></div><div class="screen  scroll"><h1 style="margin:0">🧑‍⚕️ המטפל שלי</h1><div class="card col ct-who" style="gap:10px;border-color:rgba(56,189,248,.45)"><div class="row" style="gap:12px"><div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,189,248,.15);color:var(--sky);flex:none">מ</div><div class="col" style="gap:3px;flex:1;min-width:0"><b style="font-size:17px">מיכל לוי</b><span class="tiny">פיזיותרפיסטית · שיקום ספורט <span class="chip" style="align-self:flex-start;font-size:10px;padding:1px 7px;border-color:rgba(148,163,184,.4);color:var(--faint)">דמו</span></span></div><span class="chip lime">מחובר ✓</span></div><div class="tiny">רואה את הנתונים שלך מאז 14.12 בשעה 10:30</div></div><div class="card col ct-notes" style="gap:9px"><div class="row between"><b style="font-size:15px">📌 הנחיות פעילות</b><span class="tiny">עודכן לפני יומיים <span class="chip" style="align-self:flex-start;font-size:10px;padding:1px 7px;border-color:rgba(148,163,184,.4);color:var(--faint)">דמו</span></span></div><div class="row" style="gap:10px;align-items:flex-start"><span class="chip amber" style="flex:none">1</span><span style="font-size:14px;line-height:1.45">השבוע בלי עמידה על הגדם — רק על הרגל המתפקדת, בתמיכת הקביים.</span></div><div class="row" style="gap:10px;align-items:flex-start"><span class="chip " style="flex:none">2</span><span style="font-size:14px;line-height:1.45">בעיטות: עד 15 בסט, בעוצמה בינונית.</span></div><div class="row" style="gap:10px;align-items:flex-start"><span class="chip " style="flex:none">3</span><span style="font-size:14px;line-height:1.45">כאב מעל 3 מתוך 10 — עוצרים ומדווחים ב"כואב לי".</span></div><div class="tiny" style="color:var(--faint)">באפליקציה ההערות של המטפל צמודות לכל תרגיל; רשימה כללית — דמו</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="ct-actions"><div class="card col ct-shared" style="gap:4px;padding:12px;cursor:pointer"><span style="font-size:20px">👁</span><b style="font-size:14px">מה המטפל רואה</b><span class="tiny">רשימת הנתונים המשותפים</span></div><div class="card col ct-msg" style="gap:4px;padding:12px;cursor:pointer"><span style="font-size:20px">✉️</span><b style="font-size:14px">שלח הודעה</b><span class="tiny">שאלה או עדכון למטפל</span><span class="chip" style="align-self:flex-start;font-size:10px;padding:1px 7px;border-color:rgba(148,163,184,.4);color:var(--faint)">דמו</span></div></div><div class="tiny" style="color:var(--faint)">"דמו" = אין לזה מקור באפליקציה היום</div><div class="ct-sheet card col" style="display:none;gap:8px;border-color:rgba(56,189,248,.45)"></div><div style="height:84px;flex:none"></div></div><style>
+  .tabscroll { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+  .tabscroll .track { direction: rtl; display: flex; gap: 2px; height: 100%; align-items: center; padding: 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+  .tabscroll .track::-webkit-scrollbar { display: none; }
+  .tabscroll .track > div { flex: 0 0 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 4px; border-radius: 14px; white-space: nowrap; }
+  .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+</style><div class="tabscroll"><div class="track"><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>בית</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg></span>אימונים</div><div class="on"><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg></span>המטפל שלי</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg></span>התקדמות</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/></svg></span>סטטיסטיקות</div></div></div></div></section>
+<div class="toast" id="toast"></div>
+<script>
+const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:06p"],["06p","שמור","go:07"],["06","דווח על טעות","modal:report"],["07","המשך","goals:start"],["08c","המשך","goals:afterMuscles"],["08r","המשך","goals:afterRehab"],["08h","המשך לתוכנית האימונים שלי","go:11"],["09","התחל אימון","go:10b"],["09","לתוכנית האימונים המלאה","go:11"]]; const BAR_STUBS = {"התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique"],"08x":["power"],"08b":["strength"],"08d":["aerobic"],"08e":["weightLoss"],"08f":["speed"],"08g":["flexibility"]}; const GOAL_HE = {"aim":["🎚️","מסת שריר או חיטוב"],"technique":["🎯","שיפור טכניקה"],"power":["🚀","כוח מתפרץ"],"rehab":["🏥","מטרות השיקום"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]}; const SCREEN_GOAL = {"08m":"aim","08a":"technique","08x":"power","08r":"rehab","08b":"strength","08d":"aerobic","08e":"weightLoss","08f":"speed","08g":"flexibility"};
+const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), aim: null, rehab: new Set(['חיזוק שרירים ממוקד', 'יציבות ושיווי משקל']), sim: 'dani', sport: null, track: 'sport', rehabSport: null };
+const SCAN_SIMS = {"dani":{"label":"קטיעת רגל שמאל מתחת לברך · קביים","summary":"קטיעה ברגל שמאל מתחת לברך.","aid":"קביים","posture":"זיהיתי שאתה נעזר בקביים","rows":[["רגל שמאל","קטיעה מתחת לברך","amber"],["רגל ימין","בריא · טווח תנועה מלא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}},"arm":{"label":"קטיעת יד ימין מתחת למרפק","summary":"קטיעה ביד ימין מתחת למרפק.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","קטיעה מתחת למרפק","amber"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":false}},"wheelchair":false}},"chair":{"label":"כיסא גלגלים (שתי הרגליים)","summary":"מגבלה בשתי הרגליים.","aid":"כיסא גלגלים","posture":"זיהיתי שאתה יושב בכיסא גלגלים","rows":[["רגל שמאל","חלש / מוגבל","amber"],["רגל ימין","חלש / מוגבל","amber"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":false},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":true}},"none":{"label":"ללא מגבלה","summary":"לא זוהו קטיעות או מגבלות.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}}}; const LABEL = {"football":["⚽","כדורגל"],"basketball":["🏀","כדורסל"],"tennis":["🎾","טניס"],"footballAmputee":["⚽","כדורגל קטועים"],"footballAmputeeGK":["🧤","שוער כדורגל קטועים"],"basketballWheelchair":["🏀","כדורסל כיסאות גלגלים"],"tennisWheelchair":["🎾","טניס כיסאות גלגלים"],"fitness":["💪","כושר כללי"],"rehab":["🏥","שיקום ושיפור תפקוד"]}; const ORDER = Object.keys(LABEL);
+const sportsFor = function sportsFor({ limbs, wheelchair = false }) {
+  const ok = (k) => limbs?.[k]?.canTrain !== false;
+  const legs = ok('left_leg') && ok('right_leg'); const arms = ok('left_arm') && ok('right_arm');
+  const legAmputee = !wheelchair && (ok('left_leg') !== ok('right_leg'));          // one leg (crutches / a prosthesis)
+  const armAmputee = ok('left_arm') !== ok('right_arm');
+  const show = new Set(['fitness', 'rehab']);
+  if (legs && !wheelchair) { show.add('football'); show.add('tennis'); if (arms) show.add('basketball'); }
+  if (legAmputee) { show.add('footballAmputee'); show.add('basketballWheelchair'); show.add('tennisWheelchair'); }
+  if (wheelchair || (!ok('left_leg') && !ok('right_leg'))) { show.add('basketballWheelchair'); show.add('tennisWheelchair'); }
+  if (armAmputee && legs) show.add('footballAmputeeGK');                            // the goalkeeper: an ARM amputee only
+  return ORDER.filter(k => show.has(k));
+}; const POSTURE_OF = {"ללא":"זיהיתי שאתה עומד עם כל הגוף גלוי","קביים":"זיהיתי שאתה נעזר בקביים","פרוטזה":"זיהיתי שאתה עומד עם פרוטזה","כיסא גלגלים":"זיהיתי שאתה יושב בכיסא גלגלים"};
+const parseLimit = function parseLimit(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return { status: 'empty' };
+  const words = raw.toLowerCase().replace(/[.,;:!?()"'״׳\-–—/]/g, ' ').split(/\s+/).filter(Boolean);
+  const inW = (list) => words.some(w => [w, w.slice(1), w.slice(2)].some(x => x.length > 1 && list.includes(x)));
+  const LEG = ['רגל', 'רגליים', 'ברך', 'ברכיים', 'ירך', 'שוק', 'קרסול', 'leg', 'legs', 'knee', 'foot'];
+  const ARM = ['יד', 'ידיים', 'זרוע', 'מרפק', 'כתף', 'arm', 'arms', 'hand', 'elbow'];
+  const PLURAL = ['רגליים', 'ידיים', 'ברכיים', 'legs', 'arms'];
+  const BOTH = ['שתי', 'שני', 'שתיהן', 'שתיהם', 'both'];
+  const LEFT = ['שמאל', 'שמאלית', 'שמאלי', 'left'];
+  const RIGHT = ['ימין', 'ימנית', 'ימני', 'right'];
+  const AMP = ['קטיעה', 'קטיעת', 'קטוע', 'קטועה', 'קטועות', 'קטועים', 'נקטעה', 'נקטע', 'amputation', 'amputee', 'amputated'];
+  const LIM = ['חולשה', 'חלש', 'חלשה', 'שיתוק', 'משותק', 'משותקת', 'מוגבל', 'מוגבלת', 'מגבלה', 'פגיעה', 'פגוע', 'פגועה', 'weak', 'paralysis', 'paralyzed', 'limited'];
+  const NONE = ['אין', 'ללא', 'בלי', 'none', 'no'];
+  const ABOVE = ['מעל', 'above', 'transfemoral']; const BELOW = ['מתחת', 'below', 'transtibial'];
+  const leg = inW(LEG); const arm = inW(ARM);
+  const amp = inW(AMP); const lim = inW(LIM);
+  if (!leg && !arm) {
+    if (inW(NONE) && (lim || amp)) return { status: 'ok', summary: 'לא זוהו קטיעות או מגבלות.', parts: ['ללא מגבלה'], none: true,
+      rows: [['רגל שמאל', 'בריא', 'lime'], ['רגל ימין', 'בריא', 'lime'], ['יד שמאל', 'בריא', 'lime'], ['יד ימין', 'בריא', 'lime']],
+      body: { limbs: { left_leg: { canTrain: true }, right_leg: { canTrain: true }, left_arm: { canTrain: true }, right_arm: { canTrain: true } }, wheelchair: false } };
+    return { status: 'unclear', reason: 'לא זיהיתי איזה איבר — רגל או יד?' };
+  }
+  if (leg && arm) return { status: 'unclear', reason: 'כתבת גם על רגל וגם על יד — זה ייבדק ידנית' };
+  const both = inW(BOTH) || inW(PLURAL) || (inW(LEFT) && inW(RIGHT));
+  const side = both ? 'both' : inW(LEFT) ? 'left' : inW(RIGHT) ? 'right' : null;
+  if (!side) return { status: 'unclear', reason: 'לא ברור באיזה צד — ימין או שמאל?' };
+  if (!amp && !lim) return { status: 'unclear', reason: 'לא ברור אם זו קטיעה או מגבלה (חולשה / שיתוק)' };
+  const limb = leg ? 'leg' : 'arm';
+  const level = !amp ? '' : inW(ABOVE) ? (leg ? 'מעל הברך' : 'מעל המרפק') : inW(BELOW) ? (leg ? 'מתחת לברך' : 'מתחת למרפק') : '';
+  const where = side === 'both' ? (leg ? 'בשתי הרגליים' : 'בשתי הידיים') : (leg ? 'ברגל ' : 'ביד ') + (side === 'left' ? 'שמאל' : 'ימין');
+  const summary = (amp ? 'קטיעה ' : 'מגבלה ') + where + (level ? ' ' + level : '') + '.';
+  const hit = (s) => side === 'both' || side === s;
+  const desc = amp ? 'קטיעה' + (level ? ' ' + level : '') : 'חלש / מוגבל';
+  const row = (name, l, s) => (limb === l && hit(s)) ? [name, desc, 'amber'] : [name, 'בריא', 'lime'];
+  const rows = [row('רגל שמאל', 'leg', 'left'), row('רגל ימין', 'leg', 'right'), row('יד שמאל', 'arm', 'left'), row('יד ימין', 'arm', 'right')];
+  const can = (l, s) => ({ canTrain: !(limb === l && hit(s)) });
+  const body = { limbs: { left_leg: can('leg', 'left'), right_leg: can('leg', 'right'), left_arm: can('arm', 'left'), right_arm: can('arm', 'right') }, wheelchair: false };
+  const parts = [leg ? 'רגל' : 'יד', side === 'both' ? 'שני הצדדים' : side === 'left' ? 'שמאל' : 'ימין', amp ? 'קטיעה' : 'מגבלה'].concat(level ? [level] : amp ? ['רמה לא צוינה'] : []);
+  return { status: 'ok', summary, parts, rows, body };
+}; const PARSE_VIEW = (r, current) => r.status === 'ok'
+  ? `<div style="padding:8px 10px;border-radius:12px;background:rgba(163,230,53,.08);border:1px solid rgba(163,230,53,.4)"><div style="font-size:13px;font-weight:700;color:var(--lime)">✓ המערכת הבינה: ${r.summary}</div><div class="tiny" style="margin-top:3px">${r.parts.join(' · ')}</div></div>`
+  : r.status === 'unclear'
+  ? `<div style="padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.45)"><div style="font-size:13px;font-weight:700;color:var(--amber)">⚠ לא ברור — יישלח לבדיקה</div><div class="tiny" style="margin-top:3px">${r.reason} · הממצאים לא ישתנו עד הבדיקה</div></div>`
+  : `<div class="tiny" style="color:var(--faint)">השאר ריק כדי לא לשנות (כרגע: ${current})</div>`;
+const SPORT_LIST = function SPORT_LIST(list, aid, sel, L, rsSport = null) {
+  const card = (k, ic, name, sub) => '<div class="opt ' + (k === sel ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + ic + '</div><div><b>' + name + '</b>' + (sub ? '<div class="tiny' + (k === 'rehab_sport' ? ' rs-chosen' : '') + '">' + sub + '</div>' : '') + '</div></div>';
+  return list.map(k => card(k, L[k][0], L[k][1], k === 'footballAmputee' && aid === 'קביים' ? 'על קביים · הרגל המתפקדת' : '')).join('')
+    + card('rehab_sport', '🏅', 'שיקום עם ענף', rsSport ? 'שיקום + ' + L[rsSport][1] + ' · לשינוי לחץ שוב' : 'שיקום קודם, עם כלי הענף שלך');
+}; const PLAN_VIEW = function PLAN_VIEW(plan) {
+  const chip = (t, c) => '<span class="chip ' + (c || '') + '">' + t + '</span>';
+  return '<div><h1>תוכנית האימונים שלי</h1><div class="sub">שבוע 1 · נבנתה לפי הענף, המטרות והסריקה שלך</div></div>'
+    + '<div class="card col plan-basis" style="gap:8px"><div class="row" style="flex-wrap:wrap;gap:6px">' + plan.chips.map((t, i) => chip(t, i === 0 ? 'lime' : '')).join('') + '</div>'
+    + (plan.limit ? '<div class="tiny">🔎 ' + plan.limit + '</div>' : '') + (plan.aim ? '<div class="tiny">🎚️ ' + plan.aim + '</div>' : '') + '</div>'
+    + plan.week.map(d => '<div class="card col plan-day' + (d.today ? ' hero' : '') + '" style="gap:8px">'
+      + '<div class="row between"><b style="font-size:15px">יום ' + d.day + '</b>' + (d.today ? chip('היום', 'lime') : chip('⏱ ' + d.minutes + ' דק׳')) + '</div>'
+      + '<div style="font-size:19px;font-weight:800">' + d.icon + ' ' + d.title + '</div>'
+      + (d.note ? '<div class="tiny" style="color:var(--amber)">' + d.note + '</div>' : '')
+      + '<div class="tiny plan-ex">' + d.exercises.map(e => '• ' + e).join('<br>') + '</div>'
+      + (d.today ? '<div class="cta plan-start">▶ התחל אימון · ' + d.minutes + ' דק׳</div>' : '') + '</div>').join('')
+    + '<div class="tiny" style="text-align:center;color:var(--faint)">דמו: התוכנית האמיתית נבנית בשרת לפי אותם נתונים</div><div style="height:84px;flex:none"></div>';
+}; const CK_VIEW = function CK_VIEW(q, place = 'בית', ball = true, coach = 'מאמן', last = 'בית · כדור · קביים · מאמן') {
+  const seg = (opts, on, cls) => '<div class="seg ' + cls + '">' + opts.map(o => '<div class="' + (o === on ? 'on' : '') + '">' + o + '</div>').join('') + '</div>';
+  return '<div><h1>הכנה לאימון</h1><div class="sub">האימון של היום נבנה בדיוק לפי התשובות האלה</div></div>'
+    + '<div class="opt ck-same" style="padding:11px 14px"><span>✓</span><b>כמו בפעם הקודמת</b><span class="tiny ck-last" style="margin-inline-start:auto">' + last + '</span></div>'
+    + '<div class="card col" style="gap:10px"><b>📍 איפה מתאמנים היום?</b>' + seg(['בית', 'חצר', 'מגרש', 'חדר כושר'], place, 'ck-place') + '</div>'
+    + (q.ball ? '<div class="card col" style="gap:10px"><b>⚽ יש כדור זמין היום?</b>' + seg(['כן', 'לא'], ball ? 'כן' : 'לא', 'ck-ball') + '</div>' : '')
+    + (q.aids ? '<div class="card col" style="gap:10px"><b>🦯 עם איזה עזרים אנחנו היום?</b>' + seg(q.aids, q.pick, 'ck-aid')
+      + '<div class="tiny ck-note" style="color:var(--amber);' + (q.notes[q.pick] ? '' : 'display:none') + '">' + (q.notes[q.pick] || '') + '</div></div>' : '')
+    + '<div class="card col" style="gap:10px"><b>🎽 מי מאמן אותך?</b>' + seg(['מאמן', 'מאמנת', 'בלי דמות'], coach, 'ck-coach') + '</div>'
+    + '<div style="flex:1"></div><div class="cta ck-start">▶ התחל אימון</div><span class="link ck-back" style="text-align:center">→ חזרה</span>';
+}; const TRAIN_VIEW = function TRAIN_VIEW(stage, t) {
+  // (owner 2026-12-22) no coach switch on the screen — the coach chosen on 10b stays the whole session (shown on the caption);
+  // the Ghost toggle OUTSIDE the camera; the coach's caption ABOVE the camera (the camera a bit lower); under the camera the NEXT
+  // exercise and what it is; the title = the exercise being done NOW (never a general name like "a strength circuit")
+  const aid = t.aid || ''; const chair = aid.includes('כיסא'); const crutches = aid === 'קביים'; const gm = t.ghostMode || 'normal';   // the Ghost toggle: normal (the start) → small → large → hidden → small …
+  const fig = (cls, dx) => {
+    const g = '<g class="' + cls + '" transform="translate(' + dx + ',0)">';
+    const head = '<circle cx="60" cy="30" r="12"/>';
+    if (chair) return g + head + '<path d="M60 42v55M60 55l-22 28M60 55l22 28M60 97h30v40"/><circle cx="58" cy="140" r="34"/></g>';
+    const legs = crutches ? '<path d="M60 105l-10 50v36"/>' : '<path d="M60 105l-12 50v36M60 105l12 50v36"/>';
+    const sticks = crutches ? '<path d="M38 88l-8 104M82 88l8 104"/>' : '';
+    return g + head + '<path d="M60 42v63M60 55l-22 33M60 55l22 33"/>' + legs + sticks + '</g>';
+  };
+  const css = '<style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style>';
+  const svg = (cls, inner, style) => '<svg viewBox="0 0 120 200" class="' + cls + '" style="fill:none;stroke-linecap:round;stroke-linejoin:round;' + style + '">' + css + inner + '</svg>';
+  // the trainee (sky) stays the same size; the Ghost (lime, dashed): normal = over the trainee, small = a thumbnail in the
+  // camera's corner, large = bigger than the trainee, hidden = not drawn
+  const ghostSvg = gm === 'hidden' ? ''
+    : gm === 'small' ? '<div class="tr-ghost-box" style="position:absolute;left:12px;top:52px;padding:6px 8px;border-radius:12px;background:rgba(11,17,30,.75);border:1px solid rgba(163,230,53,.4)">' + svg('tr-gh', fig('gh', 0), 'height:84px;display:block') + '</div>'
+    : svg('tr-gh', fig('gh', 0), 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:' + (gm === 'big' ? 262 : 230) + 'px');
+  const figs = svg('tr-fig', fig('me', 5), 'height:230px') + ghostSvg;
+  const ex = t.exercises || []; const i = t.i || 0; const target = t.target || 8; const rep = t.rep || 0;
+  const WARM = 'סיבובי כתפיים ונשימות';
+  const now = stage === 'warm' ? WARM : (ex[i] || '');
+  const next = stage === 'warm' ? ex[0] : ex[i + 1];
+  const who = t.coach === 'מאמנת' ? 'המאמנת' : t.coach === 'בלי דמות' ? 'המאמן (קול בלבד)' : 'המאמן';
+  const say = stage === 'warm' ? 'נתחיל בחימום קל — סיבובי כתפיים ונשימות, בקצב שלך.' : rep >= target ? 'סט מצוין. נשימה, ונמשיך.' : 'יפה — שומרים על הגב ישר, עוד אחת כזו.';
+  const top = '<div class="row between"><span class="chip ' + (stage === 'warm' ? 'amber' : 'lime') + '">' + (stage === 'warm' ? '🔥 חימום · 5 דק׳' : 'תרגיל ' + (i + 1) + ' מתוך ' + ex.length + (t.sets ? ' · סט ' + t.set + ' מתוך ' + t.sets : '')) + '</span>'
+    + '<span class="chip tr-ghost" data-mode="' + gm + '" style="cursor:pointer;' + (gm !== 'hidden' ? 'border-color:rgba(163,230,53,.5);color:var(--lime)' : '') + '">👻 צללית: ' + ({ normal: 'רגילה', small: 'קטנה', big: 'גדולה', hidden: 'מוסתרת' })[gm] + '</span></div>'
+    + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (stage === 'warm' ? 'חימום: ' : '') + now + '</div>';
+  const caption = '<div class="card col" style="gap:3px;padding:10px 14px"><div class="tiny" style="color:var(--sky)">🗣 ' + who + '</div><div style="font-size:15px" class="tr-say">' + say + '</div><div class="tiny" style="color:var(--faint)">בדמו טקסט לדוגמה — באפליקציה המאמן מדבר חי</div></div>';
+  const hud = stage === 'warm'
+    ? '<div class="hud" style="bottom:12px;justify-content:flex-end"><div style="width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:rgba(11,17,30,.8);border:3px solid var(--amber);font-size:24px;font-weight:800" class="tr-clock">' + (t.clock || '0:30') + '</div></div>'
+    : '<div class="hud" style="bottom:12px"><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">חזרות</span><div style="font-size:24px;font-weight:800"><span class="tr-rep">' + rep + '</span> <span style="font-size:15px;font-weight:600">מתוך ' + target + '</span></div></div><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">דיוק</span><div style="font-size:21px;font-weight:800;color:var(--lime)">' + (t.acc || 86) + '%</div></div></div>';
+  const cam = '<div class="cam" style="height:270px;margin-top:4px;display:grid;place-items:center;position:relative"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span></div>' + figs + hud + '</div>';
+  const nextCard = '<div class="card row tr-nextup" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:20px">' + (next ? '⏭' : '🏁') + '</span><div class="col" style="gap:2px"><span class="tiny">' + (next ? 'התרגיל הבא' : 'אחרי זה') + '</span><b style="font-size:15px">' + (next || 'סיום האימון וסיכום') + '</b>' + (next ? '<span class="tiny">' + target + ' חזרות · לפי הצללית</span>' : '') + '</div></div>';
+  return top + caption + cam + nextCard
+    + '<div style="flex:1"></div>'
+    + (stage === 'ex' ? '<div class="cta tr-next" style="display:' + (rep >= target ? 'grid' : 'none') + '">' + '✓ הסט הושלם' + '</div>' : '')
+    + '<div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div>'
+    + (stage === 'warm' ? '<span class="link tr-skip" style="text-align:center;font-size:12px">דמו: דלג לסוף הספירה</span>' : '');
+}; const PHYSIO_VIEW = function PHYSIO_VIEW(notes) {
+  return '<div><h1>🧑‍⚕️ הערות הפיזיותרפיסט</h1><div class="sub">לפני שמתחילים — מה שהמטפל שלך ביקש להקפיד עליו</div></div>'
+    + '<div class="card col" style="gap:10px;border-color:rgba(56,189,248,.45)"><div class="row between"><b>מיכל · פיזיותרפיסטית</b><span class="chip sky">עודכן לפני יומיים</span></div>'
+    + '<div class="col ph-notes" style="gap:8px">' + notes.map((n, i) => '<div class="row" style="gap:10px;align-items:flex-start"><span class="chip ' + (i === 0 ? 'amber' : '') + '" style="flex:none">' + (i + 1) + '</span><span style="font-size:15px;line-height:1.45">' + n + '</span></div>').join('') + '</div></div>'
+    + '<div class="tiny">ההערות יופיעו גם ליד כל תרגיל במהלך האימון.</div>'
+    + '<div style="flex:1"></div><div class="cta ph-start">▶ התחל אימון</div><div class="btn ph-back">→ חזרה להכנה</div>';
+}; const PHYSIO_NOTES = function PHYSIO_NOTES(aid) {
+  const chair = (aid || '').includes('כיסא');
+  const base = chair
+    ? ['העברות מהכיסא — רק עם בלמים נעולים.', 'דחיפות כיסא: עד 3 סטים, מנוחה של דקה ביניהם.']
+    : aid === 'קביים' || aid === 'פרוטזה'
+      ? ['השבוע בלי עמידה על הגדם — רק על הרגל המתפקדת' + (aid === 'קביים' ? ', בתמיכת הקביים.' : '.'), 'בעיטות: עד 15 בסט, בעוצמה בינונית.']
+      : ['חימום מלא לפני כל תרגיל כוח.', 'קפיצות: עד 10 בסט, נחיתה רכה.'];
+  return [...base, 'כאב מעל 3 מתוך 10 — עוצרים ומדווחים ב"כואב לי".'];
+}; const PAIN_VIEW = function PAIN_VIEW(zones, p) {
+  const col = (n) => (n <= 3 ? '163,230,53' : n <= 5 ? '245,158,11' : '239,68,68');
+  const wrap = (inner) => '<div class="pm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.74);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;z-index:30;border-radius:36px" dir="rtl">'
+    + '<div class="card col pm-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(245,158,11,.55);box-shadow:0 0 30px rgba(245,158,11,.18)">' + inner + '</div></div>';
+  if (p.out) {
+    const o = p.out; const c = o.light === 'green' ? '163,230,53' : o.light === 'yellow' ? '245,158,11' : '239,68,68';
+    return wrap('<div class="row between"><b style="font-size:17px">🚦 הדיווח נשמר</b><span class="tiny">' + p.level + ' מתוך 10</span></div>'
+      + '<div class="col pm-out" style="gap:6px;padding:12px;border-radius:14px;background:rgba(' + c + ',.1);border:1px solid rgba(' + c + ',.5)"><b style="font-size:16px">' + o.title + '</b><div style="font-size:14px;line-height:1.5">' + o.msg + '</div></div>'
+      + '<div class="tiny pm-tip" style="line-height:1.5">💡 ' + o.tip + '</div>'
+      + '<div class="cta pm-resume" style="height:48px;font-size:16px">' + (o.action === 'stop' ? 'לתרגיל הבא ←' : 'חזרה לאימון') + '</div>');
+  }
+  const lv = Array.from({ length: 11 }, (_, n) => '<div class="pm-lv' + (p.level === n ? ' on' : '') + '" data-lvl="' + n + '" style="height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;cursor:pointer;border:1px solid rgba(' + col(n) + ',' + (p.level === n ? '1' : '.35') + ');background:rgba(' + col(n) + ',' + (p.level === n ? '.28' : '.07') + ');color:' + (p.level === n ? '#fff' : 'rgb(' + col(n) + ')') + '">' + n + '</div>').join('');
+  const light = p.level == null ? 'בחר מספר: 0 בלי כאב, 10 הכי חזק' : p.level <= 3 ? '🟢 0 עד 3: ממשיכים' : p.level <= 5 ? '🟡 4 עד 5: ממשיכים בעומס נמוך יותר' : '🔴 6 עד 10: עוצרים את התרגיל';
+  return wrap('<div class="row between"><b style="font-size:18px">🚦 כואב לי</b><span class="pm-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>'
+    + '<div class="tiny" style="color:var(--amber)">⏸ האימון מושהה עד שתסיים</div>'
+    + '<b style="font-size:14px">כמה כואב?</b><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px" class="pm-levels">' + lv + '</div>'
+    + '<div class="tiny pm-light">' + light + '</div>'
+    + '<b style="font-size:14px">איפה כואב?</b><div style="display:flex;flex-wrap:wrap;gap:6px" class="pm-zones">' + zones.map(([id, he]) => '<span class="chip' + (p.zone === id ? ' lime' : '') + '" data-zone="' + id + '" style="cursor:pointer">' + he + '</span>').join('') + '</div>'
+    + '<div class="tiny pm-err" style="color:var(--amber);display:none">בחר כמה כואב לפני השמירה</div>'
+    + '<div class="grid2"><div class="cta pm-save" style="height:48px;font-size:16px">שמור</div><div class="btn pm-cancel">ביטול</div></div>');
+}; const REST_VIEW = function REST_VIEW(t) {
+  return '<div class="row between"><span class="chip sky">😮‍💨 מנוחה בין סטים</span><span class="chip lime">סט ' + t.set + '/' + t.sets + ' סט הושלם!</span></div>'
+    + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (t.done || '') + '</div>'
+    + '<div class="card col" style="align-items:center;gap:6px;padding:14px"><div class="rest-clock" style="width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:800;border:4px solid var(--sky);box-shadow:0 0 24px rgba(56,189,248,.25)">' + (t.clock == null ? 60 : t.clock) + '</div>'
+    + '<div class="tiny">שניות מנוחה' + (t.extra ? ' · <span style="color:var(--amber)">עוד 15 שניות אחרי הדיווח על כאב</span>' : '') + '</div></div>'
+    + DEBRIEF_CARD(t.items || [], t.pending)
+    + '<div style="flex:1"></div><div class="cta rest-skip">דלג על מנוחה ▶</div>'
+    + '<div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div>';
+}; const DEBRIEF = function DEBRIEF(t) {
+  const crutches = t.aid === 'קביים'; const chair = String(t.aid || '').includes('כיסא');
+  const f = crutches ? ['הקביים היו קרובים מדי לגוף', 'בסיס רחב שומר על שיווי המשקל ועל הכתפיים', 'מניחים את הקביים ברוחב הכתפיים, מעט לפני הגוף', 'קביים ברוחב הכתפיים']
+    : chair ? ['הגו נשען לאחור בדחיפה', 'גו יציב מעביר את הכוח לידיים', 'מקרבים את החזה מעט קדימה בכל דחיפה', 'חזה מעט קדימה']
+    : ['הגב נטה קדימה', 'גב זקוף מגן על הגב התחתון', 'מסתכלים קדימה ולא לרצפה', 'גב זקוף'];
+  const good = crutches ? 'המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר' : chair ? 'הגוף היה יציב, והקצב היה נכון' : 'הגב נשאר יציב וזקוף, והברכיים נשארו בקו האצבעות';
+  const reps = t.reps || 8;
+  const items = [];
+  if (t.stopped) items.push({ kind: 'note', title: 'התרגיל נעצר בגלל כאב — הדיווח נשמר ביומן הכאב' });
+  items.push({ kind: 'fix', title: 'הדבר המרכזי לתיקון: ' + f[0] + '. זה קרה ב-' + Math.min(3, reps) + ' מתוך ' + reps + ' חזרות', detail: ['למה זה חשוב: ' + f[1], 'איך מתקנים: ' + f[2]] });
+  items.push({ kind: 'good', title: 'מה היה טוב: ' + good });
+  items.push({ kind: 'focus', title: t.lastSet ? 'על זה נעבוד בפעם הבאה: ' + f[3] : 'בסט הבא — מטרה אחת: ' + f[3] });
+  return items;
+}; const DEBRIEF_CARD = function DEBRIEF_CARD(items, pending) {
+  const C = { fix: ['🔧 ', '245,158,11'], good: ['✅ ', '52,211,153'], focus: ['🎯 ', '56,189,248'], note: ['', '226,232,240'] };
+  return '<div class="card col rest-debrief" style="gap:9px;padding:12px 14px">'
+    + (pending ? '<div class="rest-item" style="font-size:14px;color:var(--muted)">המאמן מנתח את הסט…</div>'
+      : items.map(it => '<div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(' + C[it.kind][1] + ')">' + C[it.kind][0] + it.title + '</div>' + (it.detail || []).map(d => '<div class="tiny" style="margin-top:2px;line-height:1.45">' + d + '</div>').join('') + '</div>').join(''))
+    + '<div class="tiny" style="color:var(--faint)">ניתוח הסט — באפליקציה מהמדידה ומהמאמן החכם; בדמו טקסט לדוגמה</div></div>';
+}; const DONE_VIEW = function DONE_VIEW(t) {
+  const Q = { perfect: ['★', '163,230,53'], good: ['✓', '56,189,248'], needs: ['~', '245,158,11'] };
+  return '<div class="row between"><span class="chip ' + (t.stopped ? 'amber' : 'lime') + '">' + (t.stopped ? '🚦 התרגיל נעצר' : '🎉 כל הסטים הושלמו!') + '</span><span class="chip">תרגיל ' + (t.i + 1) + ' מתוך ' + t.n + '</span></div>'
+    + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (t.exercise || '') + '</div>'
+    + DEBRIEF_CARD(t.items || [], false)
+    + '<div class="row done-sets" style="justify-content:center;gap:10px">' + (t.sets || []).map(s => '<div style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:rgba(' + Q[s.q][1] + ',.18);border:2px solid rgb(' + Q[s.q][1] + ');color:rgb(' + Q[s.q][1] + ')">' + Q[s.q][0] + '</div>').join('') + '</div>'
+    + '<div style="flex:1"></div><div class="cta done-next">' + (t.last ? 'סיים אימון' : 'תרגיל הבא') + '</div>'
+    + '<div class="tiny" style="text-align:center">ממשיכים רק כשאתה מוכן</div>'
+    + '<div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div>';
+}; const SUMMARY_VIEW = function SUMMARY_VIEW(s) {
+  // (owner 2026-12-22) the title "<name>, אימון מושלם!" (no name → "אימון מושלם!"); the tiles: reps + minutes always, calories ONLY
+  // with a connected watch (no "needs a watch" tag); a normal-height phone whose content scrolls; the coach's summary above the
+  // exercise cards; a card's details open as a FLOATING POPOVER above it (a caret points down to the card, the card's ▲ shows it
+  // is open) — the page never moves; our bottom bar
+  const ex = s.exercises || []; const total = ex.reduce((a, e) => a + (e.repsActual || 0), 0);
+  const avg = ex.length ? ex.reduce((a, e) => a + (e.quality === 'perfect' ? 3 : e.quality === 'good' ? 2 : 1), 0) / ex.length : 1;
+  const pains = s.pain || [];
+  const warmPain = pains.filter(p => !ex.some(e => e.name === p.exercise));
+  const exCard = (e, idx) => {
+    const acc = e.acc || []; const pe = pains.filter(p => p.exercise === e.name); const open = idx === s.openIdx;
+    const trend = acc.length > 1 && acc[acc.length - 1] !== acc[0] ? (acc[acc.length - 1] > acc[0] ? '↑ ' : '↓ ') + Math.abs(acc[acc.length - 1] - acc[0]) + '% מהסט הראשון לאחרון' : '';
+    const row = (k, v) => '<div class="row between" style="font-size:13px"><span style="color:var(--muted)">' + k + '</span><span>' + v + '</span></div>';
+    const flags = [pe.length ? '🚦 כאב ' + pe.map(p => p.level).join(', ') : '', e.stopped ? '🚦 נעצר' : '', e.lighter && !e.stopped ? 'עומס מופחת' : ''].filter(Boolean);
+    return '<div class="card col sum-ex' + (open ? ' open' : '') + '" style="gap:8px;position:relative;' + (open ? 'border-color:rgba(56,189,248,.6)' : '') + '">'
+      + '<div class="row between sum-head" style="cursor:pointer;gap:10px" role="button" aria-expanded="' + open + '"><span style="font-size:20px;flex:none">' + (e.quality === 'perfect' ? '⭐' : e.quality === 'good' ? '👍' : '💪') + '</span>'
+      + '<div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:15px">' + e.name + '</b><span class="tiny sum-brief">' + e.repsActual + ' מתוך ' + e.repsTarget + ' חזרות · ' + e.setsDone + ' מתוך ' + e.setsTarget + ' סטים'
+      + (flags.length ? ' · <span style="color:var(--amber)">' + flags.join(' · ') + '</span>' : '') + '</span></div>'
+      + '<span class="sum-arrow" style="flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:' + (open ? 'rgba(56,189,248,.18)' : 'var(--card2)') + ';color:' + (open ? 'var(--sky)' : 'var(--muted)') + ';font-size:14px">' + (open ? '▲' : '▼') + '</span></div>'
+      + '<div class="sum-pop" style="display:' + (open ? 'block' : 'none') + ';position:absolute;left:0;right:0;bottom:calc(100% + 12px);z-index:15">'
+      + '<div class="col sum-pop-in" style="gap:8px;padding:12px;border-radius:18px;background:var(--bg2);border:1px solid rgba(56,189,248,.55);box-shadow:0 14px 36px rgba(0,0,0,.6);max-height:360px;overflow:auto">'
+      + '<div class="row between"><b style="font-size:14px">' + e.name + '</b><span class="sum-x" style="color:var(--muted);font-size:18px;cursor:pointer">✕</span></div>'
+      + '<div class="col sum-data" style="gap:4px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)">'
+      + row('חזרות', e.repsActual + ' מתוך ' + e.repsTarget) + row('סטים', e.setsDone + ' מתוך ' + e.setsTarget)
+      + (acc.length ? row('דיוק', acc.map((a, k) => 'סט ' + (k + 1) + ': ' + a + '%').join(' · ')) : '')
+      + (trend ? row('מגמה', trend) : '')
+      + (e.lighter ? row('עומס', '<span style="color:var(--amber)">🚦 עומס מופחת</span>') : '') + (e.stopped ? row('מצב', '<span style="color:#f87171">🚦 התרגיל נעצר</span>') : '')
+      + pe.map(p => row('כאב', '<span style="color:var(--amber)">🚦 ' + p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '') + '</span>')).join('') + '</div>'
+      + '<div class="col sum-good" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.35)"><b style="font-size:13px;color:#34d399">✅ מה היה טוב</b><span style="font-size:14px;line-height:1.45">' + (e.good || 'עבודה יציבה לאורך הסטים') + '</span></div>'
+      + '<div class="col sum-fix" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.35)"><b style="font-size:13px;color:var(--amber)">🔧 מה לשפר</b><span style="font-size:14px;line-height:1.45">' + (e.problem ? e.problem + ' (' + (e.times === 1 ? 'פעם אחת' : e.times + ' פעמים') + ')' : 'בלי טעויות חוזרות — להמשיך כך') + '</span></div>'
+      + '</div><span class="sum-caret" style="position:absolute;bottom:-7px;right:26px;width:14px;height:14px;background:var(--bg2);border-right:1px solid rgba(56,189,248,.55);border-bottom:1px solid rgba(56,189,248,.55);transform:rotate(45deg)"></span></div>'
+      + '</div>';
+  };
+  const tile = (v, label, c) => '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:' + c + '">' + v + '</b><span class="tiny">' + label + '</span></div>';
+  return '<div class="col" style="align-items:center;gap:6px;text-align:center"><div class="row" style="gap:10px;justify-content:center"><span style="font-size:34px">🏆</span><h1 class="sum-title" style="margin:0;font-size:24px">' + (s.name ? s.name + ', אימון מושלם!' : 'אימון מושלם!') + '</h1></div></div>'
+    + '<div style="display:grid;grid-template-columns:repeat(' + (s.watch ? 3 : 2) + ',1fr);gap:8px" class="sum-stats">'
+    + tile(total, 'חזרות', 'var(--sky)') + (s.watch ? tile(s.kcal || 0, 'קלוריות ⌚', 'var(--amber)') : '') + tile(s.minutes || 0, 'דקות', 'var(--lime)') + '</div>'
+    + '<div class="card col sum-coach-card" style="gap:10px;border-color:rgba(56,189,248,.4)"><b style="font-size:15px">🤖 סיכום המאמן</b><div style="font-size:14px;line-height:1.55" class="sum-coach">' + (s.summary || '') + '</div><b style="font-size:13px">טיפים לאימון הבא</b>'
+    + (s.tips || []).slice(0, 3).map((t, k) => '<div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">' + (k + 1) + '.</span><span style="font-size:14px">' + t + '</span></div>').join('')
+    + '<div class="tiny" style="color:var(--faint)">באפליקציה הסיכום מגיע מהמאמן החכם; בדמו טקסט לדוגמה</div></div>'
+    + '<h2 style="margin:4px 0 0">פירוט תרגילים</h2>'
+    + (warmPain.length ? '<div class="tiny sum-warm" style="color:var(--amber)">🚦 בחימום: ' + warmPain.map(p => p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '')).join(' / ') + '</div>' : '')
+    + ex.map(exCard).join('')
+    + '<div style="height:84px;flex:none"></div>';
+}; const SUMMARY_DATA = function SUMMARY_DATA(sess, painLog) {
+  const q = (a) => (a >= 90 ? 'perfect' : a >= 75 ? 'good' : 'needs');
+  const exercises = sess.ex.map(e => {
+    const acc = e.sets.map(s => s.acc); const avg = acc.length ? acc.reduce((x, y) => x + y, 0) / acc.length : 0;
+    return { name: e.name, repsTarget: e.target * e.setsTarget, repsActual: e.sets.reduce((x, s) => x + s.reps, 0), setsTarget: e.setsTarget, setsDone: e.sets.length, acc, lighter: e.lighter, stopped: e.stopped,
+      quality: q(avg) === 'needs' ? 'needs_work' : q(avg), problem: e.problem, good: e.good, times: e.sets.length };
+  });
+  const lighter = exercises.find(e => e.lighter || e.stopped);
+  return { exercises, minutes: Math.max(1, Math.round((Date.now() - sess.start) / 60000)), pain: painLog.map(p => ({ level: p.level, zone: p.zoneHe, exercise: p.exercise })),
+    summary: 'עבודה טובה היום: ' + exercises.filter(e => !e.stopped).length + ' מתוך ' + exercises.length + ' תרגילים הושלמו עד הסוף.' + (lighter ? ' שמנו לב לכאב ב"' + lighter.name + '" — המשכנו בעומס מותאם.' : ' הדיוק נשמר יציב לאורך הסטים.'),
+    tips: ['להתחיל כל סט בחזרה איטית ומבוקרת', exercises[0] && exercises[0].problem ? 'לעבוד על: ' + exercises[0].problem : 'לשמור על אותו קצב', 'מנוחה מלאה בין הסטים'] };
+}; const CARE_VIEW = function CARE_VIEW(c) {
+  const demo = '<span class="chip" style="align-self:flex-start;font-size:10px;padding:1px 7px;border-color:rgba(148,163,184,.4);color:var(--faint)">דמו</span>';
+  const act = (cls, ic, t, sub, isDemo) => '<div class="card col ' + cls + '" style="gap:4px;padding:12px;cursor:pointer"><span style="font-size:20px">' + ic + '</span><b style="font-size:14px">' + t + '</b><span class="tiny">' + sub + '</span>' + (isDemo ? demo : '') + '</div>';
+  return '<h1 style="margin:0">🧑‍⚕️ המטפל שלי</h1>'
+    + '<div class="card col ct-who" style="gap:10px;border-color:rgba(56,189,248,.45)"><div class="row" style="gap:12px">'
+    + '<div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,189,248,.15);color:var(--sky);flex:none">' + c.name[0] + '</div>'
+    + '<div class="col" style="gap:3px;flex:1;min-width:0"><b style="font-size:17px">' + c.name + '</b><span class="tiny">פיזיותרפיסטית · שיקום ספורט ' + demo + '</span></div><span class="chip lime">מחובר ✓</span></div>'
+    + '<div class="tiny">רואה את הנתונים שלך מאז ' + c.since + '</div></div>'
+    + '<div class="card col ct-notes" style="gap:9px"><div class="row between"><b style="font-size:15px">📌 הנחיות פעילות</b><span class="tiny">עודכן לפני יומיים ' + demo + '</span></div>'
+    + c.notes.map((n, i) => '<div class="row" style="gap:10px;align-items:flex-start"><span class="chip ' + (i === 0 ? 'amber' : '') + '" style="flex:none">' + (i + 1) + '</span><span style="font-size:14px;line-height:1.45">' + n + '</span></div>').join('')
+    + '<div class="tiny" style="color:var(--faint)">באפליקציה ההערות של המטפל צמודות לכל תרגיל; רשימה כללית — דמו</div></div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="ct-actions">'
+    + act('ct-shared', '👁', 'מה המטפל רואה', 'רשימת הנתונים המשותפים', false)
+    + act('ct-msg', '✉️', 'שלח הודעה', 'שאלה או עדכון למטפל', true)
+    + '</div>'
+    + '<div class="tiny" style="color:var(--faint)">"דמו" = אין לזה מקור באפליקציה היום</div>'
+    + '<div class="ct-sheet card col" style="display:none;gap:8px;border-color:rgba(56,189,248,.45)"></div>'
+    + '<div style="height:84px;flex:none"></div>';
+}; const CARE_SHARED = ["ההתקדמות שלך: דיוק בכל תרגיל ומה תוקן","טווחי התנועה","היסטוריית הכאב (כולל מצב בטוח)","דוחות האימונים והתאמות העומס","מחברת המאמן"]; const DEMO_CARE = {"name":"מיכל לוי","since":"14.12 בשעה 10:30"}; const painZones = function painZones({ body = {}, aid = null } = {}) {
+  const ZONES = [['knee', 'ברך'], ['stump', 'גדם'], ['back', 'גב'], ['hip', 'ירך / אגן'], ['ankle', 'קרסול / כף רגל'], ['shoulder', 'כתף'], ['arm', 'יד / מרפק / שורש כף יד'], ['other', 'מקום אחר']];
+  const out = (k) => body?.limbs?.[k]?.canTrain === false;
+  const chair = String(aid || '').includes('כיסא') || !!body?.wheelchair;
+  const legAmp = !chair && (out('left_leg') !== out('right_leg'));
+  const armAmp = out('left_arm') !== out('right_arm');
+  const amputee = legAmp || armAmp || aid === 'קביים' || aid === 'פרוטזה';
+  return ZONES.filter(([id]) => (id !== 'stump' || amputee) && !(chair && (id === 'knee' || id === 'ankle')));
+}; const painOutcome = function painOutcome(level, { target = 8, zone = '' } = {}) {
+  const n = Number(level);
+  const where = zone ? ' (' + zone + ')' : '';
+  if (n <= 3) return { light: 'green', action: 'continue', title: '🟢 ממשיכים', msg: 'רשמתי את הכאב' + where + '. ממשיכים כרגיל, והמאמן ישים לב לזה.', tip: 'אם הכאב עולה, לחץ שוב על "כואב לי".' };
+  if (n <= 5) {
+    const reps = Math.max(3, Math.min(target, Math.round(target * 0.8)));
+    return { light: 'yellow', action: 'reduce', reps, title: '🟡 ממשיכים בעומס נמוך יותר', msg: 'רשמתי' + where + '. החזרות ירדו ל-' + reps + ' ונוספו 15 שניות מנוחה.', tip: 'הקלה: תנועה קטנה ואיטית יותר. אם הכאב עולה, לחץ שוב.' };
+  }
+  return { light: 'red', action: 'stop', title: '🔴 עוצרים את התרגיל', msg: 'התרגיל הזה נעצר, והדיווח' + where + ' נשמר ביומן הכאב.', tip: 'המלצה: עוברים לתרגיל הבא. אם הכאב לא יורד, מסיימים את האימון ומעדכנים את הפיזיותרפיסט.' };
+}; const checkinFor = function checkinFor({ track = 'sport', sport = null, body = {}, aid = null } = {}) {
+  const BALL = ['football', 'footballAmputee', 'footballAmputeeGK', 'basketball', 'basketballWheelchair', 'tennis', 'tennisWheelchair'];
+  const out = (k) => body?.limbs?.[k]?.canTrain === false;
+  const chair = aid === 'כיסא גלגלים' || !!body?.wheelchair;
+  const legAmp = !chair && (out('left_leg') !== out('right_leg'));
+  const armAmp = out('left_arm') !== out('right_arm');
+  const ball = (track === 'sport' || track === 'rehab_sport') && BALL.includes(sport);
+  let aids = null; let pick = null;
+  if (chair) { aids = ['כיסא יומיומי', 'כיסא ספורט']; pick = BALL.includes(sport) ? 'כיסא ספורט' : 'כיסא יומיומי'; }
+  else if (legAmp) { aids = ['קביים', 'פרוטזה']; pick = aid === 'פרוטזה' ? 'פרוטזה' : 'קביים'; }
+  else if (armAmp) { aids = ['עם פרוטזת יד', 'בלי פרוטזה']; pick = 'בלי פרוטזה'; }
+  const notes = { 'קביים': 'על קביים: עבודה רק על הרגל המתפקדת ובתמיכת הקביים — בלי עמידה או החלפה לצד השני.' };
+  return { ball, aids, pick, notes };
+}; const planFor = function planFor(input) {
+  const { track = 'sport', sport = null, sportName = '', goals = [], aim = null, rehab = [], muscles = [], aid = null,
+    limitSummary = '', fixed = false, body = {}, days = 3, place = 'בית' } = input || {};
+  const out = (k) => body?.limbs?.[k]?.canTrain === false;
+  const mode = aid === 'כיסא גלגלים' || body?.wheelchair ? 'chair' : aid === 'קביים' ? 'crutches' : aid === 'פרוטזה' ? 'prosthesis'
+    : (out('left_leg') || out('right_leg')) ? 'prosthesis' : 'standing';
+  const oneArm = out('left_arm') !== out('right_arm');
+  const pick = (m) => m[mode] || m.standing;
+  const TECH = {
+    football: ['מסירות לקיר בשתי הרגליים', 'כדרור בין קונוסים', 'בעיטה לשער'],
+    footballAmputee: ['מסירות לקיר על קביים', 'שליטה בכדור ברגל המתפקדת', 'בעיטה לשער מעמידה על הקביים'],
+    footballAmputeeGK: ['תפיסות כדור', 'צלילות קצרות', 'הוצאת כדור ברגל'],
+    basketball: ['כדרור בשתי הידיים', 'זריקות עונשין', 'לייאפ'],
+    basketballWheelchair: ['כדרור תוך דחיפת הכיסא', 'מסירת חזה מהכיסא', 'זריקה לסל מהכיסא'],
+    tennis: ['פורהנד לקיר', 'בקהנד לקיר', 'עבודת רגליים לכדור'],
+    tennisWheelchair: ['פורהנד מהכיסא', 'בקהנד מהכיסא', 'תנועה עם הכיסא לכדור'],
+  };
+  const upper = oneArm ? 'עבודת גומייה ביד המתפקדת' : pick({ chair: 'לחיצת כתפיים בגומייה', standing: 'שכיבות סמיכה' });
+  const MUSCLE_EX = {
+    'פלג גוף עליון': upper,
+    'פלג גוף תחתון': pick({ crutches: 'סקוואט על רגל אחת לכיסא', prosthesis: 'סקוואט עם פרוטזה ליד קיר', standing: 'סקוואט', chair: 'הרמות ברך בישיבה' }),
+    'ליבה': pick({ chair: 'רוטציות גו בישיבה', standing: 'פלאנק' }),
+    'כתפיים וידיים': oneArm ? 'הרחקות כתף ביד המתפקדת' : 'הרחקות כתפיים בגומייה',
+  };
+  const speedName = ['basketballWheelchair', 'tennisWheelchair'].includes(sport) ? 'מהירות עם הכיסא גלגלים' : 'מהירות';
+  const G = {
+    technique: ['🎯', 'טכניקה ב' + sportName, TECH[sport] || ['תרגול תנועות הענף']],
+    power: ['🚀', 'כוח מתפרץ', pick({ crutches: ['קפיצות קביים קדימה', 'דחיפות מתפרצות מהקביים', 'ספרינט קצר על קביים'], chair: ['האצות כיסא קצרות', 'זריקת כדור כבד מהכיסא'], standing: ['קפיצות סקוואט', 'ספרינטים קצרים', 'זריקת כדור כבד'] })],
+    // "כל הגוף" = its real exercises (lower + upper + core — what this body can do), never a general "circuit" name
+    strength: ['💪', 'כוח', [...new Set((muscles.filter(m => m !== 'כל הגוף').length ? muscles.filter(m => m !== 'כל הגוף') : ['פלג גוף תחתון', 'פלג גוף עליון', 'ליבה']).map(m => MUSCLE_EX[m]).filter(Boolean))]],
+    aerobic: ['🫁', 'כושר אירובי', [pick({ chair: 'דחיפת כיסא מתמשכת 10 דק׳', crutches: 'הליכה מהירה על קביים 10 דק׳', standing: 'ריצה קלה 12 דק׳' })]],
+    weightLoss: ['⚖️', 'שריפת קלוריות', [pick({ chair: 'אינטרוולים 30/30 בכיסא', crutches: 'אינטרוולים 30/30 על קביים', standing: 'אינטרוולים 30/30' }), pick({ chair: 'חתירה בגומייה מהכיסא', crutches: 'הרמות ברך על קביים', standing: 'ג׳אמפינג ג׳קס' })]],
+    speed: ['⚡', speedName, [pick({ chair: 'האצות ועצירות עם הכיסא', crutches: 'שינויי כיוון על קביים', standing: 'ספרינטים וסלאלום' })]],
+    flexibility: ['🤸', 'גמישות', ['מתיחות דינמיות', 'טווחי תנועה לכתפיים ולירכיים']],
+  };
+  const REHAB_EX = (t) => t.startsWith('שילוב תנועות') ? (TECH[sport] || ['תנועות הענף'])[0] + ' בקצב שיקומי'
+    : t === 'חיזוק שרירים ממוקד' ? 'חיזוק סביב האזור הפגוע בקצב מבוקר'
+    : t === 'יציבות ושיווי משקל' ? pick({ chair: 'שיווי משקל בישיבה', standing: 'עמידה על רגל אחת עם תמיכה' })
+    : 'טווחי תנועה עדינים';
+  // the day goals, in order (rehab first on a rehab track); fitness: the aim shapes the strength / calorie days
+  const order = ['technique', 'power', 'strength', 'aerobic', 'weightLoss', 'speed', 'flexibility'].filter(k => goals.includes(k));
+  const isRehab = track === 'rehab_only' || track === 'rehab_sport';
+  if (!order.length) order.push(isRehab ? 'flexibility' : 'strength');
+  const NAMES = { 2: ['ראשון', 'רביעי'], 3: ['ראשון', 'שלישי', 'חמישי'], 4: ['ראשון', 'שני', 'רביעי', 'חמישי'], 5: ['ראשון', 'שני', 'שלישי', 'חמישי', 'שישי'], 6: ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'] };
+  const n = Math.min(6, Math.max(2, Number(days) || 3));
+  const week = NAMES[n].map((day, i) => {
+    const k = order[i % order.length]; const [icon, title, ex] = G[k];
+    const rehabBlock = isRehab && rehab.length ? [REHAB_EX(rehab[i % rehab.length])] : [];
+    const note = k === 'strength' && aim === 'mass' ? '8–12 חזרות, משקל עולה' : k === 'strength' && aim === 'tone' ? 'מעגל, מנוחה קצרה' : '';
+    return { day, icon: isRehab && rehabBlock.length ? '🏥' : icon, title: isRehab && rehabBlock.length ? 'שיקום + ' + title : title,
+      minutes: isRehab ? 25 : 35, exercises: ['חימום 5 דק׳', ...rehabBlock, ...ex].slice(0, 5), note, today: i === 0 };
+  });
+  const trackChip = track === 'rehab_sport' ? '🏅 שיקום + ' + sportName : track === 'rehab_only' ? '🏥 שיקום ושיפור תפקוד' : track === 'fitness' ? '💪 כושר כללי' : '⚽ ' + sportName;
+  return {
+    chips: [trackChip, aid ? '🦯 ' + aid : null, n + ' ימים בשבוע', '📍 ' + place].filter(Boolean),
+    limit: limitSummary ? limitSummary + (fixed ? ' (עודכן לפי הדיווח שלך)' : '') : '',
+    aim: aim === 'mass' ? 'עלייה במסת שריר' : aim === 'tone' ? 'חיטוב' : '',
+    week,
+  };
+}; const RS_MODAL = function RS_MODAL(list, L, open = false, pick = null, nonSport = ['fitness', 'rehab']) {
+  const sports = list.filter(k => !nonSport.includes(k));
+  return '<div class="rs-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:' + (open ? 'flex' : 'none') + ';align-items:center;justify-content:center;padding:16px;z-index:20" dir="rtl">'
+    + '<div class="card col rs-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(56,189,248,.45);box-shadow:0 0 30px rgba(56,189,248,.15)">'
+    + '<div class="row between"><b style="font-size:17px">🏅 באיזה ענף לשלב בשיקום?</b><span class="rs-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>'
+    + '<div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה. השיקום קודם, ותנועות הענף משתלבות בו בצורה בטוחה.</div>'
+    + '<div class="col rs-list" style="gap:8px">' + sports.map(k => '<div class="opt ' + (k === pick ? 'on' : '') + '" data-rs="' + k + '" style="height:56px"><div class="ic">' + L[k][0] + '</div><div><b>' + L[k][1] + '</b></div></div>').join('') + '</div>'
+    + '<div class="tiny rs-err" style="color:var(--amber);display:none">בחר ענף לפני האישור</div>'
+    + '<div class="grid2"><div class="cta rs-ok" style="height:48px;font-size:16px">אישור</div><div class="btn rs-cancel">ביטול</div></div>'
+    + '</div></div>';
+};
+const trackOfChoice = function trackOfChoice(key) {
+  if (key === 'rehab_sport') return 'rehab_sport';
+  if (key === 'rehab') return 'rehab_only';
+  if (key === 'fitness') return 'fitness';
+  return 'sport';
+}; const isSportTrack = (track) => track === 'sport' || track === 'rehab_sport'; const goalFlow = function goalFlow(track, aim = null) {
+  const GENERAL = ['08b', '08d', '08e', '08f', '08g'];   // (inside — the demo copies this function's text)
+  if (track === 'sport') return ['08a', '08x', ...GENERAL];
+  if (track === 'rehab_sport') return ['08a', '08r', ...GENERAL];
+  if (track === 'rehab_only') return ['08r', ...GENERAL];
+  // fitness: "muscle mass" → no weight-loss question (not the aim); "toning" → weight loss is part of it (not asked again)
+  return ['08m', ...GENERAL.filter(id => !(id === '08e' && (aim === 'mass' || aim === 'tone')))];
+}; const aimPresets = (aim) => (aim === 'mass' ? { weightLoss: false } : aim === 'tone' ? { weightLoss: true } : {});
+const WHEELCHAIR_SPORTS = ["basketballWheelchair","tennisWheelchair"]; const speedLabel = (sport) => (WHEELCHAIR_SPORTS.includes(sport) ? 'מהירות עם הכיסא גלגלים' : 'מהירות'); const rehabGoals = function rehabGoals(track, sportName) {
+  const g = ['חיזוק שרירים ממוקד', 'יציבות ושיווי משקל', 'טווח תנועה'];
+  return track === 'rehab_sport' && sportName ? [...g, 'שילוב תנועות ה' + sportName + ' בשיקום'] : g;
+}; const musclesFor = function musclesFor(body) {
+  const out = (k) => body?.limbs?.[k]?.canTrain === false;
+  const armsOut = out('left_arm') && out('right_arm'); const legsOut = out('left_leg') && out('right_leg');
+  return ['כל הגוף', 'פלג גוף עליון', 'פלג גוף תחתון', 'ליבה', 'כתפיים וידיים']
+    .filter(m => !((m === 'פלג גוף עליון' || m === 'כתפיים וידיים') && armsOut) && !(m === 'פלג גוף תחתון' && legsOut));
+}; const NON_SPORT = ["fitness","rehab"];
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
+let toastT = 0;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = 'דמו: ' + msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function show(id, push = true) {
+  const cur = document.querySelector('section.cur');
+  if (cur && push && cur.dataset.id !== id) state.stack.push(cur.dataset.id);
+  $$('section[data-id]').forEach(s => s.classList.toggle('cur', s.dataset.id === id));
+  $$('[data-jump]').forEach(b => b.classList.toggle('cur', b.dataset.jump === id));
+  history.replaceState(null, '', '#' + id);
+  if (id === '05') runScan();
+  syncProgress(id);
+  if (id === '08h') renderSummary();
+  if (id === '11') renderPlan();
+  clearInterval(state.trT);
+  if (id === '10b') renderCheckin();
+  if (id === '12p' && !state.tr) { state.today = state.today || { coach: 'מאמן' }; renderPlan(); state.tr = { exercises: state.plan.week[0].exercises.filter(e => !e.startsWith('חימום')), i: 0, aid: (state.cur && state.cur.aid) || '', coach: 'מאמן', rep: 0, target: 8, acc: 86 }; sec('12p').querySelector('.screen').innerHTML = PHYSIO_VIEW(PHYSIO_NOTES(state.tr.aid)); }
+  if (id === '15') runWarmup();
+  if (id === '16') runExercise();
+  if (id === '18') runRest();
+  if (id === '18d') renderDone();
+  if (id === '19') renderSummary19();
+  if (id === '20') renderCare();
+  if (id === '08c') syncMuscles();
+}
+function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
+function act(a) { if (a === 'goals:start') return startGoals(); if (a === 'goals:afterMuscles') return show(nextOf('08b')); if (a === 'goals:afterRehab') { state.answers.rehab = state.rehab.size > 0; return show(nextOf('08r')); } if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
+// wire the taps by their text (the screens are the mockups' own markup)
+for (const [id, text, a] of WIRES) {
+  const s = sec(id); if (!s) continue;
+  const el = $$('.cta, .btn, .link, span, div', s).filter(e => e.children.length <= 2 && e.textContent.trim().includes(text)).sort((x, y) => x.textContent.length - y.textContent.length)[0];
+  if (el) { el.dataset.tap = a; el.addEventListener('click', (e) => { e.stopPropagation(); act(a); }); }
+}
+// the bottom bar (scrolls on the home page) + the header's bell / avatar
+const PAGE_OF_TAB = { 'בית': '09', 'אימונים': '11', 'המטפל שלי': '20' };
+$$('.tabbar > div, .tabscroll .track > div').forEach(d => { const t = d.textContent.trim(); d.dataset.tap = 'bar'; d.addEventListener('click', () => {
+  const to = PAGE_OF_TAB[t]; const here = document.querySelector('section.cur').dataset.id;
+  if (to) return to === here ? toast('אתה כבר ב' + (t === 'המטפל שלי' ? 'עמוד המטפל' : t === 'בית' ? 'בית' : 'אימונים')) : show(to);
+  toast((BAR_STUBS[t] || t) + ' עוד לא בנוי');
+}); });
+$$('.avatar').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click', () => toast('העיגול עם האות — ממתין להחלטה שלך (פרופיל / תפריט)')); });
+$$('.bell').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click', () => toast('התראות — עוד לא בנוי')); });
+// choices: a segment = one of its group; a sport card = one; the check-in's "like last time"
+$$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('click', () => { $$(':scope > div', g).forEach(x => x.classList.remove('on')); o.classList.add('on'); })));
+
+// the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
+const flowNow = () => goalFlow(state.track, state.aim);
+const nextOf = (id) => { const f = flowNow(); const i = f.indexOf(id === '08c' ? '08b' : id); return f[i + 1] || '08h'; };
+$$('section[data-id="08m"] [data-aim]').forEach(o => o.addEventListener('click', () => {
+  $$('section[data-id="08m"] [data-aim]').forEach(x => x.classList.toggle('on', x === o)); state.aim = o.dataset.aim; state.answers.aim = true;
+  delete state.answers.weightLoss; Object.assign(state.answers, aimPresets(state.aim)); show(nextOf('08m'));
+}));
+function syncRehab() {
+  const box = sec('08r').querySelector('.r8-list'); const sp = goalSport();
+  const list = rehabGoals(state.track, state.track === 'rehab_sport' && sp ? LABEL[sp][1] : null);
+  for (const t of [...state.rehab]) if (!list.includes(t)) state.rehab.delete(t);
+  box.innerHTML = list.map((t, i) => '<div class="g8-row ' + (state.rehab.has(t) ? 'on' : '') + '"><span class="ico">' + ['💪', '⚖️', '🔄', '🏅'][i] + '</span><span>' + t + '</span><span class="box">✓</span></div>').join('');
+  const n = state.rehab.size; sec('08r').querySelector('.wz-auto').textContent = n ? 'נבחרו ' + n + ' מטרות שיקום' : 'בחר לפחות מטרה אחת, או המשך';
+}
+sec('08r').querySelector('.r8-list').addEventListener('click', (e) => { const r = e.target.closest('.g8-row'); if (!r) return; const t = r.children[1].textContent.trim(); if (state.rehab.has(t)) state.rehab.delete(t); else state.rehab.add(t); syncRehab(); });
+for (const [id, [goal]] of Object.entries(WIZARD)) {
+  const s = sec(id); if (!s) continue;
+  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : nextOf(id)); });
+  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(nextOf(id)); });
+}
+$$('.wz-back').forEach(b => { b.dataset.tap = 'back'; b.addEventListener('click', back); });
+function syncMuscles() {
+  const can = musclesFor(state.cur && state.cur.body); for (const t of [...state.muscles]) if (!can.includes(t)) state.muscles.delete(t);
+  $$('section[data-id="08c"] .g8-row').forEach(r => { const t = r.children[1].textContent.trim(); r.style.display = can.includes(t) ? '' : 'none'; r.classList.toggle('on', state.muscles.has(t)); });
+  countMuscles();
+}
+function countMuscles() { const n = state.muscles.size; const t = $$('section[data-id="08c"] .wz-auto')[0]; if (t) t.textContent = n ? 'נבחרו ' + n + ' קבוצות שרירים' : 'בחר לפחות קבוצה אחת'; }
+$$('section[data-id="08c"] .g8-row').forEach(r => r.addEventListener('click', () => {
+  // "כל הגוף" marks every group this body can train; each can still be changed by hand (all marked again → "כל הגוף" on)
+  const t = r.children[1].textContent.trim(); const can = musclesFor(state.cur && state.cur.body); const parts = can.filter(x => x !== 'כל הגוף');
+  if (t === 'כל הגוף') { if (state.muscles.has(t)) state.muscles.clear(); else can.forEach(x => state.muscles.add(x)); }
+  else { if (state.muscles.has(t)) state.muscles.delete(t); else state.muscles.add(t); if (parts.every(x => state.muscles.has(x))) state.muscles.add('כל הגוף'); else state.muscles.delete('כל הגוף'); }
+  syncMuscles();
+}));
+function renderSummary() {
+  const box = $$('section[data-id="08h"] .card')[0]; if (!box) return;
+  const ids = flowNow().slice(); if (state.track === 'fitness' && !ids.includes('08e') && 'weightLoss' in state.answers) ids.push('08e');
+  const AIM_HE = { mass: 'עלייה במסת שריר', tone: 'חיטוב', none: 'אף אחד מהם' };
+  const rows = Object.keys(GOAL_HE).filter(k => ids.some(id => SCREEN_GOAL[id] === k)).map(k => {
+    const e = GOAL_HE[k][0]; const t = k === 'speed' ? speedLabel(goalSport()) : GOAL_HE[k][1];
+    const v = k === 'aim' ? (AIM_HE[state.aim] || '—') : k === 'rehab' ? (state.rehab.size ? state.rehab.size + ' נבחרו' : 'לא') : state.answers[k] === true ? '✓ כן' : (k in state.answers ? 'לא' : '—');
+    const on = k === 'aim' ? (state.aim && state.aim !== 'none') : k === 'rehab' ? state.rehab.size > 0 : state.answers[k] === true;
+    return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + v + '</span></div>';
+  }).join('');
+  const chips = (label, set) => '<div class="divider" style="margin:4px 0"></div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">' + label + '</span>' + ([...set].map(x => '<span class="chip lime">' + x + '</span>').join('') || '<span class="tiny">לא נבחרו</span>') + '</div>';
+  box.innerHTML = rows + (state.answers.strength ? chips('שרירים לחיזוק:', state.muscles) : '') + (ids.includes('08r') && state.rehab.size ? chips('בשיקום:', state.rehab) : '');
+}
+// the scan: the bar fills, the timer counts down → the result
+let scanT = 0;
+function runScan() {
+  clearInterval(scanT); const s = sec('05'); const bar = s.querySelector('.bar > i'); const pct = $$('.sub', s).find(e => /%$/.test(e.textContent.trim())); const clock = $$('.chip.sky', s)[0];
+  let p = 0; scanT = setInterval(() => { p += 4; bar.style.width = Math.min(100, p) + '%'; if (pct) pct.textContent = Math.min(100, p) + '%'; if (clock) clock.textContent = '00:' + String(Math.max(0, 60 - Math.round(p * 0.6))).padStart(2, '0');
+    if (!document.querySelector('section[data-id="05"].cur')) { clearInterval(scanT); return; }
+    if (p >= 100) { clearInterval(scanT); setTimeout(() => show('06'), 400); } }, 160);
+}
+$$('[data-jump]').forEach(b => b.addEventListener('click', () => show(b.dataset.jump)));
+document.querySelector('[data-reset]').addEventListener('click', () => { state.stack = []; state.answers = {}; state.muscles = new Set(['פלג גוף תחתון', 'ליבה']); show('01', false); });
+// THE SCAN SIMULATION — one outcome feeds the scan's result (06), the profile's "מה זיהתה הסריקה" (06p), the sports (07)
+// and question 1 (08a), the same chain as the app (the scan → ScanFindings → the sport filter → the goals)
+function applyScan(key, fix) {
+  const base = typeof key === 'object' ? key : SCAN_SIMS[key]; state.sim = typeof key === 'object' ? 'custom' : key; state.base = base; state.fix = fix || null;
+  const aid = fix ? (fix.aid === 'ללא' ? null : fix.aid) : base.aid;
+  const v = { ...base, aid, posture: fix ? POSTURE_OF[fix.aid] : base.posture, body: fix ? { ...base.body, wheelchair: fix.aid === 'כיסא גלגלים' } : base.body };
+  state.cur = v;
+  const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
+  s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
+  const list = sportsFor(v.body); state.sport = list[0];
+  state.track = 'sport'; state.rehabSport = null; state.list = list; sec('07').querySelector('.sport-list').innerHTML = SPORT_LIST(list, v.aid, list[0], LABEL);
+  const rb = sec('07').querySelector('.rs-back'); if (rb) rb.querySelector('.rs-list').innerHTML = list.filter(k => !NON_SPORT.includes(k)).map(k => '<div class="opt" data-rs="' + k + '" style="height:56px"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b></div></div>').join('');
+  syncSportQuestion();
+  $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === state.scanned));
+}
+// the sport the goals talk about: the chosen sport, or (rehab with a sport) the sport picked for the rehab
+function goalSport() { return state.track === 'rehab_sport' ? state.rehabSport : state.sport; }
+function syncSportQuestion() {
+  const sp = goalSport();
+  // speed: "speed with the wheelchair" in a wheelchair sport
+  const sq = sec('08f').querySelector('.wz-q'); if (sq) sq.textContent = 'האם אחת המטרות שלך היא ' + speedLabel(sp) + '?';
+  const sh = sec('08f').querySelector('.wz-hint'); if (sh) sh.textContent = WHEELCHAIR_SPORTS.includes(sp) ? 'האצות, עצירות וסיבובים עם הכיסא' : 'זריזות, תגובה ושינויי כיוון';
+  syncRehab();
+  if (!sp || !LABEL[sp]) return;
+  const q = sec('08a').querySelector('.wz-q'); if (q) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[sp][1] + '?';
+  const p = sec('08x').querySelector('.wz-q'); if (p) p.textContent = 'האם אתה רוצה לשפר כוח מתפרץ ב' + LABEL[sp][1] + '?';
+}
+// page 11: the plan from the choices so far — the sport / track (07), the goals (08), the aid + the limitation (the scan, incl. a
+// manual fix / the text reading on 06r), the days + the place (06p)
+function startTraining() {
+  renderPlan(); const day = state.plan.week[0];
+  state.tr = { exercises: day.exercises.filter(e => !e.startsWith('חימום')), i: 0, set: 1, sets: 2, aid: state.today.aid || (state.cur && state.cur.aid) || '', coach: state.today.coach, rep: 0, target: 8, acc: 86 };
+  state.session = { start: Date.now(), ex: [] }; state.painLog = [];
+  // the physio's notes first — only when the trainee has any (the demo's switch); otherwise straight to the warm-up, as before
+  if (state.physio) { sec('12p').querySelector('.screen').innerHTML = PHYSIO_VIEW(PHYSIO_NOTES(state.tr.aid)); return show('12p'); }
+  show('15');
+}
+state.physio = true;
+$$('[data-physio]').forEach(b => b.addEventListener('click', () => { state.physio = !state.physio; b.classList.toggle('cur', state.physio); b.textContent = state.physio ? 'יש הערות מטפל ✓' : 'אין הערות מטפל'; toast(state.physio ? 'מצב בדיקה: יש הערות פיזיותרפיסט' : 'מצב בדיקה: אין הערות — ישר לאימון'); }));
+sec('12p').addEventListener('click', (e) => {
+  if (e.target.closest('.ph-start')) return show('15');            // the ONLY way into the training from here
+  if (e.target.closest('.ph-back')) return show('10b');
+});
+function trRender(stage) { sec(stage === 'warm' ? '15' : '16').querySelector('.screen').innerHTML = TRAIN_VIEW(stage, state.tr); }
+function runWarmup() {
+  if (!state.tr) { state.today = state.today || { coach: 'מאמן' }; startTraining(); return; }
+  let left = 30; state.tr.clock = '0:30'; trRender('warm');
+  state.trT = setInterval(() => { if (state.paused) return; left--; state.tr.clock = '0:' + String(left).padStart(2, '0'); const c = sec('15').querySelector('.tr-clock'); if (c) c.textContent = state.tr.clock; if (left <= 0) { clearInterval(state.trT); show('16'); } }, 1000);
+}
+function runExercise() {
+  if (!state.tr) return; state.tr.rep = state.tr.rep || 0; trRender('ex');
+  state.trT = setInterval(() => {
+    if (state.paused) return; const t = state.tr;
+    if (t.rep >= t.target) { clearInterval(state.trT); return setDone(); }
+    t.rep++; t.acc = 78 + ((t.rep * 7 + t.set * 5 + t.i * 3) % 16); trRender('ex');
+  }, 350);
+}
+// THE APP'S FLOW (Training.jsx): a set done → the rest between sets (18) → the next set; the last set → "כל הסטים הושלמו!" (18d)
+// → "תרגיל הבא" / "סיים אימון" only when the trainee is ready → the summary (19)
+function exRec() { const t = state.tr; let e = state.session.ex[t.i]; if (!e) { e = state.session.ex[t.i] = { name: t.exercises[t.i], target: 8, setsTarget: t.sets, sets: [], lighter: false, stopped: false }; } return e; }
+function setDone(stopped) {
+  const t = state.tr; if (t.setRecorded === t.i + ':' + t.set) return; t.setRecorded = t.i + ':' + t.set;
+  const e = exRec(); e.sets.push({ reps: t.rep, acc: t.acc || 80 }); if (stopped) e.stopped = true;
+  t.lastItems = DEBRIEF({ aid: t.aid, reps: t.rep || t.target, lastSet: stopped || t.set >= t.sets, stopped });
+  if (!e.problem) e.problem = t.lastItems.find(x => x.kind === 'fix').title.split(': ')[1].split('.')[0];
+  if (!e.good) e.good = t.lastItems.find(x => x.kind === 'good').title.replace('מה היה טוב: ', '');
+  setTimeout(() => show(!stopped && t.set < t.sets ? '18' : '18d'), stopped ? 0 : 450);
+}
+function nextSet() { const t = state.tr; clearInterval(state.trT); t.set++; t.rep = 0; show('16'); }
+function runRest() {
+  const t = state.tr; if (!t) return;
+  let left = 60 + (t.painHere === 'yellow' ? 15 : 0); let pending = true;
+  const view = () => { sec('18').querySelector('.screen').innerHTML = REST_VIEW({ set: t.set, sets: t.sets, done: t.exercises[t.i], clock: left, extra: t.painHere === 'yellow', items: t.lastItems, pending }); };
+  view(); setTimeout(() => { pending = false; if (document.querySelector('section.cur')?.dataset.id === '18') view(); }, 1200);
+  state.trT = setInterval(() => { if (state.paused) return; left--; const c = sec('18').querySelector('.rest-clock'); if (c) c.textContent = left; if (left <= 0) nextSet(); }, 1000);
+}
+function renderDone() {
+  const t = state.tr; if (!t) return; const e = exRec();
+  sec('18d').querySelector('.screen').innerHTML = DONE_VIEW({ exercise: t.exercises[t.i], i: t.i, n: t.exercises.length, stopped: e.stopped, last: t.i + 1 >= t.exercises.length,
+    sets: e.sets.map(s => ({ q: s.acc >= 90 ? 'perfect' : s.acc >= 75 ? 'good' : 'needs' })), items: t.lastItems });
+}
+function nextExercise() { const t = state.tr; clearInterval(state.trT); t.i++; t.set = 1; t.rep = 0; t.target = 8; t.painHere = null; show('16'); }
+// 19's exercise card → its details in a FLOATING POPOVER above it (one at a time; ✕ / a tap outside / Esc / the card again close it)
+function closePops() { $$('section[data-id="19"] .sum-ex').forEach(c => { c.classList.remove('open'); c.style.borderColor = ''; c.querySelector('.sum-pop').style.display = 'none'; const a = c.querySelector('.sum-arrow'); a.textContent = '▼'; a.style.background = 'var(--card2)'; a.style.color = 'var(--muted)'; c.querySelector('.sum-head').setAttribute('aria-expanded', 'false'); }); }
+sec('19').addEventListener('click', (e) => {
+  if (e.target.closest('.sum-x')) return closePops();
+  if (e.target.closest('.sum-pop')) return;
+  const h = e.target.closest('.sum-head'); if (!h) return closePops();
+  const c = h.closest('.sum-ex'); const was = c.classList.contains('open'); closePops(); if (was) return;
+  c.classList.add('open'); c.style.borderColor = 'rgba(56,189,248,.6)'; c.querySelector('.sum-pop').style.display = 'block';
+  const a = c.querySelector('.sum-arrow'); a.textContent = '▲'; a.style.background = 'rgba(56,189,248,.18)'; a.style.color = 'var(--sky)'; h.setAttribute('aria-expanded', 'true');
+  const scr = sec('19').querySelector('.screen'); const pop = c.querySelector('.sum-pop'); const top = pop.getBoundingClientRect().top - scr.getBoundingClientRect().top;
+  if (top < 40) scr.scrollBy({ top: top - 50, behavior: 'smooth' });   // the popover always in view
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
+state.watch = false;
+$$('[data-watch]').forEach(b => b.addEventListener('click', () => { state.watch = !state.watch; b.classList.toggle('cur', state.watch); b.textContent = state.watch ? 'שעון מחובר ✓' : 'אין שעון מחובר'; toast(state.watch ? 'שעון מחובר — קלוריות בסיכום' : 'אין שעון — בלי קלוריות'); if (document.querySelector('section.cur')?.dataset.id === '19') renderSummary19(); }));
+// 20 — the clinician page: the notes follow the trainee's aid; the quick actions open a small sheet on the page
+function renderCare() {
+  const aid = (state.tr && state.tr.aid) || (state.cur && state.cur.aid) || 'קביים';
+  sec('20').querySelector('.screen').innerHTML = CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES(aid) });
+}
+function careSheet(html) { const s = sec('20').querySelector('.ct-sheet'); s.innerHTML = html + '<div class="btn ct-close" style="margin-top:4px">סגור</div>'; s.style.display = 'flex'; s.scrollIntoView({ block: 'nearest' }); }
+sec('20').addEventListener('click', (e) => {
+  if (e.target.closest('.ct-close')) { sec('20').querySelector('.ct-sheet').style.display = 'none'; return; }
+  if (e.target.closest('.ct-shared')) return careSheet('<b>👁 מה המטפל רואה</b>' + CARE_SHARED.map(x => '<span style="font-size:14px">• ' + x + '</span>').join('') + '<span class="tiny">רק המטפל הזה. כל צפייה נרשמת ותראה אותה כאן. אפשר לנתק בכל רגע.</span>');
+  if (e.target.closest('.ct-msg')) return toast('שליחת הודעה למטפל — אין באפליקציה היום (דמו)');
+});
+function renderSummary19() {
+  if (!state.session) return;
+  const data = SUMMARY_DATA(state.session, state.painLog || []);
+  const nm = (sec('04').querySelector('.input')?.textContent || '').trim().split(' ')[0];   // the first name from the details (04)
+  sec('19').querySelector('.screen').innerHTML = SUMMARY_VIEW({ ...data, name: nm || '', watch: state.watch, kcal: Math.round(data.minutes * 7 + data.exercises.reduce((a, e) => a + e.repsActual, 0) * 0.5) });
+  sec('19').querySelector('.screen').scrollTop = 0;
+}
+for (const id of ['15', '16', '18', '18d']) sec(id).addEventListener('click', (e) => {
+  if (e.target.closest('.rest-skip')) return nextSet();
+  if (e.target.closest('.done-next')) { const t = state.tr; return t.i + 1 < t.exercises.length ? nextExercise() : show('19'); }
+  // the Ghost cycles small → large → hidden → small (from the normal start); only the picture changes — the countdown / the reps go on
+  if (e.target.closest('.tr-ghost')) { const NEXT = { normal: 'small', small: 'big', big: 'hidden', hidden: 'small' }; state.tr.ghostMode = NEXT[state.tr.ghostMode || 'normal'];
+    trRender(id === '15' ? 'warm' : 'ex'); return toast('צללית: ' + ({ small: 'קטנה', big: 'גדולה', hidden: 'מוסתרת' })[state.tr.ghostMode]); }
+  if (e.target.closest('.tr-pain')) return openPain(id);
+  if (e.target.closest('.tr-pause')) { state.paused = !state.paused; e.target.closest('.tr-pause').textContent = state.paused ? '▶ המשך' : '⏸ הפסקה'; return toast(state.paused ? 'האימון מושהה' : 'ממשיכים'); }
+  if (e.target.closest('.tr-skip')) { clearInterval(state.trT); return show('16'); }
+  if (e.target.closest('.tr-next')) { clearInterval(state.trT); return setDone(); }
+});
+// 17 — THE PAIN WINDOW over 15 / 16: the training pauses while it is open; ✕ / ביטול / Esc / the backdrop close it without a
+// report; "שמור" → the app's traffic light (painOutcome) → a short feedback → back to the training with its effect
+state.painLog = [];
+function painHost(id) { return sec(id).querySelector('.phone'); }
+function renderPain() { const h = painHost(state.pain.id); let w = h.querySelector('.pm-host'); if (!w) { w = document.createElement('div'); w.className = 'pm-host'; h.appendChild(w); } w.innerHTML = PAIN_VIEW(state.pain.zones, state.pain); }
+function openPain(id) {
+  const v = state.cur || {}; state.pain = { id, level: null, zone: null, out: null, wasPaused: !!state.paused, zones: painZones({ body: v.body || {}, aid: (state.tr && state.tr.aid) || v.aid || null }) };
+  state.paused = true; renderPain();
+}
+function closePain(apply) {
+  const p = state.pain; if (!p) return; const h = painHost(p.id).querySelector('.pm-host'); if (h) h.innerHTML = '';
+  state.pain = null; state.paused = p.wasPaused;
+  if (!apply || !p.out) return toast('בוטל — ממשיכים באימון');
+  const t = state.tr;
+  if (p.id === '18' || p.id === '18d') return toast(p.out.action === 'stop' ? 'הדיווח נשמר ביומן הכאב' : 'הדיווח נשמר — ממשיכים');
+  if (p.out.action === 'reduce' && p.id === '16') { t.painHere = 'yellow'; exRec().lighter = true; t.target = p.out.reps; if (t.rep >= t.target) t.rep = t.target; trRender('ex'); if (t.rep >= t.target) clearInterval(state.trT); return toast('ממשיכים: ' + t.target + ' חזרות'); }
+  if (p.out.action === 'stop') {
+    clearInterval(state.trT);
+    if (p.id === '15') return show('16');
+    t.painHere = 'red'; setDone(true); return toast('התרגיל נעצר — הדיווח נשמר ביומן הכאב');
+  }
+  toast('ממשיכים באימון');
+}
+document.addEventListener('click', (e) => {
+  const p = state.pain; if (!p) return; const host = painHost(p.id).querySelector('.pm-host'); if (!host || !host.contains(e.target)) return;
+  e.stopPropagation();
+  const lv = e.target.closest('[data-lvl]'); if (lv) { p.level = Number(lv.dataset.lvl); return renderPain(); }
+  const z = e.target.closest('[data-zone]'); if (z) { p.zone = p.zone === z.dataset.zone ? null : z.dataset.zone; return renderPain(); }
+  if (e.target.closest('.pm-save')) {
+    if (p.level == null) { host.querySelector('.pm-err').style.display = 'block'; return; }
+    const zoneHe = p.zone ? (p.zones.find(x => x[0] === p.zone) || [])[1] : '';
+    p.out = painOutcome(p.level, { target: (state.tr && state.tr.target) || 8, zone: zoneHe });
+    state.painLog.push({ level: p.level, zone: p.zone, zoneHe, light: p.out.light, exercise: p.id === '15' ? 'חימום' : state.tr.exercises[state.tr.i], at: Date.now() });
+    return renderPain();
+  }
+  if (e.target.closest('.pm-resume')) return closePain(true);
+  if (e.target.closest('.pm-cancel') || e.target.closest('.pm-x') || e.target.classList.contains('pm-back')) return closePain(false);
+}, true);
+function seg06p(label) { const f = $$('section[data-id="06p"] .field').find(x => x.querySelector('label')?.textContent.includes(label)); return f?.querySelector('.seg > .on')?.textContent.trim(); }
+function renderPlan() {
+  const ids = flowNow(); const sp = goalSport(); const v = state.cur || {};
+  const goals = ['technique', 'power', 'strength', 'aerobic', 'weightLoss', 'speed', 'flexibility'].filter(k => state.answers[k] === true);
+  const plan = planFor({ track: state.track, sport: sp, sportName: sp && LABEL[sp] ? LABEL[sp][1] : '', goals, aim: state.track === 'fitness' ? state.aim : null,
+    rehab: ids.includes('08r') ? [...state.rehab] : [], muscles: state.answers.strength ? [...state.muscles] : [], aid: v.aid || null,
+    limitSummary: v.summary || '', fixed: !!state.fix || state.sim === 'custom', body: v.body || {}, days: Number(seg06p('ימי אימון')) || 3, place: seg06p('מקום אימון') || 'בית' });
+  state.plan = plan;
+  sec('11').querySelector('.screen').innerHTML = PLAN_VIEW(plan);
+}
+sec('11').addEventListener('click', (e) => { if (e.target.closest('.plan-start')) show('10b'); });
+// 10 → 10b: the check-in's step 2, built for THIS trainee (the place from 10; the ball / the aids by the track + the body + the aid)
+function renderCheckin() {
+  const v = state.cur || {}; const q = checkinFor({ track: state.track, sport: goalSport(), body: v.body || {}, aid: v.aid || null });
+  const last = state.lastToday; const place = (last && last.place) || seg06p('מקום אימון') || 'בית';
+  state.checkin = { q }; sec('10b').querySelector('.screen').innerHTML = CK_VIEW(q, place, true, 'מאמן', last ? [last.place, last.ball ? 'כדור: ' + last.ball : null, last.aid, last.coach].filter(Boolean).join(' · ') : 'עדיין אין אימון קודם');
+}
+sec('10b').addEventListener('click', (e) => {
+  const o = e.target.closest('.seg > div');
+  if (o) { $$(':scope > div', o.parentNode).forEach(x => x.classList.toggle('on', x === o));
+    if (o.parentNode.classList.contains('ck-aid')) { const n = sec('10b').querySelector('.ck-note'); const t = state.checkin.q.notes[o.textContent.trim()]; n.textContent = t || ''; n.style.display = t ? '' : 'none'; }
+    return; }
+  if (e.target.closest('.ck-back')) return back();
+  if (e.target.closest('.ck-same')) {
+    const last = state.lastToday; if (!last) return toast('עדיין אין אימון קודם — בחר הפעם');
+    const setSeg = (cls, v) => { const g = sec('10b').querySelector('.' + cls); if (!g || !v) return; $$(':scope > div', g).forEach(x => x.classList.toggle('on', x.textContent.trim() === v)); };
+    setSeg('ck-place', last.place); setSeg('ck-ball', last.ball); setSeg('ck-aid', last.aid); setSeg('ck-coach', last.coach);
+    sec('10b').querySelector('.ck-same').classList.add('on'); return toast('הבחירות של הפעם הקודמת מולאו');
+  }
+  if (e.target.closest('.ck-start')) {
+    const val = (c) => sec('10b').querySelector('.' + c + ' > .on')?.textContent.trim();
+    state.today = { place: val('ck-place'), ball: val('ck-ball') || null, aid: val('ck-aid') || null, coach: val('ck-coach') };
+    state.lastToday = state.today; startTraining();
+  }
+});
+function syncProgress(id) {
+  const f = flowNow(); const total = f.length;
+  const n = id === '08h' ? total : id === '08c' ? f.indexOf('08b') + 1 : f.indexOf(id) + 1; if (n < 1) return;
+  const s = sec(id); const bar = s.querySelector('.wz-prog i'); if (bar) bar.style.width = Math.round(n / total * 100) + '%';
+  const meta = s.querySelectorAll('.wz-meta span')[1]; if (meta && !['08c', '08h', '08r'].includes(id)) meta.textContent = 'שאלה ' + n + ' מתוך ' + total;
+}
+function startGoals() {
+  if (state.track === 'rehab_sport' && !state.rehabSport) { openRs(); return; }
+  if (state.track !== 'fitness') state.aim = null;
+  const keep = goalFlow(state.track).map(id => SCREEN_GOAL[id]).concat(state.track === 'fitness' ? ['weightLoss'] : []); for (const k of Object.keys(state.answers)) if (!keep.includes(k)) delete state.answers[k];
+  syncSportQuestion(); show(flowNow()[0]);
+}
+// 07: a sport card selects it; "שיקום עם ענף" opens the WINDOW (the sports the body can do) — the track changes only on אישור
+const rsb = sec('07').querySelector('.rs-back'); let rsPick = null;
+function prevCard() { return state.track === 'rehab_sport' ? 'rehab_sport' : state.sport; }
+function markCard(k) { $$('.sport-list > .opt', sec('07')).forEach(x => x.classList.toggle('on', x.dataset.sport === k)); }
+function openRs() { rsPick = state.rehabSport; $$('[data-rs]', rsb).forEach(c => c.classList.toggle('on', c.dataset.rs === rsPick)); rsb.querySelector('.rs-err').style.display = 'none'; rsb.style.display = 'flex'; }
+function closeRs() { rsb.style.display = 'none'; markCard(prevCard()); }
+sec('07').querySelector('.sport-list').addEventListener('click', (e) => {
+  const o = e.target.closest('.opt'); if (!o) return;
+  if (o.dataset.sport === 'rehab_sport') { markCard('rehab_sport'); openRs(); return; }
+  markCard(o.dataset.sport); state.track = trackOfChoice(o.dataset.sport); state.sport = o.dataset.sport; syncSportQuestion();
+});
+rsb.querySelector('.rs-list').addEventListener('click', (e) => { const c = e.target.closest('[data-rs]'); if (!c) return; rsPick = c.dataset.rs; $$('[data-rs]', rsb).forEach(x => x.classList.toggle('on', x === c)); rsb.querySelector('.rs-err').style.display = 'none'; });
+rsb.querySelector('.rs-ok').addEventListener('click', () => {
+  if (!rsPick) { rsb.querySelector('.rs-err').style.display = 'block'; return; }
+  state.rehabSport = rsPick; state.track = 'rehab_sport'; rsb.style.display = 'none'; markCard('rehab_sport');
+  sec('07').querySelector('.rs-chosen').textContent = 'שיקום + ' + LABEL[rsPick][1] + ' · לשינוי לחץ שוב';
+  syncSportQuestion(); toast('שיקום עם ' + LABEL[rsPick][1]);
+});
+rsb.querySelector('.rs-cancel').addEventListener('click', closeRs); rsb.querySelector('.rs-x').addEventListener('click', closeRs);
+rsb.addEventListener('click', (e) => { if (e.target === rsb) closeRs(); });
+// Esc closes an open window (the rehab-sport window or the scan-report window)
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (state.pain) { closePain(false); return; } if (rsb.style.display !== 'none') closeRs(); const rmb = sec('06').querySelector('.rm-back'); if (rmb && rmb.style.display !== 'none') rmb.style.display = 'none'; });
+$$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
+// 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
+$$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
+const extra = sec('06').querySelector('.extra-in');
+if (extra) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.classList.add('extra-ta'); ta.placeholder = extra.textContent; ta.style.cssText = 'height:64px;padding-top:10px;resize:none;font:inherit;width:100%'; extra.replaceWith(ta); }
+state.scanned = 'dani'; applyScan('dani');
+// "דווח על טעות" (06): the window — what the scan found NOW; the limitation in the trainee's OWN WORDS, read locally (parseLimit)
+// with a live preview of what was understood (clear / unclear → for review); the mobility aid; reset;
+// "שמור והחל" (updates 06 / 07 / 08a + an acknowledgement on 06 — demo only), "סריקה חוזרת" (→ 05), "ביטול"
+state.reports = [];
+const rm = sec('06').querySelector('.rm-back');
+const mkTa = (box, h) => { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = box.textContent; ta.style.cssText = 'height:' + h + 'px;padding-top:10px;resize:none;font:inherit;width:100%'; box.replaceWith(ta); return ta; };
+const limTa = mkTa(rm.querySelector('.rm-limtext'), 46); limTa.classList.add('rm-lim-in');
+const pick = { aid: null, reset: false };
+const parsed = () => parseLimit(limTa.value);
+function showParse() { rm.querySelector('.rm-parse').innerHTML = PARSE_VIEW(parsed(), state.base.summary); }
+function showPick() { $$('[data-aid]', rm).forEach(c => c.classList.toggle('lime', c.dataset.aid === pick.aid)); }
+function openReport() {
+  const v = state.cur; rm.querySelector('.rm-sum').textContent = v.summary; rm.querySelector('.rm-pos').textContent = v.posture; rm.querySelector('.rm-aid').textContent = v.aid || 'ללא';
+  pick.aid = v.aid || 'ללא'; pick.reset = false; showPick(); limTa.value = ''; showParse();
+  rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => limTa.focus(), 50);
+}
+function closeReport() { rm.style.display = 'none'; }
+limTa.addEventListener('input', () => { pick.reset = false; showParse(); });
+$$('[data-aid]', rm).forEach(c => c.addEventListener('click', () => { pick.aid = c.dataset.aid; pick.reset = false; showPick(); }));
+rm.querySelector('.rm-reset').addEventListener('click', () => { const s = SCAN_SIMS[state.scanned]; pick.aid = s.aid || 'ללא'; pick.reset = true; limTa.value = ''; showPick();
+  rm.querySelector('.rm-parse').innerHTML = PARSE_VIEW({ status: 'empty' }, s.summary); toast('אופס לתוצאת הסריקה'); });
+rm.querySelector('.rm-cancel').addEventListener('click', closeReport); rm.querySelector('.rm-x').addEventListener('click', closeReport);
+rm.querySelector('.rm-rescan').addEventListener('click', () => { closeReport(); show('05'); });
+rm.addEventListener('click', (e) => { if (e.target === rm) closeReport(); });
+rm.querySelector('.rm-send').addEventListener('click', () => {
+  const r = parsed(); const v = state.cur;
+  const aidChanged = pick.aid !== (v.aid || 'ללא');
+  if (!pick.reset && r.status === 'empty' && !aidChanged) { rm.querySelector('.rm-err').style.display = 'block'; return; }
+  const scan = SCAN_SIMS[state.scanned];
+  let ack;
+  if (pick.reset) { applyScan(state.scanned); ack = 'חזרנו לתוצאת הסריקה'; }
+  else {
+    const base = r.status === 'ok' ? { ...scan, summary: r.summary, rows: r.rows, body: r.body } : state.base;
+    const fixAid = aidChanged || r.status === 'ok';
+    applyScan(base === scan ? state.scanned : base, fixAid ? { aid: pick.aid } : (state.fix || null));
+    ack = r.status === 'ok' ? 'המערכת הבינה: ' + r.summary.replace(/[.]$/, '') + ' · עזר ניידות: ' + pick.aid
+      : r.status === 'unclear' ? 'המגבלה שתיארת ("' + limTa.value.trim() + '") נשלחה לבדיקה — ' + r.reason + ' הממצאים לא שונו' + (aidChanged ? '; עזר הניידות עודכן: ' + pick.aid : '')
+      : 'עזר הניידות עודכן: ' + pick.aid;
+  }
+  ack += r.status === 'unclear' && !pick.reset ? '.' : ' — הענפים והשאלה הראשונה עודכנו בהתאם.';
+  state.reports.push({ limitText: limTa.value.trim(), understood: r, aid: pick.aid, at: Date.now() }); closeReport();
+  const box = sec('06').querySelector('.rm-ack'); box.querySelector('.rm-ack-txt').textContent = ack; box.style.display = 'flex';
+  toast(r.status === 'unclear' && !pick.reset ? 'הדיווח נקלט — המגבלה נשלחה לבדיקה (בדמו בלבד)' : 'הדיווח נקלט — הסימולציה עודכנה (בדמו בלבד)');
+});
+window.__demo = state;
+// the phone mockup scales down on a narrow screen (390px + the frame = 410px)
+function fitPhones() { const z = Math.min(1, (window.innerWidth - 24) / 410); $$('.phone').forEach(p => { p.style.zoom = z < 1 ? String(z) : ''; }); }
+fitPhones(); window.addEventListener('resize', fitPhones);
+const menuBtn = document.querySelector('.demo-menu-btn'); const side = document.querySelector('.demo-side');
+menuBtn.addEventListener('click', () => { side.classList.toggle('open'); menuBtn.textContent = side.classList.contains('open') ? '✕ סגור את תפריט הדמו' : '☰ תפריט הדמו · מסכים וסימולציות'; });
+side.addEventListener('click', (e) => { if (e.target.closest('[data-jump]') && window.innerWidth <= 700) { side.classList.remove('open'); menuBtn.textContent = '☰ תפריט הדמו · מסכים וסימולציות'; window.scrollTo(0, 0); } });
+show((location.hash || '#01').slice(1), false);
+</script>

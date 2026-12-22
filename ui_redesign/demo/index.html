@@ -95,8 +95,17 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     padding: 10px 16px; border-radius: 14px; font-size: 14px; direction: rtl; box-shadow: 0 0 20px var(--amber-glow); z-index: 99; max-width: 90vw; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .phone .screen { overflow-y: auto; scrollbar-width: none; } .phone .screen::-webkit-scrollbar { display: none; }
+  /* (owner 2026-12-22 — shared with others) on a phone: the side panel is a menu behind a button, the phone mockup fits the width */
+  .demo-menu-btn { display: none; }
+  @media (max-width: 700px) {
+    body { flex-direction: column; align-items: center; gap: 12px; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 24px max(12px, env(safe-area-inset-left, 0px)); }
+    .demo-menu-btn { display: block; width: 100%; max-width: 420px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: right; cursor: pointer; }
+    .demo-side { position: static; width: 100%; max-width: 420px; display: none; }
+    .demo-side.open { display: flex; }
+  }
 </style></head><body>
-<div class="demo-side"><h3>דמו מקומי · מסכים 01 עד 10</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
+<button class="demo-menu-btn" type="button">☰ תפריט הדמו · מסכים וסימולציות</button>
+<div class="demo-side"><h3>דמו · המאמן האישי · כל המסכים</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
 <button data-jump="01">01 · כניסה — בחירה</button><button data-jump="02">02 · כניסת מתאמן</button><button data-jump="03">03 · הרשמה</button><button data-jump="04">04 · פרופיל אישי (פרטים)</button><button data-jump="05">05 · סריקה אנטומית</button><button data-jump="06">06 · תוצאות הסריקה</button><button data-jump="06p">06p · סיום פרופיל</button><button data-jump="07">07 · בחירת ענף</button><button data-jump="08m">08m · מטרות — מסת שריר או חיטוב</button><button data-jump="08a">08a · מטרות — שאלה 1</button><button data-jump="08x">08x · מטרות — שאלה 2</button><button data-jump="08r">08r · מטרות — שיקום</button><button data-jump="08b">08b · מטרות — שאלה 3</button><button data-jump="08c">08c · מטרות — קבוצות שרירים</button><button data-jump="08d">08d · מטרות — שאלה 4</button><button data-jump="08e">08e · מטרות — שאלה 5</button><button data-jump="08f">08f · מטרות — שאלה 6</button><button data-jump="08g">08g · מטרות — שאלה 7</button><button data-jump="08h">08h · מטרות — סיכום</button><button data-jump="11">11 · תוכנית האימונים</button><button data-jump="09">09 · בית</button><button data-jump="10b">10b · הכנה לאימון</button><button data-jump="12p">12p · הערות הפיזיותרפיסט</button><button data-jump="15">15 · אימון — חימום</button><button data-jump="16">16 · אימון — תרגיל</button><button data-jump="18">18 · מנוחה בין סטים</button><button data-jump="18d">18d · כל הסטים הושלמו</button><button data-jump="19">19 · סיכום האימון</button><button data-jump="20">20 · המטפל שלי</button>
 <button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
@@ -1445,5 +1454,11 @@ rm.querySelector('.rm-send').addEventListener('click', () => {
   toast(r.status === 'unclear' && !pick.reset ? 'הדיווח נקלט — המגבלה נשלחה לבדיקה (בדמו בלבד)' : 'הדיווח נקלט — הסימולציה עודכנה (בדמו בלבד)');
 });
 window.__demo = state;
+// the phone mockup scales down on a narrow screen (390px + the frame = 410px)
+function fitPhones() { const z = Math.min(1, (window.innerWidth - 24) / 410); $$('.phone').forEach(p => { p.style.zoom = z < 1 ? String(z) : ''; }); }
+fitPhones(); window.addEventListener('resize', fitPhones);
+const menuBtn = document.querySelector('.demo-menu-btn'); const side = document.querySelector('.demo-side');
+menuBtn.addEventListener('click', () => { side.classList.toggle('open'); menuBtn.textContent = side.classList.contains('open') ? '✕ סגור את תפריט הדמו' : '☰ תפריט הדמו · מסכים וסימולציות'; });
+side.addEventListener('click', (e) => { if (e.target.closest('[data-jump]') && window.innerWidth <= 700) { side.classList.remove('open'); menuBtn.textContent = '☰ תפריט הדמו · מסכים וסימולציות'; window.scrollTo(0, 0); } });
 show((location.hash || '#01').slice(1), false);
 </script></body></html>
