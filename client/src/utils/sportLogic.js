@@ -78,10 +78,15 @@ function getAvailableSportsFromScan(scanData) {
   const protocol = scanData.specialProtocol;
 
   const available = [];
+  // The amputee-football GOALKEEPER is for ARM amputees who stand on two legs (WAFF) — never for a trainee whose scan shows
+  // a LEG limitation (a leg that cannot train, or a below / above-knee amputation). (owner 2026-12-22: a leg amputee was
+  // offered the goalkeeper because its `requires` is empty.) Every other sport keeps its exact previous behaviour.
+  const legLimited = isLegLimited(limbStatus, classification);
 
   for (const [sportKey, sport] of Object.entries(SPORTS)) {
     const reqs = SPORT_REQUIREMENTS[sportKey];
     if (!reqs) continue;
+    if (sportKey === 'footballAmputeeGK' && legLimited) continue;
 
     // Check if all required limbs are trainable
     const meetsRequirements = reqs.requires.every(limbKey => {
@@ -112,8 +117,8 @@ function getAvailableSportsFromScan(scanData) {
     }
   }
 
-  // Arm amputee: ensure amputee GK is available
-  if (classification.includes('ARM_AMPUTEE') || classification.includes('ARM')) {
+  // Arm amputee: ensure amputee GK is available (not when a leg is limited too — see above)
+  if (!legLimited && (classification.includes('ARM_AMPUTEE') || classification.includes('ARM'))) {
     if (!available.find(s => s.key === 'footballAmputeeGK')) {
       available.push(SPORTS.footballAmputeeGK);
     }
@@ -128,6 +133,13 @@ function getAvailableSportsFromScan(scanData) {
   }
 
   return available;
+}
+
+/** Does the scan show a LEG limitation? (a leg that cannot train, or a transtibial / transfemoral classification) */
+export function isLegLimited(limbStatus = {}, classification = '') {
+  const c = String(classification || '').toUpperCase();
+  const legOut = ['left_leg', 'right_leg'].some(k => limbStatus?.[k] && limbStatus[k].canTrain === false);
+  return legOut || c.includes('TRANSTIBIAL') || c.includes('TRANSFEMORAL');
 }
 
 /**
