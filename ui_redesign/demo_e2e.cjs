@@ -152,26 +152,41 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   log.push(`  home bottom bar: scrollable ${bar.scrollable}, scrolled ${bar.moved}`);
   await p.locator('section.cur .tabscroll .track > div', { hasText: 'סטטיסטיקות' }).click(); log.push(`  bar "סטטיסטיקות" → stub: "${await toast()}"`);
   await p.locator('section.cur .avatar').click(); log.push(`  avatar → stub: "${await toast()}"`);
-  await tap('התחל אימון'); await step('"התחל אימון"');
-  await p.locator('section.cur .opt').first().click(); log.push(`  check-in "כמו בפעם הקודמת" → "${await toast()}"`);
-  await p.locator('section.cur .seg > div', { hasText: 'מגרש' }).click();
-  await tap('יאללה לאימון של היום'); await step('check-in "יאללה לאימון של היום"');
+  await tap('התחל אימון'); await step('home "התחל אימון" (straight to the prep screen)');
   const ck = () => p.evaluate(() => [...document.querySelectorAll('section[data-id="10b"] .card')].map(c => c.querySelector('b').textContent + ' [' + [...c.querySelectorAll('.seg > div')].map(x => (x.classList.contains('on') ? '✓' : '') + x.textContent).join('/') + ']').join(' | '));
-  log.push('  10b (amputee football, crutches): ' + (await ck()));
-  log.push('  crutches note: "' + (await p.evaluate(() => document.querySelector('section.cur .ck-note').textContent)) + '"');
-  await p.locator('section.cur .ck-aid > div', { hasText: 'פרוטזה' }).click(); log.push('  aid → פרוטזה: the note hidden ' + (await p.evaluate(() => getComputedStyle(document.querySelector('section.cur .ck-note')).display === 'none')));
+  log.push('  10b: "' + (await p.evaluate(() => document.querySelector('section.cur .ck-same').innerText.split(String.fromCharCode(10)).join(' '))) + '" | ' + (await ck()));
+  await p.locator('section.cur .ck-same').click(); log.push('  "כמו בפעם הקודמת" (first time) → "' + (await toast()) + '"');
+  await p.locator('section.cur .ck-place > div', { hasText: 'מגרש' }).click();
+  await p.locator('section.cur .ck-aid > div', { hasText: 'קביים' }).click(); log.push('  crutches note: "' + (await p.evaluate(() => document.querySelector('section.cur .ck-note').textContent)) + '"');
   await p.locator('section.cur .ck-coach > div', { hasText: 'מאמנת' }).click();
-  await p.locator('section.cur .ck-start').click(); log.push('  "התחל אימון" → "' + (await toast()) + '"');
-  await p.locator('section.cur .ck-back').click(); await p.waitForTimeout(100); await step('"חזרה"');
+  await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('"▶ התחל אימון" (→ the training)');
+  log.push('  15 warm-up: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .chip')].map(c => c.textContent).join(' · '))) + ' | clock ' + (await p.evaluate(() => document.querySelector('section.cur .tr-clock').textContent)) + ' | ' + (await p.evaluate(() => document.querySelector('section.cur .tiny:not(.tr-clock)').parentNode.querySelector('.tr-say').textContent)));
+  await p.waitForTimeout(1300); log.push('  the warm-up counts down → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-clock').textContent)));
+  await p.locator('section.cur .tr-pause').click(); log.push('  ⏸ → "' + (await toast()) + '"'); await p.locator('section.cur .tr-pause').click();
+  await p.locator('section.cur .tr-pain').click(); log.push('  כואב לי → "' + (await toast()) + '"');
+  await p.locator('section.cur .tr-skip').click(); await p.waitForTimeout(150); await step('warm-up done');
+  for (let k = 0; k < 3; k++) {
+    const name = await p.evaluate(() => document.querySelector('section.cur .screen > div[style*="font-size:21px"]').textContent);
+    await p.waitForFunction(() => getComputedStyle(document.querySelector('section.cur .tr-next')).display !== 'none', null, { timeout: 10000 });
+    log.push('  16 ' + (await p.evaluate(() => document.querySelector('section.cur .chip').textContent)) + ': ' + name + ' — reps ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)) + ' → "' + (await p.evaluate(() => document.querySelector('section.cur .tr-next').textContent)) + '"');
+    await p.locator('section.cur .tr-next').click(); await p.waitForTimeout(120);
+  }
+  log.push('  the last "סיום האימון" → "' + (await toast()) + '"');
+  // the entries: the plan's "התחל אימון" (11) → 10b; "כמו בפעם הקודמת" now fills the last check-in
+  await p.locator('[data-jump="11"]').click(); await p.locator('section.cur .plan-start').click(); await p.waitForTimeout(100); await step('plan "התחל אימון"');
+  await p.locator('section.cur .ck-same').click(); log.push('  "כמו בפעם הקודמת" → "' + (await toast()) + '" · ' + (await ck()));
   // other tracks / bodies: general fitness (no ball), rehab only (no ball), wheelchair basketball (chairs), no limitation (no aids)
   const via = async (sim, sportText, label) => {
     if (sim) { await p.locator('[data-sim="' + sim + '"]').click(); await p.waitForTimeout(100); }
     await p.locator('[data-jump="07"]').click(); await p.locator('section[data-id="07"] .opt', { hasText: sportText }).first().click();
-    await p.locator('[data-jump="10"]').click(); await tap('יאללה לאימון של היום'); log.push('  10b ' + label + ': ' + (await ck()));
+    await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(80); log.push('  10b ' + label + ': ' + (await ck()));
   };
   await via(null, 'כושר כללי', '(general fitness)'); await via(null, 'שיקום ושיפור תפקוד', '(rehab only)');
-  await via('chair', 'כדורסל כיסאות גלגלים', '(wheelchair basketball)'); await via('none', 'כדורגל', '(no limitation, football)');
-  await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="10"]').click(); await p.waitForTimeout(100);
+  await via('chair', 'כדורסל כיסאות גלגלים', '(wheelchair basketball)');
+  await p.locator('[data-jump="10b"]').click(); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → the warm-up figure: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-fig circle[r="34"]') ? 'seated (a wheel)' : 'standing')));
+  await via('none', 'כדורגל', '(no limitation, football)');
+  await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(100);
+  log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });
   console.log(log.join('\n')); console.log('errors', errors.length, errors.slice(0, 3));
   await b.close();

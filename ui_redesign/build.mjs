@@ -183,9 +183,10 @@ export const DEMO_PLAN_INPUT = { track: 'sport', sport: 'footballAmputee', sport
 
 // ---------- page 10b — the check-in's step 2 "הכנה לאימון" (the app's DailyCheckIn step 2): where (from 10, changeable), the ball
 // (ball sports only — never rehab only / general fitness), the aids today (by the body — checkinFor.mjs), who coaches; "התחל אימון" ----------
-export function CK_VIEW(q, place = 'בית', ball = true, coach = 'מאמן') {
+export function CK_VIEW(q, place = 'בית', ball = true, coach = 'מאמן', last = 'בית · כדור · קביים · מאמן') {
   const seg = (opts, on, cls) => '<div class="seg ' + cls + '">' + opts.map(o => '<div class="' + (o === on ? 'on' : '') + '">' + o + '</div>').join('') + '</div>';
-  return '<div class="row between"><h1>הכנה לאימון</h1><span class="chip">2/2</span></div><div class="sub">האימון של היום נבנה בדיוק לפי התשובות האלה</div>'
+  return '<div><h1>הכנה לאימון</h1><div class="sub">האימון של היום נבנה בדיוק לפי התשובות האלה</div></div>'
+    + '<div class="opt ck-same" style="padding:11px 14px"><span>✓</span><b>כמו בפעם הקודמת</b><span class="tiny ck-last" style="margin-inline-start:auto">' + last + '</span></div>'
     + '<div class="card col" style="gap:10px"><b>📍 איפה מתאמנים היום?</b>' + seg(['בית', 'חצר', 'מגרש', 'חדר כושר'], place, 'ck-place') + '</div>'
     + (q.ball ? '<div class="card col" style="gap:10px"><b>⚽ יש כדור זמין היום?</b>' + seg(['כן', 'לא'], ball ? 'כן' : 'לא', 'ck-ball') + '</div>' : '')
     + (q.aids ? '<div class="card col" style="gap:10px"><b>🦯 עם איזה עזרים אנחנו היום?</b>' + seg(q.aids, q.pick, 'ck-aid')
@@ -193,6 +194,40 @@ export function CK_VIEW(q, place = 'בית', ball = true, coach = 'מאמן') {
     + '<div class="card col" style="gap:10px"><b>🎽 מי מאמן אותך?</b>' + seg(['מאמן', 'מאמנת', 'בלי דמות'], coach, 'ck-coach') + '</div>'
     + '<div style="flex:1"></div><div class="cta ck-start">▶ התחל אימון</div><span class="link ck-back" style="text-align:center">→ חזרה</span>';
 }
+
+// ---------- THE TRAINING ITSELF (the start of 12–19): 15 the warm-up (counts down — the owner's red line), 16 the exercise.
+// The camera view with the Ghost (the lime dashed figure — the right movement) over the trainee (sky), the coach's line
+// (in the app: live from the AI coach — never a fixed sentence; here a demo text), "כואב לי" always there ----------
+export function TRAIN_VIEW(stage, t) {
+  const aid = t.aid || ''; const chair = aid.includes('כיסא'); const crutches = aid === 'קביים';
+  const fig = (cls, dx) => {
+    const g = '<g class="' + cls + '" transform="translate(' + dx + ',0)">';
+    const head = '<circle cx="60" cy="30" r="12"/>';
+    if (chair) return g + head + '<path d="M60 42v55M60 55l-22 28M60 55l22 28M60 97h30v40"/><circle cx="58" cy="140" r="34"/></g>';
+    const legs = crutches ? '<path d="M60 105l-10 50v36"/>' : '<path d="M60 105l-12 50v36M60 105l12 50v36"/>';
+    const sticks = crutches ? '<path d="M38 88l-8 104M82 88l8 104"/>' : '';
+    return g + head + '<path d="M60 42v63M60 55l-22 33M60 55l22 33"/>' + legs + sticks + '</g>';
+  };
+  const ghost = '<svg viewBox="0 0 120 200" class="tr-fig" style="height:250px;fill:none;stroke-linecap:round;stroke-linejoin:round">'
+    + '<style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style>' + fig('gh', 0) + fig('me', 5) + '</svg>';
+  const ex = t.exercises || []; const i = t.i || 0;
+  const top = stage === 'warm'
+    ? '<div class="row between"><span class="chip amber">🔥 חימום · 5 דק׳</span><span class="chip">🎽 ' + (t.coach || 'מאמן') + '</span></div>'
+    : '<div class="row between"><span class="chip lime">תרגיל ' + (i + 1) + ' מתוך ' + ex.length + '</span><span class="chip">🎽 ' + (t.coach || 'מאמן') + '</span></div><div style="font-size:21px;font-weight:800">' + (ex[i] || '') + '</div>';
+  const hud = stage === 'warm'
+    ? '<div class="hud" style="bottom:12px;justify-content:flex-end"><div style="width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:rgba(11,17,30,.8);border:3px solid var(--amber);font-size:26px;font-weight:800" class="tr-clock">' + (t.clock || '0:30') + '</div></div>'
+    : '<div class="hud" style="bottom:12px"><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">חזרות</span><div style="font-size:26px;font-weight:800"><span class="tr-rep">' + (t.rep || 0) + '</span> <span style="font-size:15px;font-weight:600">מתוך ' + (t.target || 8) + '</span></div></div><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">דיוק</span><div style="font-size:22px;font-weight:800;color:var(--lime)">' + (t.acc || 86) + '%</div></div></div>';
+  const say = stage === 'warm' ? 'נתחיל בחימום קל — סיבובי כתפיים ונשימות, בקצב שלך.' : (t.rep || 0) >= (t.target || 8) ? 'סט מצוין. נשימה, ונמשיך.' : 'יפה — שומרים על הגב ישר, עוד אחת כזו.';
+  return top
+    + '<div class="cam" style="height:300px;display:grid;place-items:center"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span><span class="chip">👻 צללית</span></div>' + ghost + hud + '</div>'
+    + '<div class="card col" style="gap:4px;padding:10px 14px"><div style="font-size:15px">🗣 <span class="tr-say">' + say + '</span></div><div class="tiny" style="color:var(--faint)">כתובית המאמן — באפליקציה חיה מהמאמן; בדמו טקסט לדוגמה</div></div>'
+    + (stage === 'warm' ? '<div class="tiny">הבא: ' + (ex[0] || '') + '</div>' : '')
+    + '<div style="flex:1"></div>'
+    + (stage === 'ex' ? '<div class="cta tr-next" style="display:' + ((t.rep || 0) >= (t.target || 8) ? 'grid' : 'none') + '">' + (i + 1 < ex.length ? 'לתרגיל הבא ←' : 'סיום האימון ←') + '</div>' : '')
+    + '<div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div>'
+    + (stage === 'warm' ? '<span class="link tr-skip" style="text-align:center;font-size:12px">דמו: דלג לסוף הספירה</span>' : '');
+}
+export const DEMO_TRAIN = { exercises: ['מסירות לקיר על קביים', 'שליטה בכדור ברגל המתפקדת', 'בעיטה לשער מעמידה על הקביים'], aid: 'קביים', coach: 'מאמן' };
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
@@ -411,15 +446,13 @@ export const PAGES = [
       <span class="link" style="text-align:center">לתוכנית האימונים המלאה ←</span>
     </div>`, },
 
-  { id: '10', name: 'צ׳ק-אין להיום', flow: 'אימונים', bar: false, body: `
-    <div class="row between"><h1>צ׳ק-אין להיום</h1><span class="chip">1/2</span></div>
-    <div class="opt on" style="padding:11px 14px"><span>✓</span><b>כמו בפעם הקודמת</b><span class="tiny" style="margin-inline-start:auto">בית · כדור · קביים</span></div>
-    <div class="card col" style="gap:10px"><b>איפה מתאמנים היום?</b><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
-    <div style="flex:1"></div>
-    <div class="cta">יאללה לאימון של היום</div>` },
-
-  // 10b — the check-in's step 2 (the shot: the owner's body — amputee football on crutches)
+  // 10b — THE ONE prep screen before training (owner 2026-12-22: the separate 10 removed): like last time, where, the ball,
+  // the aids, the coach (the shot: the owner's body — amputee football on crutches)
   { id: '10b', name: 'הכנה לאימון', flow: 'אימונים', bar: false, body: CK_VIEW(checkinFor({ track: 'sport', sport: 'footballAmputee', body: DEMO, aid: 'קביים' })) },
+
+  // 15 / 16 — the training itself (10b "▶ התחל אימון" → the warm-up → the exercises)
+  { id: '15', name: 'אימון — חימום', flow: 'אימונים', bar: false, body: TRAIN_VIEW('warm', { ...DEMO_TRAIN, clock: '0:24' }) },
+  { id: '16', name: 'אימון — תרגיל', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) },
 ];
 
 { const r7 = PAGES.find(p => p.id === '07r'); const seven = PAGES.find(p => p.id === '07'); r7.body = seven.body.replace(SPORT_LIST(sportsFor(DEMO), 'קביים', sportsFor(DEMO)[0], LABEL), SPORT_LIST(sportsFor(DEMO), 'קביים', 'rehab_sport', LABEL)) + RS_MODAL(sportsFor(DEMO), LABEL, true, 'footballAmputee'); }
