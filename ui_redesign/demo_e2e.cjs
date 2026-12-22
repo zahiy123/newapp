@@ -129,6 +129,25 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   log.push('  summary muscles: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .chip.lime')].map(c => c.textContent).join(', '))));
   log.push('  08s gone: ' + (await p.locator('section[data-id="08s"]').count() === 0));
   await tap('המשך לתוכנית האימונים שלי'); await step('summary → continue');
+  // 11 — THE PLAN from everything chosen (07 / 08 / the scan / 06p) + the home bar with "אימונים" on
+  const planInfo = () => p.evaluate(() => ({
+    chips: [...document.querySelectorAll('section[data-id="11"] .plan-basis .chip')].map(c => c.textContent).join(' · '),
+    limit: [...document.querySelectorAll('section[data-id="11"] .plan-basis .tiny')].map(c => c.textContent).join(' · '),
+    days: [...document.querySelectorAll('section[data-id="11"] .plan-day')].map(d => d.querySelector('b').textContent + ': ' + d.children[1].textContent + ' [' + d.querySelector('.plan-ex').innerText.split(String.fromCharCode(10)).map(x => x.replace('• ', '')).join(', ') + ']').join(' | '),
+    on: document.querySelector('section[data-id="11"] .tabscroll .on')?.textContent }));
+  { const i = await planInfo(); log.push('  PLAN chips: ' + i.chips + ' | ' + i.limit); log.push('  PLAN days: ' + i.days); log.push('  the bar: "' + i.on + '" on'); }
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'אימונים' }).click(); log.push('  bar "אימונים" on the plan → "' + (await toast()) + '"');
+  await p.locator('section.cur .plan-start').click(); log.push('  today\'s "התחל אימון" → ' + (await cur())); await p.locator('[data-jump="11"]').click(); await p.waitForTimeout(100);
+  // the plan follows a change: the prosthesis fix (06r) + 2 days (06p) → the exercises + the chips change
+  await p.locator('[data-jump="06"]').click(); await tap('דווח על טעות'); await p.locator('section.cur [data-aid="פרוטזה"]').click(); await p.locator('section.cur .rs-ok, section.cur .rm-send').first().click(); await p.waitForTimeout(100);
+  await p.locator('[data-jump="06p"]').click(); await p.locator('section.cur .seg > div', { hasText: /^2$/ }).click();
+  await p.locator('[data-jump="11"]').click(); await p.waitForTimeout(100);
+  { const i = await planInfo(); log.push('  after the fix + 2 days → chips: ' + i.chips + ' | ' + i.limit); log.push('    days: ' + i.days); }
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100); await step('bar "בית"');
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'אימונים' }).click(); await p.waitForTimeout(100); await step('home bar "אימונים"');
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100);
+  await tap('לתוכנית האימונים המלאה'); await step('home "לתוכנית האימונים המלאה"');
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100); await step('back home');
   const bar = await p.evaluate(() => { const t = document.querySelector('section.cur .tabscroll .track'); const before = t.scrollLeft; t.scrollBy({ left: -500, behavior: 'instant' }); return { scrollable: t.scrollWidth > t.clientWidth, moved: t.scrollLeft !== before }; });
   log.push(`  home bottom bar: scrollable ${bar.scrollable}, scrolled ${bar.moved}`);
   await p.locator('section.cur .tabscroll .track > div', { hasText: 'סטטיסטיקות' }).click(); log.push(`  bar "סטטיסטיקות" → stub: "${await toast()}"`);

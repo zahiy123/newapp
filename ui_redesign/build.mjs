@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { parseLimit } from './limitParse.mjs';
 import { AIMS, rehabGoals } from './goalsFor.mjs';
+import { planFor } from './planFor.mjs';
 import { sportsFor, LABEL, DEMO } from './eligibility.mjs';   // the sport page: only what the trainee CAN do (the app's own rules)
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -160,6 +161,24 @@ export function RS_MODAL(list, L, open = false, pick = null, nonSport = ['fitnes
     + '<div class="grid2"><div class="cta rs-ok" style="height:48px;font-size:16px">אישור</div><div class="btn rs-cancel">ביטול</div></div>'
     + '</div></div>';
 }
+
+// ---------- page 11 — the full training plan (a demo simulation — planFor.mjs): what it was built from (the sport / track,
+// the aid, the days, the place, the limitation — incl. a manual fix), then a card a day; today's card starts the training ----------
+export function PLAN_VIEW(plan) {
+  const chip = (t, c) => '<span class="chip ' + (c || '') + '">' + t + '</span>';
+  return '<div><h1>תוכנית האימונים שלי</h1><div class="sub">שבוע 1 · נבנתה לפי הענף, המטרות והסריקה שלך</div></div>'
+    + '<div class="card col plan-basis" style="gap:8px"><div class="row" style="flex-wrap:wrap;gap:6px">' + plan.chips.map((t, i) => chip(t, i === 0 ? 'lime' : '')).join('') + '</div>'
+    + (plan.limit ? '<div class="tiny">🔎 ' + plan.limit + '</div>' : '') + (plan.aim ? '<div class="tiny">🎚️ ' + plan.aim + '</div>' : '') + '</div>'
+    + plan.week.map(d => '<div class="card col plan-day' + (d.today ? ' hero' : '') + '" style="gap:8px">'
+      + '<div class="row between"><b style="font-size:15px">יום ' + d.day + '</b>' + (d.today ? chip('היום', 'lime') : chip('⏱ ' + d.minutes + ' דק׳')) + '</div>'
+      + '<div style="font-size:19px;font-weight:800">' + d.icon + ' ' + d.title + '</div>'
+      + (d.note ? '<div class="tiny" style="color:var(--amber)">' + d.note + '</div>' : '')
+      + '<div class="tiny plan-ex">' + d.exercises.map(e => '• ' + e).join('<br>') + '</div>'
+      + (d.today ? '<div class="cta plan-start">▶ התחל אימון · ' + d.minutes + ' דק׳</div>' : '') + '</div>').join('')
+    + '<div class="tiny" style="text-align:center;color:var(--faint)">דמו: התוכנית האמיתית נבנית בשרת לפי אותם נתונים</div><div style="height:84px;flex:none"></div>';
+}
+export const DEMO_PLAN_INPUT = { track: 'sport', sport: 'footballAmputee', sportName: 'כדורגל קטועים', goals: ['technique', 'power', 'strength', 'weightLoss', 'flexibility'],
+  muscles: ['פלג גוף תחתון', 'ליבה'], aid: 'קביים', limitSummary: 'קטיעה ברגל שמאל מתחת לברך.', body: DEMO, days: 3, place: 'בית' };
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
@@ -354,6 +373,9 @@ export const PAGES = [
     </div>
     <div style="flex:1"></div>
     <div class="cta">המשך לתוכנית האימונים שלי</div>` },
+
+  // 11 — the full plan (08h "המשך לתוכנית האימונים שלי" / 09 "לתוכנית האימונים המלאה" / the bar's "אימונים"); the home bar, "אימונים" on
+  { id: '11', name: 'תוכנית האימונים', flow: 'אימונים', bar: 'אימונים', scrollBar: true, tall: 1060, body: PLAN_VIEW(planFor(DEMO_PLAN_INPUT)) },
 
   { id: '09', name: 'בית', flow: 'בית', bar: 'בית', scrollBar: true, body: `
     <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>

@@ -1,0 +1,18 @@
+import { planFor } from './planFor.mjs';
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const dani = { limbs: { left_leg: { canTrain: false }, right_leg: { canTrain: true }, left_arm: { canTrain: true }, right_arm: { canTrain: true } } };
+const a = planFor({ track: 'sport', sport: 'footballAmputee', sportName: 'כדורגל קטועים', goals: ['technique', 'power', 'strength'], muscles: ['פלג גוף תחתון', 'ליבה'], aid: 'קביים', body: dani, days: 3 });
+ok(a.week.length === 3 && a.week[0].today, 'three days, the first is today');
+ok(a.week[0].title === 'טכניקה בכדורגל קטועים' && a.week[0].exercises.includes('מסירות לקיר על קביים'), 'the sport + the crutches shape the technique day');
+ok(a.week[2].exercises.includes('סקוואט על רגל אחת לכיסא'), 'a leg amputee on crutches: a one-leg squat');
+ok(a.chips[0] === '⚽ כדורגל קטועים' && a.chips.includes('🦯 קביים'), 'the chips: the sport + the aid');
+const p = planFor({ track: 'sport', sport: 'footballAmputee', sportName: 'כדורגל קטועים', goals: ['strength'], muscles: ['פלג גוף תחתון'], aid: 'פרוטזה', body: dani, days: 2, limitSummary: 'קטיעה ברגל ימין מעל הברך.', fixed: true });
+ok(p.week[0].exercises.includes('סקוואט עם פרוטזה ליד קיר') && p.limit.endsWith('(עודכן לפי הדיווח שלך)'), 'a manual fix (prosthesis) changes the exercises + is shown');
+const c = planFor({ track: 'sport', sport: 'basketballWheelchair', sportName: 'כדורסל כיסאות גלגלים', goals: ['speed'], aid: 'כיסא גלגלים', body: { wheelchair: true }, days: 3 });
+ok(c.week[0].title === 'מהירות עם הכיסא גלגלים' && c.week[0].exercises.includes('האצות ועצירות עם הכיסא'), 'a wheelchair sport: speed with the wheelchair');
+const r = planFor({ track: 'rehab_sport', sport: 'footballAmputee', sportName: 'כדורגל קטועים', goals: ['technique'], rehab: ['יציבות ושיווי משקל', 'שילוב תנועות הכדורגל קטועים בשיקום'], aid: 'קביים', body: dani, days: 2 });
+ok(r.week[0].title.startsWith('שיקום + ') && r.week[1].exercises.includes('מסירות לקיר על קביים בקצב שיקומי') && r.chips[0] === '🏅 שיקום + כדורגל קטועים', 'rehab + a sport: a rehab block every day + the sport movements');
+const f = planFor({ track: 'fitness', goals: ['strength'], aim: 'mass', muscles: ['כל הגוף'], days: 4 });
+ok(f.week.length === 4 && f.week[0].note === '8–12 חזרות, משקל עולה' && f.aim === 'עלייה במסת שריר', 'fitness + muscle mass shapes the strength days');
+const arm = planFor({ track: 'sport', sport: 'football', sportName: 'כדורגל', goals: ['strength'], muscles: ['פלג גוף עליון'], body: { limbs: { left_arm: { canTrain: true }, right_arm: { canTrain: false } } }, days: 2 });
+ok(arm.week[0].exercises.includes('עבודת גומייה ביד המתפקדת'), 'an arm amputee: the working arm');
