@@ -202,7 +202,7 @@ export function TRAIN_VIEW(stage, t) {
   // (owner 2026-12-22) no coach switch on the screen — the coach chosen on 10b stays the whole session (shown on the caption);
   // the Ghost toggle OUTSIDE the camera; the coach's caption ABOVE the camera (the camera a bit lower); under the camera the NEXT
   // exercise and what it is; the title = the exercise being done NOW (never a general name like "a strength circuit")
-  const aid = t.aid || ''; const chair = aid.includes('כיסא'); const crutches = aid === 'קביים'; const showGhost = t.ghost !== false;
+  const aid = t.aid || ''; const chair = aid.includes('כיסא'); const crutches = aid === 'קביים'; const gm = t.ghostMode || 'normal';   // the Ghost toggle: normal (the start) → small → large → hidden → small …
   const fig = (cls, dx) => {
     const g = '<g class="' + cls + '" transform="translate(' + dx + ',0)">';
     const head = '<circle cx="60" cy="30" r="12"/>';
@@ -211,8 +211,14 @@ export function TRAIN_VIEW(stage, t) {
     const sticks = crutches ? '<path d="M38 88l-8 104M82 88l8 104"/>' : '';
     return g + head + '<path d="M60 42v63M60 55l-22 33M60 55l22 33"/>' + legs + sticks + '</g>';
   };
-  const figs = '<svg viewBox="0 0 120 200" class="tr-fig" style="height:230px;fill:none;stroke-linecap:round;stroke-linejoin:round">'
-    + '<style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style>' + (showGhost ? fig('gh', 0) : '') + fig('me', 5) + '</svg>';
+  const css = '<style>.gh{stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;opacity:.75}.me{stroke:#38bdf8;stroke-width:5}</style>';
+  const svg = (cls, inner, style) => '<svg viewBox="0 0 120 200" class="' + cls + '" style="fill:none;stroke-linecap:round;stroke-linejoin:round;' + style + '">' + css + inner + '</svg>';
+  // the trainee (sky) stays the same size; the Ghost (lime, dashed): normal = over the trainee, small = a thumbnail in the
+  // camera's corner, large = bigger than the trainee, hidden = not drawn
+  const ghostSvg = gm === 'hidden' ? ''
+    : gm === 'small' ? '<div class="tr-ghost-box" style="position:absolute;left:12px;top:52px;padding:6px 8px;border-radius:12px;background:rgba(11,17,30,.75);border:1px solid rgba(163,230,53,.4)">' + svg('tr-gh', fig('gh', 0), 'height:84px;display:block') + '</div>'
+    : svg('tr-gh', fig('gh', 0), 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:' + (gm === 'big' ? 262 : 230) + 'px');
+  const figs = svg('tr-fig', fig('me', 5), 'height:230px') + ghostSvg;
   const ex = t.exercises || []; const i = t.i || 0; const target = t.target || 8; const rep = t.rep || 0;
   const WARM = 'סיבובי כתפיים ונשימות';
   const now = stage === 'warm' ? WARM : (ex[i] || '');
@@ -220,13 +226,13 @@ export function TRAIN_VIEW(stage, t) {
   const who = t.coach === 'מאמנת' ? 'המאמנת' : t.coach === 'בלי דמות' ? 'המאמן (קול בלבד)' : 'המאמן';
   const say = stage === 'warm' ? 'נתחיל בחימום קל — סיבובי כתפיים ונשימות, בקצב שלך.' : rep >= target ? 'סט מצוין. נשימה, ונמשיך.' : 'יפה — שומרים על הגב ישר, עוד אחת כזו.';
   const top = '<div class="row between"><span class="chip ' + (stage === 'warm' ? 'amber' : 'lime') + '">' + (stage === 'warm' ? '🔥 חימום · 5 דק׳' : 'תרגיל ' + (i + 1) + ' מתוך ' + ex.length) + '</span>'
-    + '<span class="chip tr-ghost" style="cursor:pointer;' + (showGhost ? 'border-color:rgba(163,230,53,.5);color:var(--lime)' : '') + '">👻 צללית: ' + (showGhost ? 'מוצגת' : 'מוסתרת') + '</span></div>'
+    + '<span class="chip tr-ghost" data-mode="' + gm + '" style="cursor:pointer;' + (gm !== 'hidden' ? 'border-color:rgba(163,230,53,.5);color:var(--lime)' : '') + '">👻 צללית: ' + ({ normal: 'רגילה', small: 'קטנה', big: 'גדולה', hidden: 'מוסתרת' })[gm] + '</span></div>'
     + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (stage === 'warm' ? 'חימום: ' : '') + now + '</div>';
   const caption = '<div class="card col" style="gap:3px;padding:10px 14px"><div class="tiny" style="color:var(--sky)">🗣 ' + who + '</div><div style="font-size:15px" class="tr-say">' + say + '</div><div class="tiny" style="color:var(--faint)">בדמו טקסט לדוגמה — באפליקציה המאמן מדבר חי</div></div>';
   const hud = stage === 'warm'
     ? '<div class="hud" style="bottom:12px;justify-content:flex-end"><div style="width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:rgba(11,17,30,.8);border:3px solid var(--amber);font-size:24px;font-weight:800" class="tr-clock">' + (t.clock || '0:30') + '</div></div>'
     : '<div class="hud" style="bottom:12px"><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">חזרות</span><div style="font-size:24px;font-weight:800"><span class="tr-rep">' + rep + '</span> <span style="font-size:15px;font-weight:600">מתוך ' + target + '</span></div></div><div style="background:rgba(11,17,30,.8);border-radius:14px;padding:6px 12px"><span class="tiny">דיוק</span><div style="font-size:21px;font-weight:800;color:var(--lime)">' + (t.acc || 86) + '%</div></div></div>';
-  const cam = '<div class="cam" style="height:270px;margin-top:4px;display:grid;place-items:center"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span></div>' + figs + hud + '</div>';
+  const cam = '<div class="cam" style="height:270px;margin-top:4px;display:grid;place-items:center;position:relative"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span></div>' + figs + hud + '</div>';
   const nextCard = '<div class="card row tr-nextup" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:20px">' + (next ? '⏭' : '🏁') + '</span><div class="col" style="gap:2px"><span class="tiny">' + (next ? 'התרגיל הבא' : 'אחרי זה') + '</span><b style="font-size:15px">' + (next || 'סיום האימון וסיכום') + '</b>' + (next ? '<span class="tiny">' + target + ' חזרות · לפי הצללית</span>' : '') + '</div></div>';
   return top + caption + cam + nextCard
     + '<div style="flex:1"></div>'
@@ -482,6 +488,9 @@ export const PAGES = [
   // 15 / 16 — the training itself (10b "▶ התחל אימון" → [12p] → the warm-up → the exercises)
   { id: '15', name: 'אימון — חימום', flow: 'אימונים', bar: false, body: TRAIN_VIEW('warm', { ...DEMO_TRAIN, clock: '0:24' }) },
   { id: '16', name: 'אימון — תרגיל', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) },
+  // the Ghost toggle's other states (shots only): small (a thumbnail in the camera corner) and large
+  { id: '16s', name: 'אימון — צללית קטנה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'small' }) },
+  { id: '16l', name: 'אימון — צללית גדולה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'big' }) },
 ];
 
 { const r7 = PAGES.find(p => p.id === '07r'); const seven = PAGES.find(p => p.id === '07'); r7.body = seven.body.replace(SPORT_LIST(sportsFor(DEMO), 'קביים', sportsFor(DEMO)[0], LABEL), SPORT_LIST(sportsFor(DEMO), 'קביים', 'rehab_sport', LABEL)) + RS_MODAL(sportsFor(DEMO), LABEL, true, 'footballAmputee'); }
