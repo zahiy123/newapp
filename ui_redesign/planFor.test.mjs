@@ -16,3 +16,7 @@ const f = planFor({ track: 'fitness', goals: ['strength'], aim: 'mass', muscles:
 ok(f.week.length === 4 && f.week[0].note === '8–12 חזרות, משקל עולה' && f.aim === 'עלייה במסת שריר', 'fitness + muscle mass shapes the strength days');
 const arm = planFor({ track: 'sport', sport: 'football', sportName: 'כדורגל', goals: ['strength'], muscles: ['פלג גוף עליון'], body: { limbs: { left_arm: { canTrain: true }, right_arm: { canTrain: false } } }, days: 2 });
 ok(arm.week[0].exercises.includes('עבודת גומייה ביד המתפקדת'), 'an arm amputee: the working arm');
+
+const all = [a, p, c, r, f, arm].flatMap(x => x.week.flatMap(d => d.exercises));
+ok(!all.some(e => e.includes('מעגל')), 'no general "circuit" names — only real exercises');
+ok(f.week[0].exercises.includes('סקוואט') && f.week[0].exercises.includes('פלאנק'), '"כל הגוף" → its real exercises');

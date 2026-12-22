@@ -21,7 +21,6 @@ export function planFor(input) {
   };
   const upper = oneArm ? 'עבודת גומייה ביד המתפקדת' : pick({ chair: 'לחיצת כתפיים בגומייה', standing: 'שכיבות סמיכה' });
   const MUSCLE_EX = {
-    'כל הגוף': 'מעגל כוח לכל הגוף',
     'פלג גוף עליון': upper,
     'פלג גוף תחתון': pick({ crutches: 'סקוואט על רגל אחת לכיסא', prosthesis: 'סקוואט עם פרוטזה ליד קיר', standing: 'סקוואט', chair: 'הרמות ברך בישיבה' }),
     'ליבה': pick({ chair: 'רוטציות גו בישיבה', standing: 'פלאנק' }),
@@ -31,9 +30,10 @@ export function planFor(input) {
   const G = {
     technique: ['🎯', 'טכניקה ב' + sportName, TECH[sport] || ['תרגול תנועות הענף']],
     power: ['🚀', 'כוח מתפרץ', pick({ crutches: ['קפיצות קביים קדימה', 'דחיפות מתפרצות מהקביים', 'ספרינט קצר על קביים'], chair: ['האצות כיסא קצרות', 'זריקת כדור כבד מהכיסא'], standing: ['קפיצות סקוואט', 'ספרינטים קצרים', 'זריקת כדור כבד'] })],
-    strength: ['💪', 'כוח', (muscles.filter(m => m !== 'כל הגוף').length ? muscles.filter(m => m !== 'כל הגוף') : ['כל הגוף']).map(m => MUSCLE_EX[m]).filter(Boolean)],
+    // "כל הגוף" = its real exercises (lower + upper + core — what this body can do), never a general "circuit" name
+    strength: ['💪', 'כוח', [...new Set((muscles.filter(m => m !== 'כל הגוף').length ? muscles.filter(m => m !== 'כל הגוף') : ['פלג גוף תחתון', 'פלג גוף עליון', 'ליבה']).map(m => MUSCLE_EX[m]).filter(Boolean))]],
     aerobic: ['🫁', 'כושר אירובי', [pick({ chair: 'דחיפת כיסא מתמשכת 10 דק׳', crutches: 'הליכה מהירה על קביים 10 דק׳', standing: 'ריצה קלה 12 דק׳' })]],
-    weightLoss: ['⚖️', 'שריפת קלוריות', [pick({ chair: 'אינטרוולים 30/30 בכיסא', crutches: 'אינטרוולים 30/30 על קביים', standing: 'אינטרוולים 30/30' }), 'מעגל תרגילים ללא הפסקה']],
+    weightLoss: ['⚖️', 'שריפת קלוריות', [pick({ chair: 'אינטרוולים 30/30 בכיסא', crutches: 'אינטרוולים 30/30 על קביים', standing: 'אינטרוולים 30/30' }), pick({ chair: 'חתירה בגומייה מהכיסא', crutches: 'הרמות ברך על קביים', standing: 'ג׳אמפינג ג׳קס' })]],
     speed: ['⚡', speedName, [pick({ chair: 'האצות ועצירות עם הכיסא', crutches: 'שינויי כיוון על קביים', standing: 'ספרינטים וסלאלום' })]],
     flexibility: ['🤸', 'גמישות', ['מתיחות דינמיות', 'טווחי תנועה לכתפיים ולירכיים']],
   };
