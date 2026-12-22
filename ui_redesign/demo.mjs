@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST } from './build.mjs';
+import { trackOfChoice, isSportTrack, goalFlow, sportGoalQ, NON_SPORT } from './goalsFor.mjs';
 import { parseLimit } from './limitParse.mjs';
 import { sportsFor, LABEL } from './eligibility.mjs';
 
@@ -20,7 +21,7 @@ export const WIRES = [
   ['05', 'ביטול', 'back'],
   ['06', 'מאשר', 'go:06p'],
   ['06p', 'שמור', 'go:07'], ['06', 'דווח על טעות', 'modal:report'],
-  ['07', 'המשך', 'go:08a'],
+  ['07', 'המשך', 'goals:start'],
   ['08c', 'המשך', 'go:08d'],
   ['08h', 'המשך לתוכנית האימונים שלי', 'go:09'],
   ['09', 'התחל אימון', 'go:10'], ['09', 'לתוכנית האימונים המלאה', 'stub:עמוד "אימונים" (11) עוד לא בנוי'],
@@ -40,11 +41,13 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 4 | — | **אין שדה לפציעה או מגבלה נוספת** (ב-preview: "פציעה או מגבלה נוספת" ב-06, לפני "מאשר" / "דווח על טעות"; ב-06p כבר אין את "מה זיהתה הסריקה" ואת ההערות) | **נוסף ב-preview בלבד.** ביישום יידרשו שדה חדש בפרופיל ושינוי ב-Profile.jsx, באישור. ⚠ בטיחות: כאב לא נכתב כטקסט חופשי; באפליקציה יש לו חלון משלו (אזור ודירוג 0–10), ולכן ההערה לא תחליף אותו |
 | 5 | מגדר כשלוש לחצנים | מגדר כרשימה נפתחת (--- / זכר / נקבה / אחר) | עיצוב בלבד, אותן אפשרויות |
 | 6 | — | בסריקה יש שלב "האם זה נכון?" (זיהוי מנח: עומד / כיסא / קביים) | עדיין לא בדמו (06ב במפה) |
-| 7 | — | מסלול שיקום (RehabSelection) לפני הענף, למסלולי שיקום | עדיין לא בדמו (06ג במפה) |
+| 7 | — | מסלול שיקום (RehabSelection.jsx): "שיקום בלבד" / "שיקום + ענף", ובו בחירת ענף מתוך הענפים שהסריקה מתירה, בלי כושר ושיקום. המסך נפתח **אחרי** בחירת "שיקום" בדף הענף | **ב-preview (22.12):** "שיקום עם ענף" ככרטיס ב-07 עצמו, ובבחירה בו נפתחת בחירת ענף לפי אותו סינון. ביישום: להחליט אם לאחד את RehabSelection לתוך דף הענף, באישור |
 | 8 | 06: "מאשר" הוביל לבחירת ענף | אחרי הסריקה בא שלב הפרופיל, ורק אחריו הענף | **תוקן:** "מאשר" מוביל ל-06p, ו"שמור" ב-06p מוביל ל-07 |
 | 9 | 06p הציג שוב את חמשת הפרטים, כמו האפליקציה | Profile.jsx (שלב 3) מציג שוב שם, מגדר, גיל, גובה ומשקל לעריכה. אותו מסך משמש גם ל"עריכת פרופיל" (/profile) | **בחירה של זהי (22.12):** ב-06p אין את חמשת הפרטים, כדי שלא יופיעו פעמיים. ביישום: להסתיר אותם רק בזרימת ההרשמה ולהשאיר אותם בעריכת הפרופיל, באישור |
 
 | 10 | "דווח על טעות" היה stub | באפליקציה אין טופס דיווח על טעות בסריקה; יש רק "סריקה חוזרת" | **ב-preview:** חלון עם מה שהסריקה זיהתה כרגע, תיאור המגבלה **בטקסט חופשי** עם פיענוח מקומי ותצוגה של מה שהובן (ברור / לא ברור, ואז לבדיקה), עזר ניידות, איפוס, טקסט חופשי, "שמור והחל" / "סריקה חוזרת" / "ביטול", ושורת התייחסות ב-06. ⚠ ביישום: באפליקציה הממצאים מגיעים **רק** מהסריקה; תיקון ידני שמשנה אותם (והענפים שנגזרים מהם) דורש החלטה שלך ומקום לשמור את הדיווח. הפיענוח בדמו הוא רשימת מילים מקומית; ביישום אפשר מודל שפה, אבל עם אישור ובדיקה |
+
+| 11 | שאלון המטרות היה זהה לכל בחירה | המטרות נקבעות לפי המסלול (trackGoals.js): ענף: מהירות / כוח מתפרץ / טכניקה / זריזות (לענפים מותאמים: שיווי משקל וליבה, פלג גוף עליון); כושר: כוח / סיבולת / ניידות; שיקום: חיזוק ממוקד / יציבות / טווח תנועה; שיקום + ענף: מטרות השיקום + "שילוב כלי הענף בשיקום" | **ב-preview (22.12):** כושר כללי ושיקום בלבד: בלי שיפור טכניקה ובלי מטרה ענפית. ענף ממשי ושיקום עם ענף: שיפור טכניקה + שאלה ענפית חדשה (08s). ⚠ השאלון בדמו עדיין שש המטרות הכלליות; ביישום להשתמש ברשימות של trackGoals |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -54,10 +57,10 @@ export const BAR_STUBS = { 'אימונים': 'עמוד "אימונים" (11)', '
 export const OTHER_STUBS = [['06', 'דווח על טעות → "שלח"', 'חלון אמיתי: תיקון הבעיה מעדכן את הסימולציה המקומית (06 / 06p / 07 / 08a) ושורת התייחסות ב-06; שום דבר לא נשלח לשרת'], ['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
 
 // the goals questionnaire: yes / no → the next screen; strength yes → the muscles
-const WIZARD = { '08a': ['technique', '08b'], '08b': ['strength', '08d'], '08d': ['aerobic', '08e'], '08e': ['weightLoss', '08f'], '08f': ['speed', '08g'], '08g': ['flexibility', '08h'] };
-const GOAL_HE = { technique: ['🎯', 'שיפור טכניקה'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
+const WIZARD = { '08a': ['technique', '08s'], '08s': ['sportGoal', '08b'], '08b': ['strength', '08d'], '08d': ['aerobic', '08e'], '08e': ['weightLoss', '08f'], '08f': ['speed', '08g'], '08g': ['flexibility', '08h'] };
+const GOAL_HE = { technique: ['🎯', 'שיפור טכניקה'], sportGoal: ['🏅', 'מטרה ענפית'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
 
-const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08a', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '09', '10'];
+const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08a', '08s', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '09', '10'];
 const pages = ORDER.map(id => PAGES.find(p => p.id === id)).filter(Boolean);
 
 const css = readFileSync(join(here, 'kit.css'), 'utf8');
@@ -85,10 +88,12 @@ ${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...
 <div class="toast" id="toast"></div>
 <script>
 const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)};
-const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null };
+const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null, track: 'sport', rehabSport: null };
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
+const SPORT_LIST = ${SPORT_LIST.toString()};
+const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const sportGoalQ = ${sportGoalQ.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
 let toastT = 0;
@@ -100,11 +105,12 @@ function show(id, push = true) {
   $$('[data-jump]').forEach(b => b.classList.toggle('cur', b.dataset.jump === id));
   history.replaceState(null, '', '#' + id);
   if (id === '05') runScan();
+  syncProgress(id);
   if (id === '08h') renderSummary();
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
-function act(a) { if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
+function act(a) { if (a === 'goals:start') return startGoals(); if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
 // wire the taps by their text (the screens are the mockups' own markup)
 for (const [id, text, a] of WIRES) {
   const s = sec(id); if (!s) continue;
@@ -120,10 +126,11 @@ $$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('c
 
 const same = $$('section[data-id="10"] .opt')[0]; if (same) same.addEventListener('click', () => { same.classList.toggle('on'); toast(same.classList.contains('on') ? 'הבחירות של הפעם הקודמת מולאו' : 'בחר מחדש'); });
 // the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
-for (const [id, [goal, next]] of Object.entries(WIZARD)) {
+const nextOf = (id) => { const f = goalFlow(state.track); const i = f.indexOf(id === '08c' ? '08b' : id); return f[i + 1] || '08h'; };
+for (const [id, [goal]] of Object.entries(WIZARD)) {
   const s = sec(id); if (!s) continue;
-  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : next); });
-  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(next); });
+  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : nextOf(id)); });
+  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(nextOf(id)); });
 }
 $$('.wz-back').forEach(b => { b.dataset.tap = 'back'; b.addEventListener('click', back); });
 function syncMuscles() { $$('section[data-id="08c"] .g8-row').forEach(r => r.classList.toggle('on', state.muscles.has(r.children[1].textContent.trim()))); countMuscles(); }
@@ -131,7 +138,8 @@ function countMuscles() { const n = state.muscles.size; const t = $$('section[da
 $$('section[data-id="08c"] .g8-row').forEach(r => r.addEventListener('click', () => { const t = r.children[1].textContent.trim(); state.muscles.has(t) ? state.muscles.delete(t) : state.muscles.add(t); syncMuscles(); }));
 function renderSummary() {
   const box = $$('section[data-id="08h"] .card')[0]; if (!box) return;
-  const rows = Object.entries(GOAL_HE).map(([k, [e, t]]) => { const on = state.answers[k] === true; return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + (on ? '✓ כן' : (k in state.answers ? 'לא' : '—')) + '</span></div>'; }).join('');
+  const flowGoals = goalFlow(state.track).map(id => WIZARD[id][0]);
+  const rows = Object.entries(GOAL_HE).filter(([k]) => flowGoals.includes(k)).map(([k, [e, t]]) => { const on = state.answers[k] === true; return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + (on ? '✓ כן' : (k in state.answers ? 'לא' : '—')) + '</span></div>'; }).join('');
   const m = state.answers.strength ? '<div class="divider" style="margin:4px 0"></div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span>' + ([...state.muscles].map(x => '<span class="chip lime">' + x + '</span>').join('') || '<span class="tiny">לא נבחרו</span>') + '</div>' : '';
   box.innerHTML = rows + m;
 }
@@ -155,12 +163,38 @@ function applyScan(key, fix) {
   const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
   s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
   const list = sportsFor(v.body); state.sport = list[0];
-  sec('07').querySelector('.sport-list').innerHTML = list.map((k, i) => '<div class="opt ' + (i === 0 ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b>' + (k === 'footballAmputee' && v.aid === 'קביים' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : '') + '</div></div>').join('');
+  state.track = 'sport'; state.rehabSport = null; sec('07').querySelector('.sport-list').innerHTML = SPORT_LIST(list, v.aid, list[0], LABEL);
   syncSportQuestion();
   $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === state.scanned));
 }
-function syncSportQuestion() { const q = sec('08a').querySelector('.wz-q'); if (q && state.sport) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[state.sport][1] + '?'; }
-sec('07').querySelector('.sport-list').addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on'); state.sport = o.dataset.sport; syncSportQuestion(); });
+// the sport the goals talk about: the chosen sport, or (rehab with a sport) the sport picked for the rehab
+function goalSport() { return state.track === 'rehab_sport' ? state.rehabSport : state.sport; }
+function syncSportQuestion() {
+  const sp = goalSport(); if (!sp || !LABEL[sp]) return;
+  const q = sec('08a').querySelector('.wz-q'); if (q) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[sp][1] + '?';
+  const [sq, sh] = sportGoalQ(sp, LABEL[sp][1], state.track); const s8 = sec('08s'); s8.querySelector('.wz-q').textContent = sq; s8.querySelector('.wz-hint').textContent = sh;
+}
+function syncProgress(id) {
+  const f = goalFlow(state.track); const total = f.length;
+  const n = id === '08h' ? total : id === '08c' ? f.indexOf('08b') + 1 : f.indexOf(id) + 1; if (n < 1) return;
+  const s = sec(id); const bar = s.querySelector('.wz-prog i'); if (bar) bar.style.width = Math.round(n / total * 100) + '%';
+  const meta = s.querySelectorAll('.wz-meta span')[1]; if (meta && !['08c', '08h'].includes(id)) meta.textContent = 'שאלה ' + n + ' מתוך ' + total;
+}
+function startGoals() {
+  if (state.track === 'rehab_sport' && !state.rehabSport) { toast('בחר באיזה ענף לשלב בשיקום'); sec('07').querySelector('.rs-pick').scrollIntoView({ block: 'center' }); return; }
+  const keep = goalFlow(state.track).map(id => WIZARD[id][0]); for (const k of Object.keys(state.answers)) if (!keep.includes(k)) delete state.answers[k];
+  syncSportQuestion(); show(goalFlow(state.track)[0]);
+}
+sec('07').querySelector('.sport-list').addEventListener('click', (e) => {
+  const rs = e.target.closest('[data-rs]');
+  if (rs) { state.rehabSport = rs.dataset.rs; $$('[data-rs]', sec('07')).forEach(c => c.classList.toggle('lime', c === rs)); syncSportQuestion(); return; }
+  const o = e.target.closest('.opt'); if (!o) return;
+  $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on');
+  state.track = trackOfChoice(o.dataset.sport); if (state.track !== 'rehab_sport') state.sport = o.dataset.sport;
+  const pick = sec('07').querySelector('.rs-pick'); pick.style.display = state.track === 'rehab_sport' ? 'flex' : 'none';
+  if (state.track === 'rehab_sport') pick.scrollIntoView({ block: 'nearest' });
+  syncSportQuestion();
+});
 $$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
 // 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });

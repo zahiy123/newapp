@@ -62,9 +62,26 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('[data-sim="chair"]').click(); await p.waitForTimeout(150);
   log.push(`  SIM chair → ${await p.evaluate(() => document.querySelector('section[data-id="06"] .scan-posture').textContent + ' / ' + document.querySelector('section[data-id="06"] .scan-aid').textContent)} → 07: ${await p.evaluate(() => [...document.querySelectorAll('section[data-id="07"] .opt b')].map(b => b.textContent).join(', '))}`);
   await p.locator('[data-sim="dani"]').click(); await p.waitForTimeout(150);
-  await p.locator('section.cur .opt', { hasText: 'כושר כללי' }).click(); log.push(`  sport → selected: ${await p.evaluate(() => document.querySelector('section.cur .opt.on b').textContent)} → 08a: ${await p.evaluate(() => document.querySelector('section[data-id="08a"] .wz-q').textContent)}`);
+  // 07 → the goals by the choice: fitness / rehab only → no technique; a sport / rehab WITH a sport → technique + the sport goal
+  const qtxt = () => p.evaluate(() => document.querySelector('section.cur .wz-q')?.textContent || '');
+  const meta = () => p.evaluate(() => document.querySelectorAll('section.cur .wz-meta span')[1]?.textContent || '');
+  const pickSport = (t) => p.locator('section[data-id="07"] .opt', { hasText: t }).first().click();
+  for (const t of ['כושר כללי', 'שיקום ושיפור תפקוד']) {
+    await pickSport(t); await tap('המשך'); log.push(`  "${t}" → continue → ${await cur()} ("${await qtxt()}" · ${await meta()})`);
+    await p.locator('section.cur .wz-back').click(); await p.waitForTimeout(100);
+  }
+  await pickSport('שיקום עם ענף'); log.push(`  "שיקום עם ענף" → the pick: ${await p.evaluate(() => [...document.querySelectorAll('section[data-id="07"] [data-rs]')].map(c => c.textContent.trim()).join(', '))}`);
+  await tap('המשך'); log.push(`  no sport picked → "${await toast()}" (still ${await cur()})`);
+  await p.locator('section[data-id="07"] [data-rs="footballAmputee"]').click(); await tap('המשך');
+  log.push(`  rehab + כדורגל קטועים → ${await cur()}: "${await qtxt()}" · ${await meta()}`);
+  await p.locator('section.cur .wz-no').click(); await p.waitForTimeout(100); log.push(`  → ${await cur()}: "${await qtxt()}"`);
+  await p.locator('section.cur .wz-back').click(); await p.waitForTimeout(100); await p.locator('section.cur .wz-back').click(); await p.waitForTimeout(100);
+  await pickSport('כדורגל קטועים'); log.push(`  sport → selected: ${await p.evaluate(() => document.querySelector('section[data-id="07"] .opt.on b').textContent)} (the pick hidden: ${await p.evaluate(() => getComputedStyle(document.querySelector('section[data-id="07"] .rs-pick')).display === 'none')})`);
   await tap('המשך'); await step('sport → continue');
+  log.push(`  08a: "${await qtxt()}" · ${await meta()}`);
   await p.locator('section.cur .wz-yes').click(); await p.waitForTimeout(150); await step('technique: כן');
+  log.push(`  08s: "${await qtxt()}" · ${await meta()}`);
+  await p.locator('section.cur .wz-yes').click(); await p.waitForTimeout(150); await step('sport goal: כן');
   await p.locator('section.cur .wz-yes').click(); await p.waitForTimeout(150); await step('strength: כן (opens the muscles)');
   await p.locator('section.cur .g8-row', { hasText: 'כתפיים וידיים' }).click(); await p.locator('section.cur .g8-row', { hasText: 'ליבה' }).click();
   log.push(`  muscles → ${await p.evaluate(() => [...document.querySelectorAll('section.cur .g8-row.on')].map(r => r.children[1].textContent).join(', '))} | ${await p.evaluate(() => document.querySelector('section.cur .wz-auto').textContent)}`);

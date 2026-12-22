@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { parseLimit } from './limitParse.mjs';
+import { goalFlow, sportGoalQ, NON_SPORT } from './goalsFor.mjs';
 import { sportsFor, LABEL, DEMO } from './eligibility.mjs';   // the sport page: only what the trainee CAN do (the app's own rules)
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -139,6 +140,18 @@ export const REPORT_MODAL = (open = false, sim = 'dani', ex = null) => { const v
 // the acknowledgement on 06 after a report (hidden until one is sent — demo only)
 export const REPORT_ACK = `<div class="card col rm-ack" style="gap:4px;display:none;border-color:rgba(163,230,53,.45)"><b style="font-size:14px">📝 הדיווח שלך נקלט</b><div class="tiny rm-ack-txt"></div><div class="tiny" style="color:var(--faint)">נשמר בדמו בלבד — לא נשלח לשרת</div></div>`;
 
+// ---------- page 07's list: the sports the body can do + "שיקום עם ענף" (rehab + an adapted sport — the app's rehab_sport track);
+// choosing it opens a pick of the SAME filtered sports, without fitness / rehab (the app's RehabSelection NON_SPORT_KEYS) ----------
+export function SPORT_LIST(list, aid, sel, L, rsSport = null, nonSport = ['fitness', 'rehab']) {
+  const card = (k, ic, name, sub) => '<div class="opt ' + (k === sel ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + ic + '</div><div><b>' + name + '</b>' + (sub ? '<div class="tiny">' + sub + '</div>' : '') + '</div></div>';
+  const sports = list.filter(k => !nonSport.includes(k));
+  return list.map(k => card(k, L[k][0], L[k][1], k === 'footballAmputee' && aid === 'קביים' ? 'על קביים · הרגל המתפקדת' : '')).join('')
+    + card('rehab_sport', '🏅', 'שיקום עם ענף', 'שיקום קודם, עם כלי הענף שלך')
+    + '<div class="card col rs-pick" style="gap:8px;display:' + (sel === 'rehab_sport' ? 'flex' : 'none') + ';border-color:rgba(56,189,248,.45)"><b style="font-size:14px">באיזה ענף לשלב בשיקום?</b>'
+    + '<div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה</div><div class="rs-list" style="display:flex;flex-wrap:wrap;gap:6px">'
+    + sports.map(k => '<span class="chip ' + (k === rsSport ? 'lime' : '') + '" data-rs="' + k + '" style="cursor:pointer">' + L[k][0] + ' ' + L[k][1] + '</span>').join('') + '</div></div>';
+}
+
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
   { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
@@ -250,7 +263,16 @@ export const PAGES = [
     <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
     <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
     <div class="col sport-list" style="gap:9px">
-      ${sportsFor(DEMO).map((k, i) => `<div class="opt ${i === 0 ? 'on' : ''}"><div class="ic">${LABEL[k][0]}</div><div><b>${LABEL[k][1]}</b>${k === 'footballAmputee' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : ''}</div></div>`).join('')}
+      ${SPORT_LIST(sportsFor(DEMO), 'קביים', sportsFor(DEMO)[0], LABEL)}
+    </div>
+    <div style="flex:1"></div><div class="cta">המשך</div>` },
+
+  // 07r — "שיקום עם ענף" chosen: the pick of the sports the scan allows opens (the shot; in the demo it opens on the tap)
+  { id: '07r', name: 'בחירת ענף — שיקום עם ענף', flow: 'פרופיל', bar: false, tall: 900, body: `
+    ${steps(3)}
+    <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
+    <div class="col sport-list" style="gap:9px">
+      ${SPORT_LIST(sportsFor(DEMO), 'קביים', 'rehab_sport', LABEL, 'footballAmputee')}
     </div>
     <div style="flex:1"></div><div class="cta">המשך</div>` },
 
@@ -259,15 +281,17 @@ export const PAGES = [
   // The goals = the app's own six (sportLogic.js GOALS; he.json labels); a goal the body cannot train is skipped (not shown).
   ...[
     // (the sport he already chose on page 07 — the same source: the first sport he can do, selected there)
+    // a REAL sport or rehab WITH a sport → technique + the sport goal (08s); general fitness / rehab only → they are skipped (goalsFor.mjs)
     ['08a', 'technique', '🎯', `האם אתה רוצה שיפור טכניקה ב${LABEL[sportsFor(DEMO)[0]][1]}?`, 'דיוק, תזמון ותנועה נכונה בענף שלך', 1],
-    ['08b', 'strength', '💪', 'האם אחת המטרות שלך היא כוח?', 'ב"כן" נבחר יחד אילו קבוצות שרירים לחזק', 2],
-    ['08d', 'aerobic', '🫁', 'האם אחת המטרות שלך היא כושר אירובי?', 'סיבולת, נשימה ויכולת להחזיק לאורך זמן', 3],
-    ['08e', 'weightLoss', '⚖️', 'האם אחת המטרות שלך היא ירידה במשקל?', 'אימונים שמעלים את ההוצאה האנרגטית', 4],
-    ['08f', 'speed', '⚡', 'האם אחת המטרות שלך היא מהירות?', 'זריזות, תגובה ושינויי כיוון', 5],
-    ['08g', 'flexibility', '🤸', 'האם אחת המטרות שלך היא גמישות?', 'טווחי תנועה וגמישות במפרקים', 6],
+    ['08s', 'sportGoal', '🏅', sportGoalQ(sportsFor(DEMO)[0], LABEL[sportsFor(DEMO)[0]][1], 'sport')[0], sportGoalQ(sportsFor(DEMO)[0], LABEL[sportsFor(DEMO)[0]][1], 'sport')[1], 2],
+    ['08b', 'strength', '💪', 'האם אחת המטרות שלך היא כוח?', 'ב"כן" נבחר יחד אילו קבוצות שרירים לחזק', 3],
+    ['08d', 'aerobic', '🫁', 'האם אחת המטרות שלך היא כושר אירובי?', 'סיבולת, נשימה ויכולת להחזיק לאורך זמן', 4],
+    ['08e', 'weightLoss', '⚖️', 'האם אחת המטרות שלך היא ירידה במשקל?', 'אימונים שמעלים את ההוצאה האנרגטית', 5],
+    ['08f', 'speed', '⚡', 'האם אחת המטרות שלך היא מהירות?', 'זריזות, תגובה ושינויי כיוון', 6],
+    ['08g', 'flexibility', '🤸', 'האם אחת המטרות שלך היא גמישות?', 'טווחי תנועה וגמישות במפרקים', 7],
   ].map(([id, , icon, q, hint, n]) => ({ id, name: `מטרות — שאלה ${n}`, flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
     ${steps(4)}
-    ${wizTop(n, 6)}
+    ${wizTop(n, 7)}
     <div class="wz-card" dir="rtl">
       <div class="wz-icon">${icon}</div>
       <div class="wz-q">${q}</div>
@@ -279,7 +303,7 @@ export const PAGES = [
 
   { id: '08c', name: 'מטרות — קבוצות שרירים', flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
     ${steps(4)}
-    ${wizTop(2, 6, 'כוח · בחירת שרירים')}
+    ${wizTop(3, 7, 'כוח · בחירת שרירים')}
     <div dir="rtl"><div class="wz-q" style="text-align:right;font-size:22px">אילו שרירים תרצה לחזק?</div><div class="sub">ניתן לבחור כמה</div></div>
     <div class="g8-list" dir="rtl">
       ${MUSCLES.map(([t, on, svg]) => `<div class="g8-row ${on ? 'on' : ''}"><span class="ico">${svg}</span><span>${t}</span><span class="box">✓</span></div>`).join('')}
@@ -290,10 +314,10 @@ export const PAGES = [
 
   { id: '08h', name: 'מטרות — סיכום', flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
     ${steps(4)}
-    ${wizTop(6, 6, 'סיכום')}
+    ${wizTop(7, 7, 'סיכום')}
     <div dir="rtl"><h1>המטרות שלך</h1><div class="sub">אפשר לחזור ולשנות כל תשובה</div></div>
     <div class="card col" style="gap:8px" dir="rtl">
-      ${[['🎯', 'שיפור טכניקה', 1], ['💪', 'כוח', 1], ['🫁', 'כושר אירובי', 0], ['⚖️', 'ירידה במשקל', 0], ['⚡', 'מהירות', 1], ['🤸', 'גמישות', 0]]
+      ${[['🎯', 'שיפור טכניקה', 1], ['🏅', 'מטרה ענפית', 1], ['💪', 'כוח', 1], ['🫁', 'כושר אירובי', 0], ['⚖️', 'ירידה במשקל', 0], ['⚡', 'מהירות', 1], ['🤸', 'גמישות', 0]]
         .map(([e, t, on]) => `<div class="wz-sum ${on ? 'on' : ''}"><span class="e">${e}</span><span>${t}</span><span class="v">${on ? '✓ כן' : 'לא'}</span></div>`).join('')}
       <div class="divider" style="margin:4px 0"></div>
       <div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span><span class="chip lime">פלג גוף תחתון</span><span class="chip lime">ליבה</span></div>

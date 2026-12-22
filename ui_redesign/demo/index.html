@@ -96,7 +96,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .phone .screen { overflow-y: auto; scrollbar-width: none; } .phone .screen::-webkit-scrollbar { display: none; }
 </style></head><body>
 <div class="demo-side"><h3>דמו מקומי · מסכים 01 עד 10</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
-<button data-jump="01">01 · כניסה — בחירה</button><button data-jump="02">02 · כניסת מתאמן</button><button data-jump="03">03 · הרשמה</button><button data-jump="04">04 · פרופיל אישי (פרטים)</button><button data-jump="05">05 · סריקה אנטומית</button><button data-jump="06">06 · תוצאות הסריקה</button><button data-jump="06p">06p · סיום פרופיל</button><button data-jump="07">07 · בחירת ענף</button><button data-jump="08a">08a · מטרות — שאלה 1</button><button data-jump="08b">08b · מטרות — שאלה 2</button><button data-jump="08c">08c · מטרות — קבוצות שרירים</button><button data-jump="08d">08d · מטרות — שאלה 3</button><button data-jump="08e">08e · מטרות — שאלה 4</button><button data-jump="08f">08f · מטרות — שאלה 5</button><button data-jump="08g">08g · מטרות — שאלה 6</button><button data-jump="08h">08h · מטרות — סיכום</button><button data-jump="09">09 · בית</button><button data-jump="10">10 · צ׳ק-אין להיום</button>
+<button data-jump="01">01 · כניסה — בחירה</button><button data-jump="02">02 · כניסת מתאמן</button><button data-jump="03">03 · הרשמה</button><button data-jump="04">04 · פרופיל אישי (פרטים)</button><button data-jump="05">05 · סריקה אנטומית</button><button data-jump="06">06 · תוצאות הסריקה</button><button data-jump="06p">06p · סיום פרופיל</button><button data-jump="07">07 · בחירת ענף</button><button data-jump="08a">08a · מטרות — שאלה 1</button><button data-jump="08s">08s · מטרות — שאלה 2</button><button data-jump="08b">08b · מטרות — שאלה 3</button><button data-jump="08c">08c · מטרות — קבוצות שרירים</button><button data-jump="08d">08d · מטרות — שאלה 4</button><button data-jump="08e">08e · מטרות — שאלה 5</button><button data-jump="08f">08f · מטרות — שאלה 6</button><button data-jump="08g">08g · מטרות — שאלה 7</button><button data-jump="08h">08h · מטרות — סיכום</button><button data-jump="09">09 · בית</button><button data-jump="10">10 · צ׳ק-אין להיום</button>
 <button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
 <button data-sim="dani">קטיעת רגל שמאל מתחת לברך · קביים</button><button data-sim="arm">קטיעת יד ימין מתחת למרפק</button><button data-sim="chair">כיסא גלגלים (שתי הרגליים)</button><button data-sim="none">ללא מגבלה</button></div>
@@ -214,7 +214,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
     <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
     <div class="col sport-list" style="gap:9px">
-      <div class="opt on"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div><div class="opt "><div class="ic">🏀</div><div><b>כדורסל כיסאות גלגלים</b></div></div><div class="opt "><div class="ic">🎾</div><div><b>טניס כיסאות גלגלים</b></div></div><div class="opt "><div class="ic">💪</div><div><b>כושר כללי</b></div></div><div class="opt "><div class="ic">🏥</div><div><b>שיקום ושיפור תפקוד</b></div></div>
+      <div class="opt on" data-sport="footballAmputee"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div><div class="opt " data-sport="basketballWheelchair"><div class="ic">🏀</div><div><b>כדורסל כיסאות גלגלים</b></div></div><div class="opt " data-sport="tennisWheelchair"><div class="ic">🎾</div><div><b>טניס כיסאות גלגלים</b></div></div><div class="opt " data-sport="fitness"><div class="ic">💪</div><div><b>כושר כללי</b></div></div><div class="opt " data-sport="rehab"><div class="ic">🏥</div><div><b>שיקום ושיפור תפקוד</b></div></div><div class="opt " data-sport="rehab_sport"><div class="ic">🏅</div><div><b>שיקום עם ענף</b><div class="tiny">שיקום קודם, עם כלי הענף שלך</div></div></div><div class="card col rs-pick" style="gap:8px;display:none;border-color:rgba(56,189,248,.45)"><b style="font-size:14px">באיזה ענף לשלב בשיקום?</b><div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה</div><div class="rs-list" style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip " data-rs="footballAmputee" style="cursor:pointer">⚽ כדורגל קטועים</span><span class="chip " data-rs="basketballWheelchair" style="cursor:pointer">🏀 כדורסל כיסאות גלגלים</span><span class="chip " data-rs="tennisWheelchair" style="cursor:pointer">🎾 טניס כיסאות גלגלים</span></div></div>
     </div>
     <div style="flex:1"></div><div class="cta">המשך</div></div></div></section>
 <section data-id="08a"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
@@ -243,11 +243,46 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
 </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 1 מתוך 6</span></div><div class="wz-prog"><i style="width:17%"></i></div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 1 מתוך 7</span></div><div class="wz-prog"><i style="width:14%"></i></div></div>
     <div class="wz-card" dir="rtl">
       <div class="wz-icon">🎯</div>
       <div class="wz-q">האם אתה רוצה שיפור טכניקה בכדורגל קטועים?</div>
       <div class="wz-hint">דיוק, תזמון ותנועה נכונה בענף שלך</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08s"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 2 מתוך 7</span></div><div class="wz-prog"><i style="width:29%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🏅</div>
+      <div class="wz-q">האם אתה רוצה לחזק את מה שכדורגל קטועים דורש?</div>
+      <div class="wz-hint">שיווי משקל וליבה, כוח פלג גוף עליון וכוח מתפרץ</div>
     </div>
     <div style="flex:1"></div>
     <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
@@ -278,7 +313,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
 </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 2 מתוך 6</span></div><div class="wz-prog"><i style="width:33%"></i></div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 3 מתוך 7</span></div><div class="wz-prog"><i style="width:43%"></i></div></div>
     <div class="wz-card" dir="rtl">
       <div class="wz-icon">💪</div>
       <div class="wz-q">האם אחת המטרות שלך היא כוח?</div>
@@ -313,7 +348,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
 </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>כוח · בחירת שרירים</span></div><div class="wz-prog"><i style="width:33%"></i></div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>כוח · בחירת שרירים</span></div><div class="wz-prog"><i style="width:43%"></i></div></div>
     <div dir="rtl"><div class="wz-q" style="text-align:right;font-size:22px">אילו שרירים תרצה לחזק?</div><div class="sub">ניתן לבחור כמה</div></div>
     <div class="g8-list" dir="rtl">
       <div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M7 9.5l5-1.5 5 1.5M12 14l-3 7M12 14l3 7"/></svg></span><span>כל הגוף</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 4h6l5 3.5-2.5 3-1.5-1V20H8V9.5l-1.5 1L4 7.5z"/></svg></span><span>פלג גוף עליון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 4h12l1.5 9-4 1-1.5-5h-4l-1.5 5-4-1zM12 4v5"/></svg></span><span>פלג גוף תחתון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="3"/><path d="M12 4v16M7 9.5h10M7 14.5h10"/></svg></span><span>ליבה</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M5 8v8M19 8v8M8 9.5v5M16 9.5v5M8 12h8"/></svg></span><span>כתפיים וידיים</span><span class="box">✓</span></div>
@@ -347,7 +382,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
 </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 3 מתוך 6</span></div><div class="wz-prog"><i style="width:50%"></i></div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 4 מתוך 7</span></div><div class="wz-prog"><i style="width:57%"></i></div></div>
     <div class="wz-card" dir="rtl">
       <div class="wz-icon">🫁</div>
       <div class="wz-q">האם אחת המטרות שלך היא כושר אירובי?</div>
@@ -382,7 +417,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
 </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 4 מתוך 6</span></div><div class="wz-prog"><i style="width:67%"></i></div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 5 מתוך 7</span></div><div class="wz-prog"><i style="width:71%"></i></div></div>
     <div class="wz-card" dir="rtl">
       <div class="wz-icon">⚖️</div>
       <div class="wz-q">האם אחת המטרות שלך היא ירידה במשקל?</div>
@@ -417,7 +452,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
 </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 5 מתוך 6</span></div><div class="wz-prog"><i style="width:83%"></i></div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 6 מתוך 7</span></div><div class="wz-prog"><i style="width:86%"></i></div></div>
     <div class="wz-card" dir="rtl">
       <div class="wz-icon">⚡</div>
       <div class="wz-q">האם אחת המטרות שלך היא מהירות?</div>
@@ -452,7 +487,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
 </style>
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
-    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 6 מתוך 6</span></div><div class="wz-prog"><i style="width:100%"></i></div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 7 מתוך 7</span></div><div class="wz-prog"><i style="width:100%"></i></div></div>
     <div class="wz-card" dir="rtl">
       <div class="wz-icon">🤸</div>
       <div class="wz-q">האם אחת המטרות שלך היא גמישות?</div>
@@ -490,7 +525,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>סיכום</span></div><div class="wz-prog"><i style="width:100%"></i></div></div>
     <div dir="rtl"><h1>המטרות שלך</h1><div class="sub">אפשר לחזור ולשנות כל תשובה</div></div>
     <div class="card col" style="gap:8px" dir="rtl">
-      <div class="wz-sum on"><span class="e">🎯</span><span>שיפור טכניקה</span><span class="v">✓ כן</span></div><div class="wz-sum on"><span class="e">💪</span><span>כוח</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🫁</span><span>כושר אירובי</span><span class="v">לא</span></div><div class="wz-sum "><span class="e">⚖️</span><span>ירידה במשקל</span><span class="v">לא</span></div><div class="wz-sum on"><span class="e">⚡</span><span>מהירות</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🤸</span><span>גמישות</span><span class="v">לא</span></div>
+      <div class="wz-sum on"><span class="e">🎯</span><span>שיפור טכניקה</span><span class="v">✓ כן</span></div><div class="wz-sum on"><span class="e">🏅</span><span>מטרה ענפית</span><span class="v">✓ כן</span></div><div class="wz-sum on"><span class="e">💪</span><span>כוח</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🫁</span><span>כושר אירובי</span><span class="v">לא</span></div><div class="wz-sum "><span class="e">⚖️</span><span>ירידה במשקל</span><span class="v">לא</span></div><div class="wz-sum on"><span class="e">⚡</span><span>מהירות</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🤸</span><span>גמישות</span><span class="v">לא</span></div>
       <div class="divider" style="margin:4px 0"></div>
       <div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span><span class="chip lime">פלג גוף תחתון</span><span class="chip lime">ליבה</span></div>
     </div>
@@ -534,8 +569,8 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <div class="cta">יאללה, בונים את האימון של היום</div></div></div></section>
 <div class="toast" id="toast"></div>
 <script>
-const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:06p"],["06p","שמור","go:07"],["06","דווח על טעות","modal:report"],["07","המשך","go:08a"],["08c","המשך","go:08d"],["08h","המשך לתוכנית האימונים שלי","go:09"],["09","התחל אימון","go:10"],["09","לתוכנית האימונים המלאה","stub:עמוד \"אימונים\" (11) עוד לא בנוי"],["10","יאללה, בונים את האימון של היום","stub:מסכי האימון (12 עד 19) עוד לא בנויים"]]; const BAR_STUBS = {"אימונים":"עמוד \"אימונים\" (11)","המטפל שלי":"עמוד \"המטפל שלי\" (20)","התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique","08b"],"08b":["strength","08d"],"08d":["aerobic","08e"],"08e":["weightLoss","08f"],"08f":["speed","08g"],"08g":["flexibility","08h"]}; const GOAL_HE = {"technique":["🎯","שיפור טכניקה"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]};
-const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null };
+const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:06p"],["06p","שמור","go:07"],["06","דווח על טעות","modal:report"],["07","המשך","goals:start"],["08c","המשך","go:08d"],["08h","המשך לתוכנית האימונים שלי","go:09"],["09","התחל אימון","go:10"],["09","לתוכנית האימונים המלאה","stub:עמוד \"אימונים\" (11) עוד לא בנוי"],["10","יאללה, בונים את האימון של היום","stub:מסכי האימון (12 עד 19) עוד לא בנויים"]]; const BAR_STUBS = {"אימונים":"עמוד \"אימונים\" (11)","המטפל שלי":"עמוד \"המטפל שלי\" (20)","התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique","08s"],"08s":["sportGoal","08b"],"08b":["strength","08d"],"08d":["aerobic","08e"],"08e":["weightLoss","08f"],"08f":["speed","08g"],"08g":["flexibility","08h"]}; const GOAL_HE = {"technique":["🎯","שיפור טכניקה"],"sportGoal":["🏅","מטרה ענפית"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]};
+const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null, track: 'sport', rehabSport: null };
 const SCAN_SIMS = {"dani":{"label":"קטיעת רגל שמאל מתחת לברך · קביים","summary":"קטיעה ברגל שמאל מתחת לברך.","aid":"קביים","posture":"זיהיתי שאתה נעזר בקביים","rows":[["רגל שמאל","קטיעה מתחת לברך","amber"],["רגל ימין","בריא · טווח תנועה מלא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}},"arm":{"label":"קטיעת יד ימין מתחת למרפק","summary":"קטיעה ביד ימין מתחת למרפק.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","קטיעה מתחת למרפק","amber"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":false}},"wheelchair":false}},"chair":{"label":"כיסא גלגלים (שתי הרגליים)","summary":"מגבלה בשתי הרגליים.","aid":"כיסא גלגלים","posture":"זיהיתי שאתה יושב בכיסא גלגלים","rows":[["רגל שמאל","חלש / מוגבל","amber"],["רגל ימין","חלש / מוגבל","amber"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":false},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":true}},"none":{"label":"ללא מגבלה","summary":"לא זוהו קטיעות או מגבלות.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}}}; const LABEL = {"football":["⚽","כדורגל"],"basketball":["🏀","כדורסל"],"tennis":["🎾","טניס"],"footballAmputee":["⚽","כדורגל קטועים"],"footballAmputeeGK":["🧤","שוער כדורגל קטועים"],"basketballWheelchair":["🏀","כדורסל כיסאות גלגלים"],"tennisWheelchair":["🎾","טניס כיסאות גלגלים"],"fitness":["💪","כושר כללי"],"rehab":["🏥","שיקום ושיפור תפקוד"]}; const ORDER = Object.keys(LABEL);
 const sportsFor = function sportsFor({ limbs, wheelchair = false }) {
   const ok = (k) => limbs?.[k]?.canTrain !== false;
@@ -594,6 +629,30 @@ const parseLimit = function parseLimit(text) {
   : r.status === 'unclear'
   ? `<div style="padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.45)"><div style="font-size:13px;font-weight:700;color:var(--amber)">⚠ לא ברור — יישלח לבדיקה</div><div class="tiny" style="margin-top:3px">${r.reason} · הממצאים לא ישתנו עד הבדיקה</div></div>`
   : `<div class="tiny" style="color:var(--faint)">השאר ריק כדי לא לשנות (כרגע: ${current})</div>`;
+const SPORT_LIST = function SPORT_LIST(list, aid, sel, L, rsSport = null, nonSport = ['fitness', 'rehab']) {
+  const card = (k, ic, name, sub) => '<div class="opt ' + (k === sel ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + ic + '</div><div><b>' + name + '</b>' + (sub ? '<div class="tiny">' + sub + '</div>' : '') + '</div></div>';
+  const sports = list.filter(k => !nonSport.includes(k));
+  return list.map(k => card(k, L[k][0], L[k][1], k === 'footballAmputee' && aid === 'קביים' ? 'על קביים · הרגל המתפקדת' : '')).join('')
+    + card('rehab_sport', '🏅', 'שיקום עם ענף', 'שיקום קודם, עם כלי הענף שלך')
+    + '<div class="card col rs-pick" style="gap:8px;display:' + (sel === 'rehab_sport' ? 'flex' : 'none') + ';border-color:rgba(56,189,248,.45)"><b style="font-size:14px">באיזה ענף לשלב בשיקום?</b>'
+    + '<div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה</div><div class="rs-list" style="display:flex;flex-wrap:wrap;gap:6px">'
+    + sports.map(k => '<span class="chip ' + (k === rsSport ? 'lime' : '') + '" data-rs="' + k + '" style="cursor:pointer">' + L[k][0] + ' ' + L[k][1] + '</span>').join('') + '</div></div>';
+};
+const trackOfChoice = function trackOfChoice(key) {
+  if (key === 'rehab_sport') return 'rehab_sport';
+  if (key === 'rehab') return 'rehab_only';
+  if (key === 'fitness') return 'fitness';
+  return 'sport';
+}; const isSportTrack = (track) => track === 'sport' || track === 'rehab_sport'; const goalFlow = function goalFlow(track) {
+  const general = ['08b', '08d', '08e', '08f', '08g'];
+  return isSportTrack(track) ? ['08a', '08s', ...general] : general;
+}; const sportGoalQ = function sportGoalQ(sport, name, track) {
+  if (track === 'rehab_sport') return ['האם לשלב את כלי ה' + name + ' בשיקום?', 'השיקום קודם — תנועות הענף בצורה בטוחה'];
+  const what = sport === 'footballAmputee' ? 'שיווי משקל וליבה, כוח פלג גוף עליון וכוח מתפרץ'
+    : (sport === 'basketballWheelchair' || sport === 'tennisWheelchair') ? 'כוח פלג גוף עליון וכוח מתפרץ'
+    : 'זריזות וכוח מתפרץ';
+  return ['האם אתה רוצה לחזק את מה ש' + name + ' דורש?', what];
+}; const NON_SPORT = ["fitness","rehab"];
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
 let toastT = 0;
@@ -605,11 +664,12 @@ function show(id, push = true) {
   $$('[data-jump]').forEach(b => b.classList.toggle('cur', b.dataset.jump === id));
   history.replaceState(null, '', '#' + id);
   if (id === '05') runScan();
+  syncProgress(id);
   if (id === '08h') renderSummary();
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
-function act(a) { if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
+function act(a) { if (a === 'goals:start') return startGoals(); if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
 // wire the taps by their text (the screens are the mockups' own markup)
 for (const [id, text, a] of WIRES) {
   const s = sec(id); if (!s) continue;
@@ -625,10 +685,11 @@ $$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('c
 
 const same = $$('section[data-id="10"] .opt')[0]; if (same) same.addEventListener('click', () => { same.classList.toggle('on'); toast(same.classList.contains('on') ? 'הבחירות של הפעם הקודמת מולאו' : 'בחר מחדש'); });
 // the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
-for (const [id, [goal, next]] of Object.entries(WIZARD)) {
+const nextOf = (id) => { const f = goalFlow(state.track); const i = f.indexOf(id === '08c' ? '08b' : id); return f[i + 1] || '08h'; };
+for (const [id, [goal]] of Object.entries(WIZARD)) {
   const s = sec(id); if (!s) continue;
-  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : next); });
-  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(next); });
+  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : nextOf(id)); });
+  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(nextOf(id)); });
 }
 $$('.wz-back').forEach(b => { b.dataset.tap = 'back'; b.addEventListener('click', back); });
 function syncMuscles() { $$('section[data-id="08c"] .g8-row').forEach(r => r.classList.toggle('on', state.muscles.has(r.children[1].textContent.trim()))); countMuscles(); }
@@ -636,7 +697,8 @@ function countMuscles() { const n = state.muscles.size; const t = $$('section[da
 $$('section[data-id="08c"] .g8-row').forEach(r => r.addEventListener('click', () => { const t = r.children[1].textContent.trim(); state.muscles.has(t) ? state.muscles.delete(t) : state.muscles.add(t); syncMuscles(); }));
 function renderSummary() {
   const box = $$('section[data-id="08h"] .card')[0]; if (!box) return;
-  const rows = Object.entries(GOAL_HE).map(([k, [e, t]]) => { const on = state.answers[k] === true; return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + (on ? '✓ כן' : (k in state.answers ? 'לא' : '—')) + '</span></div>'; }).join('');
+  const flowGoals = goalFlow(state.track).map(id => WIZARD[id][0]);
+  const rows = Object.entries(GOAL_HE).filter(([k]) => flowGoals.includes(k)).map(([k, [e, t]]) => { const on = state.answers[k] === true; return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + (on ? '✓ כן' : (k in state.answers ? 'לא' : '—')) + '</span></div>'; }).join('');
   const m = state.answers.strength ? '<div class="divider" style="margin:4px 0"></div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span>' + ([...state.muscles].map(x => '<span class="chip lime">' + x + '</span>').join('') || '<span class="tiny">לא נבחרו</span>') + '</div>' : '';
   box.innerHTML = rows + m;
 }
@@ -660,12 +722,38 @@ function applyScan(key, fix) {
   const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
   s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
   const list = sportsFor(v.body); state.sport = list[0];
-  sec('07').querySelector('.sport-list').innerHTML = list.map((k, i) => '<div class="opt ' + (i === 0 ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b>' + (k === 'footballAmputee' && v.aid === 'קביים' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : '') + '</div></div>').join('');
+  state.track = 'sport'; state.rehabSport = null; sec('07').querySelector('.sport-list').innerHTML = SPORT_LIST(list, v.aid, list[0], LABEL);
   syncSportQuestion();
   $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === state.scanned));
 }
-function syncSportQuestion() { const q = sec('08a').querySelector('.wz-q'); if (q && state.sport) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[state.sport][1] + '?'; }
-sec('07').querySelector('.sport-list').addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on'); state.sport = o.dataset.sport; syncSportQuestion(); });
+// the sport the goals talk about: the chosen sport, or (rehab with a sport) the sport picked for the rehab
+function goalSport() { return state.track === 'rehab_sport' ? state.rehabSport : state.sport; }
+function syncSportQuestion() {
+  const sp = goalSport(); if (!sp || !LABEL[sp]) return;
+  const q = sec('08a').querySelector('.wz-q'); if (q) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[sp][1] + '?';
+  const [sq, sh] = sportGoalQ(sp, LABEL[sp][1], state.track); const s8 = sec('08s'); s8.querySelector('.wz-q').textContent = sq; s8.querySelector('.wz-hint').textContent = sh;
+}
+function syncProgress(id) {
+  const f = goalFlow(state.track); const total = f.length;
+  const n = id === '08h' ? total : id === '08c' ? f.indexOf('08b') + 1 : f.indexOf(id) + 1; if (n < 1) return;
+  const s = sec(id); const bar = s.querySelector('.wz-prog i'); if (bar) bar.style.width = Math.round(n / total * 100) + '%';
+  const meta = s.querySelectorAll('.wz-meta span')[1]; if (meta && !['08c', '08h'].includes(id)) meta.textContent = 'שאלה ' + n + ' מתוך ' + total;
+}
+function startGoals() {
+  if (state.track === 'rehab_sport' && !state.rehabSport) { toast('בחר באיזה ענף לשלב בשיקום'); sec('07').querySelector('.rs-pick').scrollIntoView({ block: 'center' }); return; }
+  const keep = goalFlow(state.track).map(id => WIZARD[id][0]); for (const k of Object.keys(state.answers)) if (!keep.includes(k)) delete state.answers[k];
+  syncSportQuestion(); show(goalFlow(state.track)[0]);
+}
+sec('07').querySelector('.sport-list').addEventListener('click', (e) => {
+  const rs = e.target.closest('[data-rs]');
+  if (rs) { state.rehabSport = rs.dataset.rs; $$('[data-rs]', sec('07')).forEach(c => c.classList.toggle('lime', c === rs)); syncSportQuestion(); return; }
+  const o = e.target.closest('.opt'); if (!o) return;
+  $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on');
+  state.track = trackOfChoice(o.dataset.sport); if (state.track !== 'rehab_sport') state.sport = o.dataset.sport;
+  const pick = sec('07').querySelector('.rs-pick'); pick.style.display = state.track === 'rehab_sport' ? 'flex' : 'none';
+  if (state.track === 'rehab_sport') pick.scrollIntoView({ block: 'nearest' });
+  syncSportQuestion();
+});
 $$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
 // 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
