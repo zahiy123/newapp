@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS } from './build.mjs';
+import { sportsFor, LABEL } from './eligibility.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -16,13 +17,34 @@ export const WIRES = [
   ['03', 'חזרה', 'back'], ['03', 'הרשם', 'go:04'], ['03', 'התחבר', 'go:02'],
   ['04', 'הבא – התחל סריקה', 'go:05'],
   ['05', 'ביטול', 'back'],
-  ['06', 'מאשר', 'go:07'], ['06', 'דווח על טעות', 'stub:דיווח על טעות בסריקה — עוד לא בנוי'],
+  ['06', 'מאשר', 'go:06p'],
+  ['06p', 'שמור', 'go:07'], ['06p', 'משהו לא נכון? סריקה חוזרת', 'go:05'], ['06', 'דווח על טעות', 'stub:דיווח על טעות בסריקה — עוד לא בנוי'],
   ['07', 'המשך', 'go:08a'],
   ['08c', 'המשך', 'go:08d'],
   ['08h', 'המשך לתוכנית האימונים שלי', 'go:09'],
   ['09', 'התחל אימון', 'go:10'], ['09', 'לתוכנית האימונים המלאה', 'stub:עמוד "אימונים" (11) עוד לא בנוי'],
   ['10', 'יאללה, בונים את האימון של היום', 'stub:מסכי האימון (12 עד 19) עוד לא בנויים'],
 ];
+// THE GAPS vs the real app (client/ at HEAD — ProfileGate.jsx, Profile.jsx, ScanFindings.jsx, AnatomicScan.jsx, OnboardingProgress.jsx)
+export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפליקציה האמיתית (client/)
+נבדק מול הקוד החי (HEAD): \`ProfileGate.jsx\` (סדר השלבים), \`Profile.jsx\` (שלב הפרופיל), \`ScanFindings.jsx\` ("מה זיהתה הסריקה"), \`AnatomicScan.jsx\` ו-\`OnboardingProgress.jsx\`.
+
+**הזרימה האמיתית:** פרטים, סריקה, פרופיל, ספורט, מטרות. השלב הראשון מכיל שם מלא, מגדר, גיל, גובה ומשקל ("הבא – התחל סריקה"). אחריו הסריקה. אחריה הפרופיל: חמשת הפרטים שוב (לעריכה), "מה זיהתה הסריקה" (לקריאה בלבד, מהסריקה), רמה בספורט, ימי אימון, מקום, ציוד ו"שמור", שמוביל לבחירת ענף.
+
+| # | מה היה בדמו | מה יש באפליקציה | מה עשינו |
+|---|---|---|---|
+| 1 | מסך 04 (פרטים) הכיל גם מוגבלות, צד ורמת קטיעה ואמצעי תנועה | השלב הראשון: שם מלא, מגדר, גיל, גובה, משקל בלבד | **תוקן:** 04 מכיל רק את חמשת השדות, בסדר של האפליקציה |
+| 2 | מוגבלות, קטיעה ועזר נשאלו ידנית | **אין שאלון ידני.** הנתונים מגיעים רק מהסריקה ומוצגים לקריאה בלבד ב"מה זיהתה הסריקה" (עם "משהו לא נכון? סריקה חוזרת") | **תוקן:** הממצאים מוצגים אוטומטית ב-06p. אף שדה לא נמחק מהאפליקציה; הם נשמרים בפרופיל מהסריקה |
+| 3 | לא היה מסך לשלב "פרופיל" | שלב 3: Profile.jsx (פרטים, ממצאי סריקה, רמה, ימים, מקום, ציוד, "שמור") | **נוסף:** 06p בסדר הזה בדיוק, עם האפשרויות האמיתיות (רמה: מתחיל / בינוני / מתקדם/מקצועי; ימים 2–6; מקום: בית / חצר / מגרש / חדר כושר; ציוד: משקל גוף בלבד / משקולות / גומיות התנגדות) |
+| 4 | — | **אין שדה "הערות נוספות"** | **נוסף ב-preview בלבד.** ביישום יידרשו שדה חדש בפרופיל ושינוי ב-Profile.jsx, באישור. ⚠ בטיחות: כאב לא נכתב כטקסט חופשי; באפליקציה יש לו חלון משלו (אזור ודירוג 0–10), ולכן ההערה לא תחליף אותו |
+| 5 | מגדר כשלוש לחצנים | מגדר כרשימה נפתחת (--- / זכר / נקבה / אחר) | עיצוב בלבד, אותן אפשרויות |
+| 6 | — | בסריקה יש שלב "האם זה נכון?" (זיהוי מנח: עומד / כיסא / קביים) | עדיין לא בדמו (06ב במפה) |
+| 7 | — | מסלול שיקום (RehabSelection) לפני הענף, למסלולי שיקום | עדיין לא בדמו (06ג במפה) |
+| 8 | 06: "מאשר" הוביל לבחירת ענף | אחרי הסריקה בא שלב הפרופיל, ורק אחריו הענף | **תוקן:** "מאשר" מוביל ל-06p, ו"שמור" ב-06p מוביל ל-07 |
+
+**הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
+`;
+
 // the bottom bar / the header's small items (by their own markers)
 export const BAR_STUBS = { 'אימונים': 'עמוד "אימונים" (11)', 'המטפל שלי': 'עמוד "המטפל שלי" (20)', 'התקדמות': 'עמוד "ההתקדמות שלי" (25)', 'סטטיסטיקות': 'עמוד "סטטיסטיקות" (26)' };
 export const OTHER_STUBS = [['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
@@ -31,7 +53,7 @@ export const OTHER_STUBS = [['09', 'העיגול עם האות "ד"', 'ממתי�
 const WIZARD = { '08a': ['technique', '08b'], '08b': ['strength', '08d'], '08d': ['aerobic', '08e'], '08e': ['weightLoss', '08f'], '08f': ['speed', '08g'], '08g': ['flexibility', '08h'] };
 const GOAL_HE = { technique: ['🎯', 'שיפור טכניקה'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
 
-const ORDER = ['01', '02', '03', '04', '05', '06', '07', '08a', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '09', '10'];
+const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08a', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '09', '10'];
 const pages = ORDER.map(id => PAGES.find(p => p.id === id)).filter(Boolean);
 
 const css = readFileSync(join(here, 'kit.css'), 'utf8');
@@ -52,12 +74,16 @@ const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-
 </style></head><body>
 <div class="demo-side"><h3>דמו מקומי · מסכים 01 עד 10</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
 ${pages.map(p => `<button data-jump="${p.id}">${p.id} · ${p.name}</button>`).join('')}
-<button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button></div>
+<button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
+<h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
+${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}</button>`).join('')}</div>
 ${pages.map(p => `<section data-id="${p.id}">${renderPhone(p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
 const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)};
-const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']) };
+const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null };
+const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
+const sportsFor = ${sportsFor.toString()};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
 let toastT = 0;
@@ -86,7 +112,7 @@ $$('.avatar').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click',
 $$('.bell').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click', () => toast('התראות — עוד לא בנוי')); });
 // choices: a segment = one of its group; a sport card = one; the check-in's "like last time"
 $$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('click', () => { $$(':scope > div', g).forEach(x => x.classList.remove('on')); o.classList.add('on'); })));
-const sports = $$('section[data-id="07"] .opt'); sports.forEach(o => o.addEventListener('click', () => { sports.forEach(x => x.classList.remove('on')); o.classList.add('on'); }));
+
 const same = $$('section[data-id="10"] .opt')[0]; if (same) same.addEventListener('click', () => { same.classList.toggle('on'); toast(same.classList.contains('on') ? 'הבחירות של הפעם הקודמת מולאו' : 'בחר מחדש'); });
 // the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
 for (const [id, [goal, next]] of Object.entries(WIZARD)) {
@@ -114,6 +140,26 @@ function runScan() {
 }
 $$('[data-jump]').forEach(b => b.addEventListener('click', () => show(b.dataset.jump)));
 document.querySelector('[data-reset]').addEventListener('click', () => { state.stack = []; state.answers = {}; state.muscles = new Set(['פלג גוף תחתון', 'ליבה']); show('01', false); });
+// THE SCAN SIMULATION — one outcome feeds the scan's result (06), the profile's "מה זיהתה הסריקה" (06p), the sports (07)
+// and question 1 (08a), the same chain as the app (the scan → ScanFindings → the sport filter → the goals)
+function applyScan(key) {
+  const v = SCAN_SIMS[key]; state.sim = key;
+  const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
+  s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
+  const sp = sec('06p'); sp.querySelector('.sf-sum').textContent = v.summary; sp.querySelector('.sf-aid').textContent = v.aid ? 'עזר ניידות: ' + v.aid : '';
+  const list = sportsFor(v.body); state.sport = list[0];
+  sec('07').querySelector('.sport-list').innerHTML = list.map((k, i) => '<div class="opt ' + (i === 0 ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b>' + (k === 'footballAmputee' && v.aid === 'קביים' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : '') + '</div></div>').join('');
+  syncSportQuestion();
+  $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === key));
+}
+function syncSportQuestion() { const q = sec('08a').querySelector('.wz-q'); if (q && state.sport) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[state.sport][1] + '?'; }
+sec('07').querySelector('.sport-list').addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on'); state.sport = o.dataset.sport; syncSportQuestion(); });
+$$('[data-sim]').forEach(b => b.addEventListener('click', () => { applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
+// 06p: the equipment chips toggle (several); the notes field takes real typing (demo only — nothing is saved)
+$$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
+const notes = sec('06p').querySelector('.notes');
+if (notes) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = notes.textContent; ta.style.cssText = 'height:76px;padding-top:10px;resize:none;font:inherit;width:100%'; notes.replaceWith(ta); }
+applyScan('dani');
 window.__demo = state;
 show((location.hash || '#01').slice(1), false);
 </script></body></html>`;
@@ -127,4 +173,5 @@ const stubs = [
   ...OTHER_STUBS.map(([id, t, why]) => `| ${id} | ${t} | ${why} |`),
 ];
 writeFileSync(join(here, 'demo', 'STUBS.md'), `# הדמו האינטראקטיבי (מסכים 01 עד 10): מה עדיין דמה (mock / stub)\nפתיחה: \`ui_redesign/demo/index.html\` (קובץ אחד שנפתח מהמחשב). נתוני דמה בלבד, ושום דבר לא נשמר.\n\n| מסך | כפתור / אזור | מצב |\n|---|---|---|\n${stubs.join('\n')}\n`);
+writeFileSync(join(here, 'demo', 'GAPS.md'), GAPS);
 console.log('demo written:', pages.length, 'screens,', stubs.length, 'stubs');

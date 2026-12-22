@@ -96,8 +96,10 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
   .phone .screen { overflow-y: auto; scrollbar-width: none; } .phone .screen::-webkit-scrollbar { display: none; }
 </style></head><body>
 <div class="demo-side"><h3>דמו מקומי · מסכים 01 עד 10</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
-<button data-jump="01">01 · כניסה — בחירה</button><button data-jump="02">02 · כניסת מתאמן</button><button data-jump="03">03 · הרשמה</button><button data-jump="04">04 · פרופיל אישי (פרטים)</button><button data-jump="05">05 · סריקה אנטומית</button><button data-jump="06">06 · תוצאות הסריקה</button><button data-jump="07">07 · בחירת ענף</button><button data-jump="08a">08a · מטרות — שאלה 1</button><button data-jump="08b">08b · מטרות — שאלה 2</button><button data-jump="08c">08c · מטרות — קבוצות שרירים</button><button data-jump="08d">08d · מטרות — שאלה 3</button><button data-jump="08e">08e · מטרות — שאלה 4</button><button data-jump="08f">08f · מטרות — שאלה 5</button><button data-jump="08g">08g · מטרות — שאלה 6</button><button data-jump="08h">08h · מטרות — סיכום</button><button data-jump="09">09 · בית</button><button data-jump="10">10 · צ׳ק-אין להיום</button>
-<button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button></div>
+<button data-jump="01">01 · כניסה — בחירה</button><button data-jump="02">02 · כניסת מתאמן</button><button data-jump="03">03 · הרשמה</button><button data-jump="04">04 · פרופיל אישי (פרטים)</button><button data-jump="05">05 · סריקה אנטומית</button><button data-jump="06">06 · תוצאות הסריקה</button><button data-jump="06p">06p · סיום פרופיל</button><button data-jump="07">07 · בחירת ענף</button><button data-jump="08a">08a · מטרות — שאלה 1</button><button data-jump="08b">08b · מטרות — שאלה 2</button><button data-jump="08c">08c · מטרות — קבוצות שרירים</button><button data-jump="08d">08d · מטרות — שאלה 3</button><button data-jump="08e">08e · מטרות — שאלה 4</button><button data-jump="08f">08f · מטרות — שאלה 5</button><button data-jump="08g">08g · מטרות — שאלה 6</button><button data-jump="08h">08h · מטרות — סיכום</button><button data-jump="09">09 · בית</button><button data-jump="10">10 · צ׳ק-אין להיום</button>
+<button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
+<h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
+<button data-sim="dani">קטיעת רגל שמאל מתחת לברך · קביים</button><button data-sim="arm">קטיעת יד ימין מתחת למרפק</button><button data-sim="chair">כיסא גלגלים (שתי הרגליים)</button><button data-sim="none">ללא מגבלה</button></div>
 <section data-id="01"><div class="phone"><div class="notch"></div><div class="screen nobar">
     <div style="height:40px"></div>
     <div class="col" style="align-items:center;gap:14px;text-align:center">
@@ -137,20 +139,16 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
 <section data-id="04"><div class="phone"><div class="notch"></div><div class="screen nobar">
     <div class="steps"><div class="now">פרטים</div><div class="">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
     <h1>!ברוכים הבאים</h1><div class="sub">ספרו לנו קצת על עצמכם כדי להתחיל</div>
-    <div class="card col" style="gap:12px">
-      <div class="grid2">
+    <div class="card col" style="gap:14px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
         <div class="field"><label>גיל</label><div class="input">34</div></div>
-        <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
         <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
         <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
       </div>
-      <div class="field"><label>מוגבלות</label><div class="seg"><div>ללא</div><div class="on">קטוע רגל אחת</div><div>אחר</div></div></div>
-      <div class="grid2">
-        <div class="field"><label>צד הקטיעה</label><div class="seg"><div class="on">שמאל</div><div>ימין</div></div></div>
-        <div class="field"><label>רמת הקטיעה</label><div class="seg"><div>מעל</div><div class="on">מתחת לברך</div></div></div>
-      </div>
-      <div class="field"><label>אמצעי תנועה בספורט</label><div class="seg"><div class="on">קביים</div><div>פרוטזה</div><div>ללא</div></div></div>
     </div>
+    <div class="card" style="padding:10px 14px"><div class="note">📷 <span>בשלב הבא סריקה קצרה מול המצלמה — היא מזהה לבד קטיעות, מגבלות ועזרי תנועה. אין שאלון ידני.</span></div></div>
     <div style="flex:1"></div>
     <div class="cta">הבא – התחל סריקה</div></div></div></section>
 <section data-id="05"><div class="phone"><div class="notch"></div><div class="screen nobar">
@@ -172,18 +170,44 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <div class="steps"><div class="done">פרטים</div><div class="now">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
     <div class="row between"><h2>✨ אבחון אנטומי</h2><span class="chip lime">הסריקה הושלמה!</span></div>
     <div class="card col" style="gap:10px">
-      <div class="note">🦯 <span>עזרים שזוהו: <b>קביים</b></span></div>
-      <div class="note">📐 <span>זיהיתי שאתה נעזר בקביים</span></div>
+      <div class="note">🦯 <span>עזרים שזוהו: <b class="scan-aid">קביים</b></span></div>
+      <div class="note">📐 <span class="scan-posture">זיהיתי שאתה נעזר בקביים</span></div>
       <div class="divider"></div>
-      <div class="row between"><span>רגל שמאל</span><span class="chip amber">קטיעה מתחת לברך</span></div><div class="row between"><span>רגל ימין</span><span class="chip lime">בריא · טווח תנועה מלא</span></div><div class="row between"><span>יד שמאל</span><span class="chip lime">בריא</span></div><div class="row between"><span>יד ימין</span><span class="chip lime">בריא</span></div>
+      <div class="col scan-rows" style="gap:10px"><div class="row between"><span>רגל שמאל</span><span class="chip amber">קטיעה מתחת לברך</span></div><div class="row between"><span>רגל ימין</span><span class="chip lime">בריא · טווח תנועה מלא</span></div><div class="row between"><span>יד שמאל</span><span class="chip lime">בריא</span></div><div class="row between"><span>יד ימין</span><span class="chip lime">בריא</span></div></div>
     </div>
     <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
     <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div></div></div></section>
+<section data-id="06p"><div class="phone" style="height:1130px"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="now">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <h1>פרופיל אישי</h1>
+    <div class="card col" style="gap:10px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="field"><label>גיל</label><div class="input">34</div></div>
+        <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
+        <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
+      </div>
+    </div>
+    <div class="card col" style="gap:8px;border-color:rgba(163,230,53,.45);box-shadow:0 0 18px rgba(163,230,53,.1)">
+      <div class="row between"><b>🔎 מה זיהתה הסריקה</b><span class="chip lime">אוטומטי</span></div>
+      <div class="sf-sum" style="font-size:15px">קטיעה ברגל שמאל מתחת לברך.</div>
+      <div class="tiny sf-aid">עזר ניידות: קביים</div>
+      <span class="link" style="font-size:13px">משהו לא נכון? סריקה חוזרת</span>
+    </div>
+    <div class="card col" style="gap:12px">
+      <div class="field"><label>רמה בספורט</label><div class="seg"><div>מתחיל</div><div class="on">בינוני</div><div>מתקדם/מקצועי</div></div></div>
+      <div class="field"><label>כמה ימי אימון בשבוע?</label><div class="seg"><div>2</div><div class="on">3</div><div>4</div><div>5</div><div>6</div></div></div>
+      <div class="field"><label>מקום אימון</label><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
+      <div class="field"><label>ציוד זמין</label><div class="row eq" style="flex-wrap:wrap;gap:6px"><span class="chip lime">משקל גוף בלבד</span><span class="chip">משקולות</span><span class="chip lime">גומיות התנגדות</span></div></div>
+      <div class="field"><label>הערות נוספות <span class="tiny">(לא חובה)</span></label><div class="input notes" style="height:76px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: כאב קל בכתף שמאל אחרי אימונים ארוכים</div></div>
+    </div>
+    <div class="cta">שמור</div></div></div></section>
 <section data-id="07"><div class="phone"><div class="notch"></div><div class="screen nobar">
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="now">ספורט</div><div class="">מטרות</div></div>
     <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
     <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
-    <div class="col" style="gap:9px">
+    <div class="col sport-list" style="gap:9px">
       <div class="opt on"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div><div class="opt "><div class="ic">🏀</div><div><b>כדורסל כיסאות גלגלים</b></div></div><div class="opt "><div class="ic">🎾</div><div><b>טניס כיסאות גלגלים</b></div></div><div class="opt "><div class="ic">💪</div><div><b>כושר כללי</b></div></div><div class="opt "><div class="ic">🏥</div><div><b>שיקום ושיפור תפקוד</b></div></div>
     </div>
     <div style="flex:1"></div><div class="cta">המשך</div></div></div></section>
@@ -504,8 +528,21 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <div class="cta">יאללה, בונים את האימון של היום</div></div></div></section>
 <div class="toast" id="toast"></div>
 <script>
-const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:07"],["06","דווח על טעות","stub:דיווח על טעות בסריקה — עוד לא בנוי"],["07","המשך","go:08a"],["08c","המשך","go:08d"],["08h","המשך לתוכנית האימונים שלי","go:09"],["09","התחל אימון","go:10"],["09","לתוכנית האימונים המלאה","stub:עמוד \"אימונים\" (11) עוד לא בנוי"],["10","יאללה, בונים את האימון של היום","stub:מסכי האימון (12 עד 19) עוד לא בנויים"]]; const BAR_STUBS = {"אימונים":"עמוד \"אימונים\" (11)","המטפל שלי":"עמוד \"המטפל שלי\" (20)","התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique","08b"],"08b":["strength","08d"],"08d":["aerobic","08e"],"08e":["weightLoss","08f"],"08f":["speed","08g"],"08g":["flexibility","08h"]}; const GOAL_HE = {"technique":["🎯","שיפור טכניקה"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]};
-const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']) };
+const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:06p"],["06p","שמור","go:07"],["06p","משהו לא נכון? סריקה חוזרת","go:05"],["06","דווח על טעות","stub:דיווח על טעות בסריקה — עוד לא בנוי"],["07","המשך","go:08a"],["08c","המשך","go:08d"],["08h","המשך לתוכנית האימונים שלי","go:09"],["09","התחל אימון","go:10"],["09","לתוכנית האימונים המלאה","stub:עמוד \"אימונים\" (11) עוד לא בנוי"],["10","יאללה, בונים את האימון של היום","stub:מסכי האימון (12 עד 19) עוד לא בנויים"]]; const BAR_STUBS = {"אימונים":"עמוד \"אימונים\" (11)","המטפל שלי":"עמוד \"המטפל שלי\" (20)","התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique","08b"],"08b":["strength","08d"],"08d":["aerobic","08e"],"08e":["weightLoss","08f"],"08f":["speed","08g"],"08g":["flexibility","08h"]}; const GOAL_HE = {"technique":["🎯","שיפור טכניקה"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]};
+const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null };
+const SCAN_SIMS = {"dani":{"label":"קטיעת רגל שמאל מתחת לברך · קביים","summary":"קטיעה ברגל שמאל מתחת לברך.","aid":"קביים","posture":"זיהיתי שאתה נעזר בקביים","rows":[["רגל שמאל","קטיעה מתחת לברך","amber"],["רגל ימין","בריא · טווח תנועה מלא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}},"arm":{"label":"קטיעת יד ימין מתחת למרפק","summary":"קטיעה ביד ימין מתחת למרפק.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","קטיעה מתחת למרפק","amber"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":false}},"wheelchair":false}},"chair":{"label":"כיסא גלגלים (שתי הרגליים)","summary":"מגבלה בשתי הרגליים.","aid":"כיסא גלגלים","posture":"זיהיתי שאתה יושב בכיסא גלגלים","rows":[["רגל שמאל","חלש / מוגבל","amber"],["רגל ימין","חלש / מוגבל","amber"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":false},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":true}},"none":{"label":"ללא מגבלה","summary":"לא זוהו קטיעות או מגבלות.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}}}; const LABEL = {"football":["⚽","כדורגל"],"basketball":["🏀","כדורסל"],"tennis":["🎾","טניס"],"footballAmputee":["⚽","כדורגל קטועים"],"footballAmputeeGK":["🧤","שוער כדורגל קטועים"],"basketballWheelchair":["🏀","כדורסל כיסאות גלגלים"],"tennisWheelchair":["🎾","טניס כיסאות גלגלים"],"fitness":["💪","כושר כללי"],"rehab":["🏥","שיקום ושיפור תפקוד"]}; const ORDER = Object.keys(LABEL);
+const sportsFor = function sportsFor({ limbs, wheelchair = false }) {
+  const ok = (k) => limbs?.[k]?.canTrain !== false;
+  const legs = ok('left_leg') && ok('right_leg'); const arms = ok('left_arm') && ok('right_arm');
+  const legAmputee = !wheelchair && (ok('left_leg') !== ok('right_leg'));          // one leg (crutches / a prosthesis)
+  const armAmputee = ok('left_arm') !== ok('right_arm');
+  const show = new Set(['fitness', 'rehab']);
+  if (legs && !wheelchair) { show.add('football'); show.add('tennis'); if (arms) show.add('basketball'); }
+  if (legAmputee) { show.add('footballAmputee'); show.add('basketballWheelchair'); show.add('tennisWheelchair'); }
+  if (wheelchair || (!ok('left_leg') && !ok('right_leg'))) { show.add('basketballWheelchair'); show.add('tennisWheelchair'); }
+  if (armAmputee && legs) show.add('footballAmputeeGK');                            // the goalkeeper: an ARM amputee only
+  return ORDER.filter(k => show.has(k));
+};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
 let toastT = 0;
@@ -534,7 +571,7 @@ $$('.avatar').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click',
 $$('.bell').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click', () => toast('התראות — עוד לא בנוי')); });
 // choices: a segment = one of its group; a sport card = one; the check-in's "like last time"
 $$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('click', () => { $$(':scope > div', g).forEach(x => x.classList.remove('on')); o.classList.add('on'); })));
-const sports = $$('section[data-id="07"] .opt'); sports.forEach(o => o.addEventListener('click', () => { sports.forEach(x => x.classList.remove('on')); o.classList.add('on'); }));
+
 const same = $$('section[data-id="10"] .opt')[0]; if (same) same.addEventListener('click', () => { same.classList.toggle('on'); toast(same.classList.contains('on') ? 'הבחירות של הפעם הקודמת מולאו' : 'בחר מחדש'); });
 // the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
 for (const [id, [goal, next]] of Object.entries(WIZARD)) {
@@ -562,6 +599,26 @@ function runScan() {
 }
 $$('[data-jump]').forEach(b => b.addEventListener('click', () => show(b.dataset.jump)));
 document.querySelector('[data-reset]').addEventListener('click', () => { state.stack = []; state.answers = {}; state.muscles = new Set(['פלג גוף תחתון', 'ליבה']); show('01', false); });
+// THE SCAN SIMULATION — one outcome feeds the scan's result (06), the profile's "מה זיהתה הסריקה" (06p), the sports (07)
+// and question 1 (08a), the same chain as the app (the scan → ScanFindings → the sport filter → the goals)
+function applyScan(key) {
+  const v = SCAN_SIMS[key]; state.sim = key;
+  const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
+  s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
+  const sp = sec('06p'); sp.querySelector('.sf-sum').textContent = v.summary; sp.querySelector('.sf-aid').textContent = v.aid ? 'עזר ניידות: ' + v.aid : '';
+  const list = sportsFor(v.body); state.sport = list[0];
+  sec('07').querySelector('.sport-list').innerHTML = list.map((k, i) => '<div class="opt ' + (i === 0 ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b>' + (k === 'footballAmputee' && v.aid === 'קביים' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : '') + '</div></div>').join('');
+  syncSportQuestion();
+  $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === key));
+}
+function syncSportQuestion() { const q = sec('08a').querySelector('.wz-q'); if (q && state.sport) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[state.sport][1] + '?'; }
+sec('07').querySelector('.sport-list').addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on'); state.sport = o.dataset.sport; syncSportQuestion(); });
+$$('[data-sim]').forEach(b => b.addEventListener('click', () => { applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
+// 06p: the equipment chips toggle (several); the notes field takes real typing (demo only — nothing is saved)
+$$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
+const notes = sec('06p').querySelector('.notes');
+if (notes) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = notes.textContent; ta.style.cssText = 'height:76px;padding-top:10px;resize:none;font:inherit;width:100%'; notes.replaceWith(ta); }
+applyScan('dani');
 window.__demo = state;
 show((location.hash || '#01').slice(1), false);
 </script></body></html>

@@ -81,6 +81,23 @@ const MUSCLES = [
   ['כתפיים וידיים', 0, '<svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M5 8v8M19 8v8M8 9.5v5M16 9.5v5M8 12h8"/></svg>'],
 ];
 
+// ---------- the scan's possible outcomes (the demo simulates them; the texts = client ScanFindings: getScanSummary + AID_HE,
+// AnatomicScan's posture lines) — each with the limbs the sport filter uses (eligibility.mjs) ----------
+export const SCAN_SIMS = {
+  dani: { label: 'קטיעת רגל שמאל מתחת לברך · קביים', summary: 'קטיעה ברגל שמאל מתחת לברך.', aid: 'קביים', posture: 'זיהיתי שאתה נעזר בקביים',
+    rows: [['רגל שמאל', 'קטיעה מתחת לברך', 'amber'], ['רגל ימין', 'בריא · טווח תנועה מלא', 'lime'], ['יד שמאל', 'בריא', 'lime'], ['יד ימין', 'בריא', 'lime']],
+    body: { limbs: { left_leg: { canTrain: false }, right_leg: { canTrain: true }, left_arm: { canTrain: true }, right_arm: { canTrain: true } }, wheelchair: false } },
+  arm: { label: 'קטיעת יד ימין מתחת למרפק', summary: 'קטיעה ביד ימין מתחת למרפק.', aid: null, posture: 'זיהיתי שאתה עומד עם כל הגוף גלוי',
+    rows: [['רגל שמאל', 'בריא', 'lime'], ['רגל ימין', 'בריא', 'lime'], ['יד שמאל', 'בריא', 'lime'], ['יד ימין', 'קטיעה מתחת למרפק', 'amber']],
+    body: { limbs: { left_leg: { canTrain: true }, right_leg: { canTrain: true }, left_arm: { canTrain: true }, right_arm: { canTrain: false } }, wheelchair: false } },
+  chair: { label: 'כיסא גלגלים (שתי הרגליים)', summary: 'מגבלה בשתי הרגליים.', aid: 'כיסא גלגלים', posture: 'זיהיתי שאתה יושב בכיסא גלגלים',
+    rows: [['רגל שמאל', 'חלש / מוגבל', 'amber'], ['רגל ימין', 'חלש / מוגבל', 'amber'], ['יד שמאל', 'בריא', 'lime'], ['יד ימין', 'בריא', 'lime']],
+    body: { limbs: { left_leg: { canTrain: false }, right_leg: { canTrain: false }, left_arm: { canTrain: true }, right_arm: { canTrain: true } }, wheelchair: true } },
+  none: { label: 'ללא מגבלה', summary: 'לא זוהו קטיעות או מגבלות.', aid: null, posture: 'זיהיתי שאתה עומד עם כל הגוף גלוי',
+    rows: [['רגל שמאל', 'בריא', 'lime'], ['רגל ימין', 'בריא', 'lime'], ['יד שמאל', 'בריא', 'lime'], ['יד ימין', 'בריא', 'lime']],
+    body: { limbs: { left_leg: { canTrain: true }, right_leg: { canTrain: true }, left_arm: { canTrain: true }, right_arm: { canTrain: true } }, wheelchair: false } },
+};
+
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
   { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
@@ -122,23 +139,21 @@ export const PAGES = [
     </div>
     <div class="sub" style="text-align:center">כבר יש חשבון? <span class="link">התחבר</span></div>` },
 
+  // 04 — the REAL first step (client ProfileGate → OnboardingForm): full name · gender · age · height · weight, then the scan.
+  // (No disability / amputation / aid here — in the app they come ONLY from the scan: ScanFindings on the profile step, 06p.)
   { id: '04', name: 'פרופיל אישי (פרטים)', flow: 'פרופיל', bar: false, body: `
     ${steps(0)}
     <h1>!ברוכים הבאים</h1><div class="sub">ספרו לנו קצת על עצמכם כדי להתחיל</div>
-    <div class="card col" style="gap:12px">
-      <div class="grid2">
+    <div class="card col" style="gap:14px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
         <div class="field"><label>גיל</label><div class="input">34</div></div>
-        <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
         <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
         <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
       </div>
-      <div class="field"><label>מוגבלות</label><div class="seg"><div>ללא</div><div class="on">קטוע רגל אחת</div><div>אחר</div></div></div>
-      <div class="grid2">
-        <div class="field"><label>צד הקטיעה</label><div class="seg"><div class="on">שמאל</div><div>ימין</div></div></div>
-        <div class="field"><label>רמת הקטיעה</label><div class="seg"><div>מעל</div><div class="on">מתחת לברך</div></div></div>
-      </div>
-      <div class="field"><label>אמצעי תנועה בספורט</label><div class="seg"><div class="on">קביים</div><div>פרוטזה</div><div>ללא</div></div></div>
     </div>
+    <div class="card" style="padding:10px 14px"><div class="note">📷 <span>בשלב הבא סריקה קצרה מול המצלמה — היא מזהה לבד קטיעות, מגבלות ועזרי תנועה. אין שאלון ידני.</span></div></div>
     <div style="flex:1"></div>
     <div class="cta">הבא – התחל סריקה</div>` },
 
@@ -157,20 +172,50 @@ export const PAGES = [
     ${steps(1)}
     <div class="row between"><h2>✨ אבחון אנטומי</h2><span class="chip lime">הסריקה הושלמה!</span></div>
     <div class="card col" style="gap:10px">
-      <div class="note">🦯 <span>עזרים שזוהו: <b>קביים</b></span></div>
-      <div class="note">📐 <span>זיהיתי שאתה נעזר בקביים</span></div>
+      <div class="note">🦯 <span>עזרים שזוהו: <b class="scan-aid">קביים</b></span></div>
+      <div class="note">📐 <span class="scan-posture">זיהיתי שאתה נעזר בקביים</span></div>
       <div class="divider"></div>
-      ${[['רגל שמאל', 'קטיעה מתחת לברך', 'amber'], ['רגל ימין', 'בריא · טווח תנועה מלא', 'lime'], ['יד שמאל', 'בריא', 'lime'], ['יד ימין', 'בריא', 'lime']]
-        .map(([l, s, c]) => `<div class="row between"><span>${l}</span><span class="chip ${c}">${s}</span></div>`).join('')}
+      <div class="col scan-rows" style="gap:10px">${SCAN_SIMS.dani.rows.map(([l, s, c]) => `<div class="row between"><span>${l}</span><span class="chip ${c}">${s}</span></div>`).join('')}</div>
     </div>
     <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
     <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div>` },
 
-  { id: '07', name: 'בחירת ענף', flow: 'פרופיל', bar: false, body: `
+  // 06p — the REAL profile step after the scan (client ProfileGate step 3 → Profile.jsx, in its order): the five details
+  // (editable again) · "מה זיהתה הסריקה" (ScanFindings — read-only, from the scan; + the mobility aid; "משהו לא נכון? סריקה
+  // חוזרת") · skill level · training days · location · equipment · "שמור" → the sport. + "הערות נוספות" — NEW in the preview
+  // (the app has no notes field — a gap, see demo/GAPS.md).
+  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 1130, body: `
+    ${steps(2)}
+    <h1>פרופיל אישי</h1>
+    <div class="card col" style="gap:10px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="field"><label>גיל</label><div class="input">34</div></div>
+        <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
+        <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
+      </div>
+    </div>
+    <div class="card col" style="gap:8px;border-color:rgba(163,230,53,.45);box-shadow:0 0 18px rgba(163,230,53,.1)">
+      <div class="row between"><b>🔎 מה זיהתה הסריקה</b><span class="chip lime">אוטומטי</span></div>
+      <div class="sf-sum" style="font-size:15px">${SCAN_SIMS.dani.summary}</div>
+      <div class="tiny sf-aid">${SCAN_SIMS.dani.aid ? `עזר ניידות: ${SCAN_SIMS.dani.aid}` : ''}</div>
+      <span class="link" style="font-size:13px">משהו לא נכון? סריקה חוזרת</span>
+    </div>
+    <div class="card col" style="gap:12px">
+      <div class="field"><label>רמה בספורט</label><div class="seg"><div>מתחיל</div><div class="on">בינוני</div><div>מתקדם/מקצועי</div></div></div>
+      <div class="field"><label>כמה ימי אימון בשבוע?</label><div class="seg"><div>2</div><div class="on">3</div><div>4</div><div>5</div><div>6</div></div></div>
+      <div class="field"><label>מקום אימון</label><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
+      <div class="field"><label>ציוד זמין</label><div class="row eq" style="flex-wrap:wrap;gap:6px"><span class="chip lime">משקל גוף בלבד</span><span class="chip">משקולות</span><span class="chip lime">גומיות התנגדות</span></div></div>
+      <div class="field"><label>הערות נוספות <span class="tiny">(לא חובה)</span></label><div class="input notes" style="height:76px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: כאב קל בכתף שמאל אחרי אימונים ארוכים</div></div>
+    </div>
+    <div class="cta">שמור</div>` },
+
+    { id: '07', name: 'בחירת ענף', flow: 'פרופיל', bar: false, body: `
     ${steps(3)}
     <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
     <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
-    <div class="col" style="gap:9px">
+    <div class="col sport-list" style="gap:9px">
       ${sportsFor(DEMO).map((k, i) => `<div class="opt ${i === 0 ? 'on' : ''}"><div class="ic">${LABEL[k][0]}</div><div><b>${LABEL[k][1]}</b>${k === 'footballAmputee' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : ''}</div></div>`).join('')}
     </div>
     <div style="flex:1"></div><div class="cta">המשך</div>` },
@@ -255,7 +300,7 @@ export const PAGES = [
 
 // ---------- write + render ----------
 /** One screen's phone (shared by the shots and the interactive demo — demo.mjs). */
-export const renderPhone = (p) => `<div class="phone"><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? (p.scrollBar ? tabbarScroll(p.bar) : tabbar(p.bar)) : ''}</div>`;
+export const renderPhone = (p) => `<div class="phone"${p.tall ? ` style="height:${p.tall}px"` : ''}><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? (p.scrollBar ? tabbarScroll(p.bar) : tabbar(p.bar)) : ''}</div>`;
 const page = (p) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${p.id} · ${p.name}</title><link rel="stylesheet" href="../kit.css"></head>
 <body>${renderPhone(p)}</body></html>`;
 
