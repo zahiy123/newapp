@@ -1,0 +1,14 @@
+import { painZones, painOutcome } from './painFor.mjs';
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const L = (a, b, c, d) => ({ limbs: { left_leg: { canTrain: a }, right_leg: { canTrain: b }, left_arm: { canTrain: c }, right_arm: { canTrain: d } } });
+const ids = (z) => z.map(x => x[0]).join(',');
+ok(ids(painZones({ body: L(false, true, true, true), aid: 'קביים' })).includes('stump'), 'a leg amputee: the residual limb is a zone');
+ok(!ids(painZones({ body: L(true, true, true, true) })).includes('stump'), 'no amputation: no residual-limb zone');
+const chair = ids(painZones({ body: { ...L(false, false, true, true), wheelchair: true }, aid: 'כיסא גלגלים' }));
+ok(!chair.includes('knee') && !chair.includes('ankle') && chair.includes('shoulder') && !chair.includes('stump'), 'a wheelchair: no knee / ankle-foot, shoulder kept');
+ok(ids(painZones({ body: L(true, true, true, false) })).includes('stump'), 'an arm amputee: the residual limb too');
+ok(painOutcome(2).action === 'continue' && painOutcome(3).light === 'green', '0–3 green → continue');
+ok(painOutcome(4, { target: 8 }).reps === 6 && painOutcome(5).action === 'reduce', '4–5 yellow → reps × 0.8 (8 → 6)');
+ok(painOutcome(4, { target: 3 }).reps === 3, 'never below 3 reps');
+ok(painOutcome(6).action === 'stop' && painOutcome(10).light === 'red', '6–10 red → the exercise stops');
+ok(painOutcome(7, { zone: 'גדם' }).msg.includes('(גדם)'), 'the zone is in the feedback');

@@ -10,6 +10,7 @@ import { parseLimit } from './limitParse.mjs';
 import { AIMS, rehabGoals } from './goalsFor.mjs';
 import { planFor } from './planFor.mjs';
 import { checkinFor } from './checkinFor.mjs';
+import { painZones, painOutcome } from './painFor.mjs';
 import { sportsFor, LABEL, DEMO } from './eligibility.mjs';   // the sport page: only what the trainee CAN do (the app's own rules)
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -259,6 +260,30 @@ export function PHYSIO_VIEW(notes) {
     + '<div class="tiny">ההערות יופיעו גם ליד כל תרגיל במהלך האימון.</div>'
     + '<div style="flex:1"></div><div class="cta ph-start">▶ התחל אימון</div><div class="btn ph-back">→ חזרה להכנה</div>';
 }
+// ---------- 17 — THE PAIN WINDOW ("🚦 כואב לי" on 15 / 16; the training pauses while it is open): how much (0–10, the app's
+// traffic-light colours) + where (the app's zones, by the body / the aid) → "שמור" → a short feedback (continue / a lower load /
+// stop the exercise — the app's own rule) → "חזרה לאימון". ✕ / ביטול / Esc / the backdrop close it without a report ----------
+export function PAIN_VIEW(zones, p) {
+  const col = (n) => (n <= 3 ? '163,230,53' : n <= 5 ? '245,158,11' : '239,68,68');
+  const wrap = (inner) => '<div class="pm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.74);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;z-index:30;border-radius:36px" dir="rtl">'
+    + '<div class="card col pm-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(245,158,11,.55);box-shadow:0 0 30px rgba(245,158,11,.18)">' + inner + '</div></div>';
+  if (p.out) {
+    const o = p.out; const c = o.light === 'green' ? '163,230,53' : o.light === 'yellow' ? '245,158,11' : '239,68,68';
+    return wrap('<div class="row between"><b style="font-size:17px">🚦 הדיווח נשמר</b><span class="tiny">' + p.level + ' מתוך 10</span></div>'
+      + '<div class="col pm-out" style="gap:6px;padding:12px;border-radius:14px;background:rgba(' + c + ',.1);border:1px solid rgba(' + c + ',.5)"><b style="font-size:16px">' + o.title + '</b><div style="font-size:14px;line-height:1.5">' + o.msg + '</div></div>'
+      + '<div class="tiny pm-tip" style="line-height:1.5">💡 ' + o.tip + '</div>'
+      + '<div class="cta pm-resume" style="height:48px;font-size:16px">' + (o.action === 'stop' ? 'לתרגיל הבא ←' : 'חזרה לאימון') + '</div>');
+  }
+  const lv = Array.from({ length: 11 }, (_, n) => '<div class="pm-lv' + (p.level === n ? ' on' : '') + '" data-lvl="' + n + '" style="height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;cursor:pointer;border:1px solid rgba(' + col(n) + ',' + (p.level === n ? '1' : '.35') + ');background:rgba(' + col(n) + ',' + (p.level === n ? '.28' : '.07') + ');color:' + (p.level === n ? '#fff' : 'rgb(' + col(n) + ')') + '">' + n + '</div>').join('');
+  const light = p.level == null ? 'בחר מספר: 0 בלי כאב, 10 הכי חזק' : p.level <= 3 ? '🟢 0 עד 3: ממשיכים' : p.level <= 5 ? '🟡 4 עד 5: ממשיכים בעומס נמוך יותר' : '🔴 6 עד 10: עוצרים את התרגיל';
+  return wrap('<div class="row between"><b style="font-size:18px">🚦 כואב לי</b><span class="pm-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>'
+    + '<div class="tiny" style="color:var(--amber)">⏸ האימון מושהה עד שתסיים</div>'
+    + '<b style="font-size:14px">כמה כואב?</b><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px" class="pm-levels">' + lv + '</div>'
+    + '<div class="tiny pm-light">' + light + '</div>'
+    + '<b style="font-size:14px">איפה כואב?</b><div style="display:flex;flex-wrap:wrap;gap:6px" class="pm-zones">' + zones.map(([id, he]) => '<span class="chip' + (p.zone === id ? ' lime' : '') + '" data-zone="' + id + '" style="cursor:pointer">' + he + '</span>').join('') + '</div>'
+    + '<div class="tiny pm-err" style="color:var(--amber);display:none">בחר כמה כואב לפני השמירה</div>'
+    + '<div class="grid2"><div class="cta pm-save" style="height:48px;font-size:16px">שמור</div><div class="btn pm-cancel">ביטול</div></div>');
+}
 export const DEMO_TRAIN = { exercises: ['מסירות לקיר על קביים', 'שליטה בכדור ברגל המתפקדת', 'בעיטה לשער מעמידה על הקביים'], aid: 'קביים', coach: 'מאמן' };
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
@@ -488,6 +513,9 @@ export const PAGES = [
   // 15 / 16 — the training itself (10b "▶ התחל אימון" → [12p] → the warm-up → the exercises)
   { id: '15', name: 'אימון — חימום', flow: 'אימונים', bar: false, body: TRAIN_VIEW('warm', { ...DEMO_TRAIN, clock: '0:24' }) },
   { id: '16', name: 'אימון — תרגיל', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) },
+  // 17 — the pain window open over the exercise (the shot: 5 of 10, the residual limb), and its feedback (17f)
+  { id: '17', name: 'כואב לי', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW(painZones({ body: DEMO, aid: 'קביים' }), { level: 5, zone: 'stump' }) },
+  { id: '17f', name: 'כואב לי — משוב', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW([], { level: 5, out: painOutcome(5, { target: 8, zone: 'גדם' }) }) },
   // the Ghost toggle's other states (shots only): small (a thumbnail in the camera corner) and large
   { id: '16s', name: 'אימון — צללית קטנה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'small' }) },
   { id: '16l', name: 'אימון — צללית גדולה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'big' }) },

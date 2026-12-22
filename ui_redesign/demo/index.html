@@ -785,6 +785,43 @@ const SPORT_LIST = function SPORT_LIST(list, aid, sel, L, rsSport = null) {
       ? ['השבוע בלי עמידה על הגדם — רק על הרגל המתפקדת' + (aid === 'קביים' ? ', בתמיכת הקביים.' : '.'), 'בעיטות: עד 15 בסט, בעוצמה בינונית.']
       : ['חימום מלא לפני כל תרגיל כוח.', 'קפיצות: עד 10 בסט, נחיתה רכה.'];
   return [...base, 'כאב מעל 3 מתוך 10 — עוצרים ומדווחים ב"כואב לי".'];
+}; const PAIN_VIEW = function PAIN_VIEW(zones, p) {
+  const col = (n) => (n <= 3 ? '163,230,53' : n <= 5 ? '245,158,11' : '239,68,68');
+  const wrap = (inner) => '<div class="pm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.74);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;z-index:30;border-radius:36px" dir="rtl">'
+    + '<div class="card col pm-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(245,158,11,.55);box-shadow:0 0 30px rgba(245,158,11,.18)">' + inner + '</div></div>';
+  if (p.out) {
+    const o = p.out; const c = o.light === 'green' ? '163,230,53' : o.light === 'yellow' ? '245,158,11' : '239,68,68';
+    return wrap('<div class="row between"><b style="font-size:17px">🚦 הדיווח נשמר</b><span class="tiny">' + p.level + ' מתוך 10</span></div>'
+      + '<div class="col pm-out" style="gap:6px;padding:12px;border-radius:14px;background:rgba(' + c + ',.1);border:1px solid rgba(' + c + ',.5)"><b style="font-size:16px">' + o.title + '</b><div style="font-size:14px;line-height:1.5">' + o.msg + '</div></div>'
+      + '<div class="tiny pm-tip" style="line-height:1.5">💡 ' + o.tip + '</div>'
+      + '<div class="cta pm-resume" style="height:48px;font-size:16px">' + (o.action === 'stop' ? 'לתרגיל הבא ←' : 'חזרה לאימון') + '</div>');
+  }
+  const lv = Array.from({ length: 11 }, (_, n) => '<div class="pm-lv' + (p.level === n ? ' on' : '') + '" data-lvl="' + n + '" style="height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;cursor:pointer;border:1px solid rgba(' + col(n) + ',' + (p.level === n ? '1' : '.35') + ');background:rgba(' + col(n) + ',' + (p.level === n ? '.28' : '.07') + ');color:' + (p.level === n ? '#fff' : 'rgb(' + col(n) + ')') + '">' + n + '</div>').join('');
+  const light = p.level == null ? 'בחר מספר: 0 בלי כאב, 10 הכי חזק' : p.level <= 3 ? '🟢 0 עד 3: ממשיכים' : p.level <= 5 ? '🟡 4 עד 5: ממשיכים בעומס נמוך יותר' : '🔴 6 עד 10: עוצרים את התרגיל';
+  return wrap('<div class="row between"><b style="font-size:18px">🚦 כואב לי</b><span class="pm-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>'
+    + '<div class="tiny" style="color:var(--amber)">⏸ האימון מושהה עד שתסיים</div>'
+    + '<b style="font-size:14px">כמה כואב?</b><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px" class="pm-levels">' + lv + '</div>'
+    + '<div class="tiny pm-light">' + light + '</div>'
+    + '<b style="font-size:14px">איפה כואב?</b><div style="display:flex;flex-wrap:wrap;gap:6px" class="pm-zones">' + zones.map(([id, he]) => '<span class="chip' + (p.zone === id ? ' lime' : '') + '" data-zone="' + id + '" style="cursor:pointer">' + he + '</span>').join('') + '</div>'
+    + '<div class="tiny pm-err" style="color:var(--amber);display:none">בחר כמה כואב לפני השמירה</div>'
+    + '<div class="grid2"><div class="cta pm-save" style="height:48px;font-size:16px">שמור</div><div class="btn pm-cancel">ביטול</div></div>');
+}; const painZones = function painZones({ body = {}, aid = null } = {}) {
+  const ZONES = [['knee', 'ברך'], ['stump', 'גדם'], ['back', 'גב'], ['hip', 'ירך / אגן'], ['ankle', 'קרסול / כף רגל'], ['shoulder', 'כתף'], ['arm', 'יד / מרפק / שורש כף יד'], ['other', 'מקום אחר']];
+  const out = (k) => body?.limbs?.[k]?.canTrain === false;
+  const chair = String(aid || '').includes('כיסא') || !!body?.wheelchair;
+  const legAmp = !chair && (out('left_leg') !== out('right_leg'));
+  const armAmp = out('left_arm') !== out('right_arm');
+  const amputee = legAmp || armAmp || aid === 'קביים' || aid === 'פרוטזה';
+  return ZONES.filter(([id]) => (id !== 'stump' || amputee) && !(chair && (id === 'knee' || id === 'ankle')));
+}; const painOutcome = function painOutcome(level, { target = 8, zone = '' } = {}) {
+  const n = Number(level);
+  const where = zone ? ' (' + zone + ')' : '';
+  if (n <= 3) return { light: 'green', action: 'continue', title: '🟢 ממשיכים', msg: 'רשמתי את הכאב' + where + '. ממשיכים כרגיל, והמאמן ישים לב לזה.', tip: 'אם הכאב עולה, לחץ שוב על "כואב לי".' };
+  if (n <= 5) {
+    const reps = Math.max(3, Math.min(target, Math.round(target * 0.8)));
+    return { light: 'yellow', action: 'reduce', reps, title: '🟡 ממשיכים בעומס נמוך יותר', msg: 'רשמתי' + where + '. החזרות ירדו ל-' + reps + ' ונוספו 15 שניות מנוחה.', tip: 'הקלה: תנועה קטנה ואיטית יותר. אם הכאב עולה, לחץ שוב.' };
+  }
+  return { light: 'red', action: 'stop', title: '🔴 עוצרים את התרגיל', msg: 'התרגיל הזה נעצר, והדיווח' + where + ' נשמר ביומן הכאב.', tip: 'המלצה: עוברים לתרגיל הבא. אם הכאב לא יורד, מסיימים את האימון ומעדכנים את הפיזיותרפיסט.' };
 }; const checkinFor = function checkinFor({ track = 'sport', sport = null, body = {}, aid = null } = {}) {
   const BALL = ['football', 'footballAmputee', 'footballAmputeeGK', 'basketball', 'basketballWheelchair', 'tennis', 'tennisWheelchair'];
   const out = (k) => body?.limbs?.[k]?.canTrain === false;
@@ -1047,14 +1084,52 @@ for (const id of ['15', '16']) sec(id).addEventListener('click', (e) => {
   // the Ghost cycles small → large → hidden → small (from the normal start); only the picture changes — the countdown / the reps go on
   if (e.target.closest('.tr-ghost')) { const NEXT = { normal: 'small', small: 'big', big: 'hidden', hidden: 'small' }; state.tr.ghostMode = NEXT[state.tr.ghostMode || 'normal'];
     trRender(id === '15' ? 'warm' : 'ex'); return toast('צללית: ' + ({ small: 'קטנה', big: 'גדולה', hidden: 'מוסתרת' })[state.tr.ghostMode]); }
-  if (e.target.closest('.tr-pain')) return toast('חלון הכאב (17) עוד לא בנוי — באפליקציה: אזור בגוף ודירוג 0–10');
+  if (e.target.closest('.tr-pain')) return openPain(id);
   if (e.target.closest('.tr-pause')) { state.paused = !state.paused; e.target.closest('.tr-pause').textContent = state.paused ? '▶ המשך' : '⏸ הפסקה'; return toast(state.paused ? 'האימון מושהה' : 'ממשיכים'); }
   if (e.target.closest('.tr-skip')) { clearInterval(state.trT); return show('16'); }
   if (e.target.closest('.tr-next')) {
-    const t = state.tr; if (t.i + 1 < t.exercises.length) { t.i++; t.rep = 0; clearInterval(state.trT); runExercise(); return; }
+    const t = state.tr; if (t.i + 1 < t.exercises.length) { t.i++; t.rep = 0; t.target = 8; clearInterval(state.trT); runExercise(); return; }   // a pain reduction is for THAT exercise only (the app's rule)
     return toast('סיכום האימון (19) עוד לא בנוי — כל ' + t.exercises.length + ' התרגילים הושלמו');
   }
 });
+// 17 — THE PAIN WINDOW over 15 / 16: the training pauses while it is open; ✕ / ביטול / Esc / the backdrop close it without a
+// report; "שמור" → the app's traffic light (painOutcome) → a short feedback → back to the training with its effect
+state.painLog = [];
+function painHost(id) { return sec(id).querySelector('.phone'); }
+function renderPain() { const h = painHost(state.pain.id); let w = h.querySelector('.pm-host'); if (!w) { w = document.createElement('div'); w.className = 'pm-host'; h.appendChild(w); } w.innerHTML = PAIN_VIEW(state.pain.zones, state.pain); }
+function openPain(id) {
+  const v = state.cur || {}; state.pain = { id, level: null, zone: null, out: null, wasPaused: !!state.paused, zones: painZones({ body: v.body || {}, aid: (state.tr && state.tr.aid) || v.aid || null }) };
+  state.paused = true; renderPain();
+}
+function closePain(apply) {
+  const p = state.pain; if (!p) return; const h = painHost(p.id).querySelector('.pm-host'); if (h) h.innerHTML = '';
+  state.pain = null; state.paused = p.wasPaused;
+  if (!apply || !p.out) return toast('בוטל — ממשיכים באימון');
+  const t = state.tr;
+  if (p.out.action === 'reduce' && p.id === '16') { t.target = p.out.reps; if (t.rep >= t.target) t.rep = t.target; trRender('ex'); if (t.rep >= t.target) clearInterval(state.trT); return toast('ממשיכים: ' + t.target + ' חזרות'); }
+  if (p.out.action === 'stop') {
+    clearInterval(state.trT);
+    if (p.id === '15') return show('16');
+    if (t.i + 1 < t.exercises.length) { t.i++; t.rep = 0; t.target = 8; runExercise(); return toast('התרגיל נעצר — עוברים ל: ' + t.exercises[t.i]); }
+    return toast('התרגיל האחרון נעצר — סיכום האימון (19) עוד לא בנוי');
+  }
+  toast('ממשיכים באימון');
+}
+document.addEventListener('click', (e) => {
+  const p = state.pain; if (!p) return; const host = painHost(p.id).querySelector('.pm-host'); if (!host || !host.contains(e.target)) return;
+  e.stopPropagation();
+  const lv = e.target.closest('[data-lvl]'); if (lv) { p.level = Number(lv.dataset.lvl); return renderPain(); }
+  const z = e.target.closest('[data-zone]'); if (z) { p.zone = p.zone === z.dataset.zone ? null : z.dataset.zone; return renderPain(); }
+  if (e.target.closest('.pm-save')) {
+    if (p.level == null) { host.querySelector('.pm-err').style.display = 'block'; return; }
+    const zoneHe = p.zone ? (p.zones.find(x => x[0] === p.zone) || [])[1] : '';
+    p.out = painOutcome(p.level, { target: (state.tr && state.tr.target) || 8, zone: zoneHe });
+    state.painLog.push({ level: p.level, zone: p.zone, light: p.out.light, exercise: p.id === '15' ? 'חימום' : state.tr.exercises[state.tr.i], at: Date.now() });
+    return renderPain();
+  }
+  if (e.target.closest('.pm-resume')) return closePain(true);
+  if (e.target.closest('.pm-cancel') || e.target.closest('.pm-x') || e.target.classList.contains('pm-back')) return closePain(false);
+}, true);
 function seg06p(label) { const f = $$('section[data-id="06p"] .field').find(x => x.querySelector('label')?.textContent.includes(label)); return f?.querySelector('.seg > .on')?.textContent.trim(); }
 function renderPlan() {
   const ids = flowNow(); const sp = goalSport(); const v = state.cur || {};
@@ -1123,7 +1198,7 @@ rsb.querySelector('.rs-ok').addEventListener('click', () => {
 rsb.querySelector('.rs-cancel').addEventListener('click', closeRs); rsb.querySelector('.rs-x').addEventListener('click', closeRs);
 rsb.addEventListener('click', (e) => { if (e.target === rsb) closeRs(); });
 // Esc closes an open window (the rehab-sport window or the scan-report window)
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (rsb.style.display !== 'none') closeRs(); const rmb = sec('06').querySelector('.rm-back'); if (rmb && rmb.style.display !== 'none') rmb.style.display = 'none'; });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (state.pain) { closePain(false); return; } if (rsb.style.display !== 'none') closeRs(); const rmb = sec('06').querySelector('.rm-back'); if (rmb && rmb.style.display !== 'none') rmb.style.display = 'none'; });
 $$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
 // 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });

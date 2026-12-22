@@ -172,11 +172,36 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
     await p.waitForTimeout(900); log.push('  ghost cycle (15): ' + seq.join(' | ') + ' · the clock ran on: ' + clock0 + ' → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-clock').textContent))); }
   await p.waitForTimeout(1300); log.push('  the warm-up counts down → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-clock').textContent)));
   await p.locator('section.cur .tr-pause').click(); log.push('  ⏸ → "' + (await toast()) + '"'); await p.locator('section.cur .tr-pause').click();
-  await p.locator('section.cur .tr-pain').click(); log.push('  כואב לי → "' + (await toast()) + '"');
+  // 17 — the pain window on the warm-up: it pauses the clock; ✕ / ביטול / Esc / the backdrop close it
+  const pmOpen = () => p.evaluate(() => !!document.querySelector('section.cur .pm-back'));
+  const clk = () => p.evaluate(() => document.querySelector('section.cur .tr-clock').textContent);
+  await p.locator('section.cur .tr-pain').click(); await p.waitForTimeout(100);
+  log.push('  כואב לי → open: ' + (await pmOpen()) + ' | zones (leg amputee): ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur [data-zone]')].map(z => z.textContent).join(', '))));
+  { const c1 = await clk(); await p.waitForTimeout(1500); log.push('  paused while open: ' + c1 + ' → ' + (await clk())); }
+  await p.locator('section.cur .pm-save').click(); log.push('  "שמור" without a level → "' + (await p.evaluate(() => document.querySelector('section.cur .pm-err').textContent)) + '"');
+  await p.locator('section.cur .pm-x').click(); log.push('  ✕ → closed: ' + !(await pmOpen()) + ' "' + (await toast()) + '"');
+  await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur .pm-cancel').click(); log.push('  ביטול → closed: ' + !(await pmOpen()));
+  await p.locator('section.cur .tr-pain').click(); await p.keyboard.press('Escape'); log.push('  Esc → closed: ' + !(await pmOpen()));
+  await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur .pm-back').click({ position: { x: 6, y: 300 } }); log.push('  the backdrop → closed: ' + !(await pmOpen()));
+  { const c1 = await clk(); await p.waitForTimeout(1200); log.push('  the clock runs again: ' + c1 + ' → ' + (await clk())); }
+  await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="2"]').click(); await p.locator('section.cur [data-zone="back"]').click();
+  log.push('  2 + גב → "' + (await p.evaluate(() => document.querySelector('section.cur .pm-light').textContent)) + '"');
+  await p.locator('section.cur .pm-save').click(); log.push('  שמור → ' + (await p.evaluate(() => document.querySelector('section.cur .pm-out').innerText.split(String.fromCharCode(10)).join(' — '))));
+  await p.locator('section.cur .pm-resume').click(); log.push('  "חזרה לאימון" → ' + (await cur()) + ' (open: ' + (await pmOpen()) + ')');
   await p.locator('section.cur .tr-skip').click(); await p.waitForTimeout(150); await step('warm-up done');
   { const r1 = await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent); await p.locator('section.cur .tr-ghost').click(); await p.waitForTimeout(120); await p.locator('section.cur .tr-ghost').click(); await p.waitForTimeout(500);
     log.push('  ghost on 16 (2 taps): ' + (await ghostNow()) + ' · the reps ran on: ' + r1 + ' → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent))); }
-  for (let k = 0; k < 3; k++) {
+  // 17 on the exercise: yellow → a lower load; red → the exercise stops, the next one starts
+  { await p.locator('section.cur .tr-pain').click(); const r1 = await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent); await p.waitForTimeout(900);
+    log.push('  16 pain open: the reps paused ' + r1 + ' → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent)));
+    await p.locator('section.cur [data-lvl="5"]').click(); await p.locator('section.cur [data-zone="stump"]').click(); await p.locator('section.cur .pm-save').click();
+    log.push('  5 + גדם → ' + (await p.evaluate(() => document.querySelector('section.cur .pm-out').innerText.split(String.fromCharCode(10)).join(' — '))) + ' | ' + (await p.evaluate(() => document.querySelector('section.cur .pm-tip').textContent)));
+    await p.locator('section.cur .pm-resume').click(); await p.waitForTimeout(100); log.push('  back → reps target: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)) + ' "' + (await toast()) + '"');
+    await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="7"]').click(); await p.locator('section.cur .pm-save').click();
+    log.push('  7 → ' + (await p.evaluate(() => document.querySelector('section.cur .pm-out b').textContent)) + ' | button "' + (await p.evaluate(() => document.querySelector('section.cur .pm-resume').textContent)) + '"');
+    await p.locator('section.cur .pm-resume').click(); await p.waitForTimeout(100);
+    log.push('  → ' + (await p.evaluate(() => document.querySelector('section.cur .chip').textContent + ': ' + document.querySelector('section.cur .tr-title').textContent)) + ' "' + (await toast()) + '" | the pain log: ' + (await p.evaluate(() => window.__demo.painLog.map(x => x.level + '/' + x.light + '/' + x.exercise).join(', ')))); }
+  for (let k = 1; k < 3; k++) {
     const name = await p.evaluate(() => document.querySelector('section.cur .tr-title').textContent + ' | next: ' + document.querySelector('section.cur .tr-nextup b').textContent);
     await p.waitForFunction(() => getComputedStyle(document.querySelector('section.cur .tr-next')).display !== 'none', null, { timeout: 10000 });
     log.push('  16 ' + (await p.evaluate(() => document.querySelector('section.cur .chip').textContent)) + ': ' + name + ' — reps ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)) + ' → "' + (await p.evaluate(() => document.querySelector('section.cur .tr-next').textContent)) + '"');

@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES, PAIN_VIEW } from './build.mjs';
+import { painZones, painOutcome } from './painFor.mjs';
 import { checkinFor } from './checkinFor.mjs';
 import { planFor } from './planFor.mjs';
 import { trackOfChoice, isSportTrack, goalFlow, aimPresets, speedLabel, rehabGoals, musclesFor, NON_SPORT, WHEELCHAIR_SPORTS } from './goalsFor.mjs';
@@ -57,6 +58,8 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 
 | 15 | — | באפליקציה הערות הפיזיותרפיסט צמודות **לכל תרגיל** (clinicianPlan.js, clinicianNote עד 200 תווים) ומוצגות במהלך האימון (Training.jsx). **אין מסך הערות לפני האימון** | **ב-preview (22.12):** 12p "הערות הפיזיותרפיסט": אחרי 10b ולפני החימום, **רק כשיש הערות מטפל**. מוצגות ההערות המרכזיות, ו"▶ התחל אימון" הוא הדרך היחידה להתחיל (בלי מעבר אוטומטי). "→ חזרה להכנה" מחזיר ל-10b. בלי הערות: ישר לחימום, כמו קודם. בדמו יש מתג בצד ("יש / אין הערות מטפל"). ההערות הן טקסט לדוגמה לפי העזר (קביים / פרוטזה / כיסא / בלי). ⚠ ביישום: לאסוף את clinicianNote של תרגילי היום (ואולי הערה כללית של המטפל, שדה חדש) למסך אחד, באישור |
 
+| 16 | "כואב לי" היה stub | באפליקציה: רמזור הכאב (painTrafficLight.js). 0–3: ממשיכים; 4–5: עומס מדורג (×0.8 ו+15 שניות, ובדיווח צהוב שני ×0.65 ו+30 שניות); 6–10: התרגיל נעצר, וגם **מצב בטוח** (עומס מינימלי, פעם אחת לתרגיל); אזורים PAIN_ZONES ("גדם" לקטוע); אפשר גם בקול ("כואב לי") | **ב-preview (22.12):** חלון 17 לפי אותם ספים ואזורים, והאימון מושהה בזמן שהוא פתוח. ⚠ לא בדמו: הרמה השנייה של הצהוב (×0.65), מצב בטוח, ודיווח בקול (הוסר לבקשתך ב-11.03; כפתורים בלבד). ההסתרה של ברך וקרסול בכיסא גלגלים **אינה** באפליקציה (שם zonesFor מסנן רק את "גדם"); שינוי ב-painTrafficLight.js, באישור |
+
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
 
@@ -103,7 +106,7 @@ const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחת�
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
-const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
+const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const PAIN_VIEW = ${PAIN_VIEW.toString()}; const painZones = ${painZones.toString()}; const painOutcome = ${painOutcome.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
 const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
 const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -263,14 +266,52 @@ for (const id of ['15', '16']) sec(id).addEventListener('click', (e) => {
   // the Ghost cycles small → large → hidden → small (from the normal start); only the picture changes — the countdown / the reps go on
   if (e.target.closest('.tr-ghost')) { const NEXT = { normal: 'small', small: 'big', big: 'hidden', hidden: 'small' }; state.tr.ghostMode = NEXT[state.tr.ghostMode || 'normal'];
     trRender(id === '15' ? 'warm' : 'ex'); return toast('צללית: ' + ({ small: 'קטנה', big: 'גדולה', hidden: 'מוסתרת' })[state.tr.ghostMode]); }
-  if (e.target.closest('.tr-pain')) return toast('חלון הכאב (17) עוד לא בנוי — באפליקציה: אזור בגוף ודירוג 0–10');
+  if (e.target.closest('.tr-pain')) return openPain(id);
   if (e.target.closest('.tr-pause')) { state.paused = !state.paused; e.target.closest('.tr-pause').textContent = state.paused ? '▶ המשך' : '⏸ הפסקה'; return toast(state.paused ? 'האימון מושהה' : 'ממשיכים'); }
   if (e.target.closest('.tr-skip')) { clearInterval(state.trT); return show('16'); }
   if (e.target.closest('.tr-next')) {
-    const t = state.tr; if (t.i + 1 < t.exercises.length) { t.i++; t.rep = 0; clearInterval(state.trT); runExercise(); return; }
+    const t = state.tr; if (t.i + 1 < t.exercises.length) { t.i++; t.rep = 0; t.target = 8; clearInterval(state.trT); runExercise(); return; }   // a pain reduction is for THAT exercise only (the app's rule)
     return toast('סיכום האימון (19) עוד לא בנוי — כל ' + t.exercises.length + ' התרגילים הושלמו');
   }
 });
+// 17 — THE PAIN WINDOW over 15 / 16: the training pauses while it is open; ✕ / ביטול / Esc / the backdrop close it without a
+// report; "שמור" → the app's traffic light (painOutcome) → a short feedback → back to the training with its effect
+state.painLog = [];
+function painHost(id) { return sec(id).querySelector('.phone'); }
+function renderPain() { const h = painHost(state.pain.id); let w = h.querySelector('.pm-host'); if (!w) { w = document.createElement('div'); w.className = 'pm-host'; h.appendChild(w); } w.innerHTML = PAIN_VIEW(state.pain.zones, state.pain); }
+function openPain(id) {
+  const v = state.cur || {}; state.pain = { id, level: null, zone: null, out: null, wasPaused: !!state.paused, zones: painZones({ body: v.body || {}, aid: (state.tr && state.tr.aid) || v.aid || null }) };
+  state.paused = true; renderPain();
+}
+function closePain(apply) {
+  const p = state.pain; if (!p) return; const h = painHost(p.id).querySelector('.pm-host'); if (h) h.innerHTML = '';
+  state.pain = null; state.paused = p.wasPaused;
+  if (!apply || !p.out) return toast('בוטל — ממשיכים באימון');
+  const t = state.tr;
+  if (p.out.action === 'reduce' && p.id === '16') { t.target = p.out.reps; if (t.rep >= t.target) t.rep = t.target; trRender('ex'); if (t.rep >= t.target) clearInterval(state.trT); return toast('ממשיכים: ' + t.target + ' חזרות'); }
+  if (p.out.action === 'stop') {
+    clearInterval(state.trT);
+    if (p.id === '15') return show('16');
+    if (t.i + 1 < t.exercises.length) { t.i++; t.rep = 0; t.target = 8; runExercise(); return toast('התרגיל נעצר — עוברים ל: ' + t.exercises[t.i]); }
+    return toast('התרגיל האחרון נעצר — סיכום האימון (19) עוד לא בנוי');
+  }
+  toast('ממשיכים באימון');
+}
+document.addEventListener('click', (e) => {
+  const p = state.pain; if (!p) return; const host = painHost(p.id).querySelector('.pm-host'); if (!host || !host.contains(e.target)) return;
+  e.stopPropagation();
+  const lv = e.target.closest('[data-lvl]'); if (lv) { p.level = Number(lv.dataset.lvl); return renderPain(); }
+  const z = e.target.closest('[data-zone]'); if (z) { p.zone = p.zone === z.dataset.zone ? null : z.dataset.zone; return renderPain(); }
+  if (e.target.closest('.pm-save')) {
+    if (p.level == null) { host.querySelector('.pm-err').style.display = 'block'; return; }
+    const zoneHe = p.zone ? (p.zones.find(x => x[0] === p.zone) || [])[1] : '';
+    p.out = painOutcome(p.level, { target: (state.tr && state.tr.target) || 8, zone: zoneHe });
+    state.painLog.push({ level: p.level, zone: p.zone, light: p.out.light, exercise: p.id === '15' ? 'חימום' : state.tr.exercises[state.tr.i], at: Date.now() });
+    return renderPain();
+  }
+  if (e.target.closest('.pm-resume')) return closePain(true);
+  if (e.target.closest('.pm-cancel') || e.target.closest('.pm-x') || e.target.classList.contains('pm-back')) return closePain(false);
+}, true);
 function seg06p(label) { const f = $$('section[data-id="06p"] .field').find(x => x.querySelector('label')?.textContent.includes(label)); return f?.querySelector('.seg > .on')?.textContent.trim(); }
 function renderPlan() {
   const ids = flowNow(); const sp = goalSport(); const v = state.cur || {};
@@ -339,7 +380,7 @@ rsb.querySelector('.rs-ok').addEventListener('click', () => {
 rsb.querySelector('.rs-cancel').addEventListener('click', closeRs); rsb.querySelector('.rs-x').addEventListener('click', closeRs);
 rsb.addEventListener('click', (e) => { if (e.target === rsb) closeRs(); });
 // Esc closes an open window (the rehab-sport window or the scan-report window)
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (rsb.style.display !== 'none') closeRs(); const rmb = sec('06').querySelector('.rm-back'); if (rmb && rmb.style.display !== 'none') rmb.style.display = 'none'; });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (state.pain) { closePain(false); return; } if (rsb.style.display !== 'none') closeRs(); const rmb = sec('06').querySelector('.rm-back'); if (rmb && rmb.style.display !== 'none') rmb.style.display = 'none'; });
 $$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
 // 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
