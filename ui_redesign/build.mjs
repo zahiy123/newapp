@@ -131,9 +131,7 @@ export const REPORT_MODAL = (open = false, sim = 'dani', ex = null) => { const v
     <div class="rm-parse">${ex ? PARSE_VIEW(ex.parsed, v.summary) : PARSE_VIEW({ status: 'empty' }, v.summary)}</div>
     <div class="tiny" style="color:var(--muted)">עזר ניידות</div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" class="rm-aids">${FIX_AIDS.map(a => chip('data-aid', a, a, a === aid)).join('')}</div>
-    <div class="tiny" style="color:var(--muted)">מה לא נכון בדיוק? (במילים שלך)</div>
-    <div class="input rm-text" style="height:70px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה</div>
-    <div class="tiny rm-err" style="color:var(--amber);display:none">תאר את המגבלה, שנה עזר או כתוב מה הטעות לפני השמירה</div>
+    <div class="tiny rm-err" style="color:var(--amber);display:none">תאר את המגבלה או שנה את עזר הניידות לפני השמירה</div>
     <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px"><div class="cta rm-send" style="height:46px;font-size:15px">שמור והחל</div><div class="btn rm-rescan" style="font-size:13px">סריקה חוזרת</div><div class="btn rm-cancel" style="font-size:13px">ביטול</div></div>
   </div>
 </div>`; };
@@ -221,29 +219,24 @@ export const PAGES = [
       <div class="col scan-rows" style="gap:10px">${SCAN_SIMS.dani.rows.map(([l, s, c]) => `<div class="row between"><span>${l}</span><span class="chip ${c}">${s}</span></div>`).join('')}</div>
     </div>
     <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
+    <div class="card col" style="gap:8px" dir="rtl">
+      <div class="field"><label style="font-size:13px;color:var(--text);font-weight:700">פציעה או מגבלה נוספת <span class="tiny" style="font-weight:400">(לא חובה)</span></label>
+        <div class="input extra-in" style="height:64px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: פציעה ישנה בכתף שמאל, או משהו שהסריקה לא זיהתה</div></div>
+    </div>
     <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div>` },
 
   // 06r — the result screen with the "דווח על טעות" window open (the shot; in the demo it opens on the tap)
   { id: '06r', name: 'דווח על טעות (חלון)', flow: 'סריקה', bar: false, body: '' },
 
   // 06p — the profile step after the scan (client ProfileGate step 3 → Profile.jsx, in its order) — WITHOUT the five details
-  // (the owner 2026-12-22: asked once on 04, not twice; the app's Profile.jsx shows them again — a gap) · "מה זיהתה הסריקה" (ScanFindings — read-only, from the scan; + the mobility aid; "משהו לא נכון? סריקה
+  // (the owner 2026-12-22: asked once on 04, not twice; the app's Profile.jsx shows them again — a gap) · (the owner 2026-12-22: NO "מה זיהתה הסריקה" block and NO notes here — the findings are shown + corrected on 06 / 06r,
+  // the extra injury field moved to 06) · was: "מה זיהתה הסריקה" (ScanFindings; "משהו לא נכון? סריקה
   // חוזרת") · skill level · training days · location · equipment · "שמור" → the sport. + NOTES right under the findings
   // ("הערות על ממצאי הסריקה או בעיות נוספות" — NEW in the preview; the app has no notes field — a gap, demo/GAPS.md;
   // not a pain report: pain in training stays the pain window, "כואב לי").
-  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 945, body: `
+  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 760, body: `
     ${steps(2)}
     <h1>פרופיל אישי</h1>
-    <div class="card col" style="gap:8px;border-color:rgba(163,230,53,.45);box-shadow:0 0 18px rgba(163,230,53,.1)">
-      <div class="row between"><b>🔎 מה זיהתה הסריקה</b><span class="chip lime">אוטומטי</span></div>
-      <div class="sf-sum" style="font-size:15px">${SCAN_SIMS.dani.summary}</div>
-      <div class="tiny sf-aid">${SCAN_SIMS.dani.aid ? `עזר ניידות: ${SCAN_SIMS.dani.aid}` : ''}</div>
-      <span class="link" style="font-size:13px">משהו לא נכון? סריקה חוזרת</span>
-    </div>
-    <div class="card col" style="gap:8px" dir="rtl">
-      <div class="field"><label style="font-size:13px;color:var(--text);font-weight:700">הערות על ממצאי הסריקה או בעיות נוספות <span class="tiny" style="font-weight:400">(לא חובה)</span></label>
-        <div class="input notes" style="height:76px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: פציעה ישנה בכתף שמאל, או משהו שהסריקה לא זיהתה</div></div>
-    </div>
     <div class="card col" style="gap:12px">
       <div class="field"><label>רמה בספורט</label><div class="seg"><div>מתחיל</div><div class="on">בינוני</div><div>מתקדם/מקצועי</div></div></div>
       <div class="field"><label>כמה ימי אימון בשבוע?</label><div class="seg"><div>2</div><div class="on">3</div><div>4</div><div>5</div><div>6</div></div></div>

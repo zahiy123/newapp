@@ -19,7 +19,7 @@ export const WIRES = [
   ['04', 'הבא – התחל סריקה', 'go:05'],
   ['05', 'ביטול', 'back'],
   ['06', 'מאשר', 'go:06p'],
-  ['06p', 'שמור', 'go:07'], ['06p', 'משהו לא נכון? סריקה חוזרת', 'go:05'], ['06', 'דווח על טעות', 'modal:report'],
+  ['06p', 'שמור', 'go:07'], ['06', 'דווח על טעות', 'modal:report'],
   ['07', 'המשך', 'go:08a'],
   ['08c', 'המשך', 'go:08d'],
   ['08h', 'המשך לתוכנית האימונים שלי', 'go:09'],
@@ -35,9 +35,9 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | # | מה היה בדמו | מה יש באפליקציה | מה עשינו |
 |---|---|---|---|
 | 1 | מסך 04 (פרטים) הכיל גם מוגבלות, צד ורמת קטיעה ואמצעי תנועה | השלב הראשון: שם מלא, מגדר, גיל, גובה, משקל בלבד | **תוקן:** 04 מכיל רק את חמשת השדות, בסדר של האפליקציה |
-| 2 | מוגבלות, קטיעה ועזר נשאלו ידנית | **אין שאלון ידני.** הנתונים מגיעים רק מהסריקה ומוצגים לקריאה בלבד ב"מה זיהתה הסריקה" (עם "משהו לא נכון? סריקה חוזרת") | **תוקן:** הממצאים מוצגים אוטומטית ב-06p. אף שדה לא נמחק מהאפליקציה; הם נשמרים בפרופיל מהסריקה |
-| 3 | לא היה מסך לשלב "פרופיל" | שלב 3: Profile.jsx (פרטים, ממצאי סריקה, רמה, ימים, מקום, ציוד, "שמור") | **נוסף:** 06p בסדר הזה בדיוק, עם האפשרויות האמיתיות (רמה: מתחיל / בינוני / מתקדם/מקצועי; ימים 2–6; מקום: בית / חצר / מגרש / חדר כושר; ציוד: משקל גוף בלבד / משקולות / גומיות התנגדות) |
-| 4 | — | **אין שדה הערות** (ב-preview: "הערות על ממצאי הסריקה או בעיות נוספות", ישירות מתחת ל"מה זיהתה הסריקה") | **נוסף ב-preview בלבד.** ביישום יידרשו שדה חדש בפרופיל ושינוי ב-Profile.jsx, באישור. ⚠ בטיחות: כאב לא נכתב כטקסט חופשי; באפליקציה יש לו חלון משלו (אזור ודירוג 0–10), ולכן ההערה לא תחליף אותו |
+| 2 | מוגבלות, קטיעה ועזר נשאלו ידנית | **אין שאלון ידני.** הנתונים מגיעים רק מהסריקה ומוצגים לקריאה בלבד ב"מה זיהתה הסריקה" (עם "משהו לא נכון? סריקה חוזרת") | **תוקן:** הממצאים מוצגים אוטומטית ב-06 (תוצאות הסריקה) ובחלון "דווח על טעות". לפי בקשתך (22.12) הם כבר לא מוצגים שוב ב-06p. אף שדה לא נמחק מהאפליקציה; הם נשמרים בפרופיל מהסריקה |
+| 3 | לא היה מסך לשלב "פרופיל" | שלב 3: Profile.jsx (פרטים, ממצאי סריקה, רמה, ימים, מקום, ציוד, "שמור") | **נוסף:** 06p בסדר הזה (בלי חמשת הפרטים ובלי "מה זיהתה הסריקה", לפי בקשתך), עם האפשרויות האמיתיות (רמה: מתחיל / בינוני / מתקדם/מקצועי; ימים 2–6; מקום: בית / חצר / מגרש / חדר כושר; ציוד: משקל גוף בלבד / משקולות / גומיות התנגדות) |
+| 4 | — | **אין שדה לפציעה או מגבלה נוספת** (ב-preview: "פציעה או מגבלה נוספת" ב-06, לפני "מאשר" / "דווח על טעות"; ב-06p כבר אין את "מה זיהתה הסריקה" ואת ההערות) | **נוסף ב-preview בלבד.** ביישום יידרשו שדה חדש בפרופיל ושינוי ב-Profile.jsx, באישור. ⚠ בטיחות: כאב לא נכתב כטקסט חופשי; באפליקציה יש לו חלון משלו (אזור ודירוג 0–10), ולכן ההערה לא תחליף אותו |
 | 5 | מגדר כשלוש לחצנים | מגדר כרשימה נפתחת (--- / זכר / נקבה / אחר) | עיצוב בלבד, אותן אפשרויות |
 | 6 | — | בסריקה יש שלב "האם זה נכון?" (זיהוי מנח: עומד / כיסא / קביים) | עדיין לא בדמו (06ב במפה) |
 | 7 | — | מסלול שיקום (RehabSelection) לפני הענף, למסלולי שיקום | עדיין לא בדמו (06ג במפה) |
@@ -154,7 +154,6 @@ function applyScan(key, fix) {
   state.cur = v;
   const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
   s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
-  const sp = sec('06p'); sp.querySelector('.sf-sum').textContent = v.summary + (fix ? ' (עודכן לפי הדיווח שלך)' : ''); sp.querySelector('.sf-aid').textContent = v.aid ? 'עזר ניידות: ' + v.aid : '';
   const list = sportsFor(v.body); state.sport = list[0];
   sec('07').querySelector('.sport-list').innerHTML = list.map((k, i) => '<div class="opt ' + (i === 0 ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b>' + (k === 'footballAmputee' && v.aid === 'קביים' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : '') + '</div></div>').join('');
   syncSportQuestion();
@@ -163,18 +162,17 @@ function applyScan(key, fix) {
 function syncSportQuestion() { const q = sec('08a').querySelector('.wz-q'); if (q && state.sport) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[state.sport][1] + '?'; }
 sec('07').querySelector('.sport-list').addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on'); state.sport = o.dataset.sport; syncSportQuestion(); });
 $$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
-// 06p: the equipment chips toggle (several); the notes field takes real typing (demo only — nothing is saved)
+// 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
-const notes = sec('06p').querySelector('.notes');
-if (notes) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = notes.textContent; ta.style.cssText = 'height:76px;padding-top:10px;resize:none;font:inherit;width:100%'; notes.replaceWith(ta); }
+const extra = sec('06').querySelector('.extra-in');
+if (extra) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.classList.add('extra-ta'); ta.placeholder = extra.textContent; ta.style.cssText = 'height:64px;padding-top:10px;resize:none;font:inherit;width:100%'; extra.replaceWith(ta); }
 state.scanned = 'dani'; applyScan('dani');
 // "דווח על טעות" (06): the window — what the scan found NOW; the limitation in the trainee's OWN WORDS, read locally (parseLimit)
-// with a live preview of what was understood (clear / unclear → for review); the mobility aid; reset; a free note;
-// "שמור והחל" (updates 06 / 06p / 07 / 08a + an acknowledgement on 06 — demo only), "סריקה חוזרת" (→ 05), "ביטול"
+// with a live preview of what was understood (clear / unclear → for review); the mobility aid; reset;
+// "שמור והחל" (updates 06 / 07 / 08a + an acknowledgement on 06 — demo only), "סריקה חוזרת" (→ 05), "ביטול"
 state.reports = [];
 const rm = sec('06').querySelector('.rm-back');
 const mkTa = (box, h) => { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = box.textContent; ta.style.cssText = 'height:' + h + 'px;padding-top:10px;resize:none;font:inherit;width:100%'; box.replaceWith(ta); return ta; };
-const rmTa = mkTa(rm.querySelector('.rm-text'), 70);
 const limTa = mkTa(rm.querySelector('.rm-limtext'), 46); limTa.classList.add('rm-lim-in');
 const pick = { aid: null, reset: false };
 const parsed = () => parseLimit(limTa.value);
@@ -182,7 +180,7 @@ function showParse() { rm.querySelector('.rm-parse').innerHTML = PARSE_VIEW(pars
 function showPick() { $$('[data-aid]', rm).forEach(c => c.classList.toggle('lime', c.dataset.aid === pick.aid)); }
 function openReport() {
   const v = state.cur; rm.querySelector('.rm-sum').textContent = v.summary; rm.querySelector('.rm-pos').textContent = v.posture; rm.querySelector('.rm-aid').textContent = v.aid || 'ללא';
-  pick.aid = v.aid || 'ללא'; pick.reset = false; showPick(); limTa.value = ''; rmTa.value = ''; showParse();
+  pick.aid = v.aid || 'ללא'; pick.reset = false; showPick(); limTa.value = ''; showParse();
   rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => limTa.focus(), 50);
 }
 function closeReport() { rm.style.display = 'none'; }
@@ -194,9 +192,9 @@ rm.querySelector('.rm-cancel').addEventListener('click', closeReport); rm.queryS
 rm.querySelector('.rm-rescan').addEventListener('click', () => { closeReport(); show('05'); });
 rm.addEventListener('click', (e) => { if (e.target === rm) closeReport(); });
 rm.querySelector('.rm-send').addEventListener('click', () => {
-  const t = rmTa.value.trim(); const r = parsed(); const v = state.cur;
+  const r = parsed(); const v = state.cur;
   const aidChanged = pick.aid !== (v.aid || 'ללא');
-  if (!pick.reset && !t && r.status === 'empty' && !aidChanged) { rm.querySelector('.rm-err').style.display = 'block'; return; }
+  if (!pick.reset && r.status === 'empty' && !aidChanged) { rm.querySelector('.rm-err').style.display = 'block'; return; }
   const scan = SCAN_SIMS[state.scanned];
   let ack;
   if (pick.reset) { applyScan(state.scanned); ack = 'חזרנו לתוצאת הסריקה'; }
@@ -208,9 +206,8 @@ rm.querySelector('.rm-send').addEventListener('click', () => {
       : r.status === 'unclear' ? 'המגבלה שתיארת ("' + limTa.value.trim() + '") נשלחה לבדיקה — ' + r.reason + ' הממצאים לא שונו' + (aidChanged ? '; עזר הניידות עודכן: ' + pick.aid : '')
       : 'עזר הניידות עודכן: ' + pick.aid;
   }
-  if (t) ack += ' · ההערה שלך: "' + t + '"';
-  ack += r.status === 'unclear' && !pick.reset ? '.' : ' — הפרופיל, הענפים והשאלה הראשונה עודכנו בהתאם.';
-  state.reports.push({ limitText: limTa.value.trim(), understood: r, text: t, aid: pick.aid, at: Date.now() }); closeReport();
+  ack += r.status === 'unclear' && !pick.reset ? '.' : ' — הענפים והשאלה הראשונה עודכנו בהתאם.';
+  state.reports.push({ limitText: limTa.value.trim(), understood: r, aid: pick.aid, at: Date.now() }); closeReport();
   const box = sec('06').querySelector('.rm-ack'); box.querySelector('.rm-ack-txt').textContent = ack; box.style.display = 'flex';
   toast(r.status === 'unclear' && !pick.reset ? 'הדיווח נקלט — המגבלה נשלחה לבדיקה (בדמו בלבד)' : 'הדיווח נקלט — הסימולציה עודכנה (בדמו בלבד)');
 });
