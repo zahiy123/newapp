@@ -82,8 +82,18 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await jump('07'); await pickSport('שיקום ושיפור תפקוד'); await tap('המשך'); log.push('  REHAB ONLY → ' + (await cur()) + ': ' + (await rows('08r')));
   await tap('המשך'); log.push('    continue → ' + (await cur()) + ': "' + (await qtxt()) + '" · ' + (await meta()));
   // C. rehab + a sport
-  await jump('07'); await pickSport('שיקום עם ענף'); await tap('המשך'); log.push('  REHAB + SPORT, no sport picked → "' + (await toast()) + '" (still ' + (await cur()) + ')');
-  await p.locator('section[data-id="07"] [data-rs="footballAmputee"]').click(); await tap('המשך'); log.push('    + כדורגל קטועים → ' + (await cur()) + ': "' + (await qtxt()) + '" · ' + (await meta()));
+  const rsOpen = () => p.evaluate(() => getComputedStyle(document.querySelector('section[data-id="07"] .rs-back')).display !== 'none');
+  const onCard = () => p.evaluate(() => document.querySelector('section[data-id="07"] .sport-list > .opt.on b')?.textContent);
+  await jump('07'); await pickSport('כושר כללי');
+  await pickSport('שיקום עם ענף'); log.push('  REHAB + SPORT → the window open: ' + (await rsOpen()) + ' | sports: ' + (await p.evaluate(() => [...document.querySelectorAll('section[data-id="07"] .rs-list b')].map(b => b.textContent).join(', '))));
+  await p.locator('section[data-id="07"] .rs-ok').click(); log.push('    אישור without a pick → "' + (await p.evaluate(() => document.querySelector('section[data-id="07"] .rs-err').textContent)) + '" (open: ' + (await rsOpen()) + ')');
+  await p.locator('section[data-id="07"] .rs-cancel').click(); log.push('    ביטול → closed: ' + !(await rsOpen()) + ' · the card back to: ' + (await onCard()));
+  await pickSport('שיקום עם ענף'); await p.locator('section[data-id="07"] .rs-x').click(); log.push('    ✕ → closed: ' + !(await rsOpen()));
+  await pickSport('שיקום עם ענף'); await p.mouse.click(5, 5); await p.locator('section[data-id="07"] .rs-back').click({ position: { x: 8, y: 8 } }); log.push('    the backdrop → closed: ' + !(await rsOpen()));
+  await pickSport('שיקום עם ענף'); await p.keyboard.press('Escape'); log.push('    Esc → closed: ' + !(await rsOpen()) + ' · card: ' + (await onCard()));
+  await pickSport('שיקום עם ענף'); await p.locator('section[data-id="07"] [data-rs="footballAmputee"]').click(); await p.locator('section[data-id="07"] .rs-ok').click();
+  log.push('    כדורגל קטועים + אישור → closed: ' + !(await rsOpen()) + ' · card: ' + (await onCard()) + ' — "' + (await p.evaluate(() => document.querySelector('section[data-id="07"] .rs-chosen').textContent)) + '"');
+  await tap('המשך'); log.push('    + כדורגל קטועים → ' + (await cur()) + ': "' + (await qtxt()) + '" · ' + (await meta()));
   await yes(); log.push('    → ' + (await cur()) + ': ' + (await rows('08r')));
   await p.locator('section.cur .g8-row', { hasText: 'שילוב תנועות' }).click(); await tap('המשך'); log.push('    + the sport movements → ' + (await cur()) + ' · ' + (await meta()));
   // D. a wheelchair sport (the chair scan)

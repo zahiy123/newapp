@@ -140,16 +140,25 @@ export const REPORT_MODAL = (open = false, sim = 'dani', ex = null) => { const v
 // the acknowledgement on 06 after a report (hidden until one is sent — demo only)
 export const REPORT_ACK = `<div class="card col rm-ack" style="gap:4px;display:none;border-color:rgba(163,230,53,.45)"><b style="font-size:14px">📝 הדיווח שלך נקלט</b><div class="tiny rm-ack-txt"></div><div class="tiny" style="color:var(--faint)">נשמר בדמו בלבד — לא נשלח לשרת</div></div>`;
 
-// ---------- page 07's list: the sports the body can do + "שיקום עם ענף" (rehab + an adapted sport — the app's rehab_sport track);
-// choosing it opens a pick of the SAME filtered sports, without fitness / rehab (the app's RehabSelection NON_SPORT_KEYS) ----------
-export function SPORT_LIST(list, aid, sel, L, rsSport = null, nonSport = ['fitness', 'rehab']) {
-  const card = (k, ic, name, sub) => '<div class="opt ' + (k === sel ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + ic + '</div><div><b>' + name + '</b>' + (sub ? '<div class="tiny">' + sub + '</div>' : '') + '</div></div>';
-  const sports = list.filter(k => !nonSport.includes(k));
+// ---------- page 07's list: the sports the body can do + "שיקום עם ענף" (rehab + an adapted sport — the app's rehab_sport track).
+// Choosing it opens a small WINDOW (RS_MODAL) with the SAME filtered sports, without fitness / rehab (the app's RehabSelection
+// NON_SPORT_KEYS); confirm is refused until a sport is picked; ✕ / ביטול / the backdrop / Esc close it ----------
+export function SPORT_LIST(list, aid, sel, L, rsSport = null) {
+  const card = (k, ic, name, sub) => '<div class="opt ' + (k === sel ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + ic + '</div><div><b>' + name + '</b>' + (sub ? '<div class="tiny' + (k === 'rehab_sport' ? ' rs-chosen' : '') + '">' + sub + '</div>' : '') + '</div></div>';
   return list.map(k => card(k, L[k][0], L[k][1], k === 'footballAmputee' && aid === 'קביים' ? 'על קביים · הרגל המתפקדת' : '')).join('')
-    + card('rehab_sport', '🏅', 'שיקום עם ענף', 'שיקום קודם, עם כלי הענף שלך')
-    + '<div class="card col rs-pick" style="gap:8px;display:' + (sel === 'rehab_sport' ? 'flex' : 'none') + ';border-color:rgba(56,189,248,.45)"><b style="font-size:14px">באיזה ענף לשלב בשיקום?</b>'
-    + '<div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה</div><div class="rs-list" style="display:flex;flex-wrap:wrap;gap:6px">'
-    + sports.map(k => '<span class="chip ' + (k === rsSport ? 'lime' : '') + '" data-rs="' + k + '" style="cursor:pointer">' + L[k][0] + ' ' + L[k][1] + '</span>').join('') + '</div></div>';
+    + card('rehab_sport', '🏅', 'שיקום עם ענף', rsSport ? 'שיקום + ' + L[rsSport][1] + ' · לשינוי לחץ שוב' : 'שיקום קודם, עם כלי הענף שלך');
+}
+/** The rehab-with-a-sport window: the sports this body can do (no fitness / rehab), one pick, אישור / ביטול / ✕. */
+export function RS_MODAL(list, L, open = false, pick = null, nonSport = ['fitness', 'rehab']) {
+  const sports = list.filter(k => !nonSport.includes(k));
+  return '<div class="rs-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:' + (open ? 'flex' : 'none') + ';align-items:center;justify-content:center;padding:16px;z-index:20" dir="rtl">'
+    + '<div class="card col rs-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(56,189,248,.45);box-shadow:0 0 30px rgba(56,189,248,.15)">'
+    + '<div class="row between"><b style="font-size:17px">🏅 באיזה ענף לשלב בשיקום?</b><span class="rs-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>'
+    + '<div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה. השיקום קודם, ותנועות הענף משתלבות בו בצורה בטוחה.</div>'
+    + '<div class="col rs-list" style="gap:8px">' + sports.map(k => '<div class="opt ' + (k === pick ? 'on' : '') + '" data-rs="' + k + '" style="height:56px"><div class="ic">' + L[k][0] + '</div><div><b>' + L[k][1] + '</b></div></div>').join('') + '</div>'
+    + '<div class="tiny rs-err" style="color:var(--amber);display:none">בחר ענף לפני האישור</div>'
+    + '<div class="grid2"><div class="cta rs-ok" style="height:48px;font-size:16px">אישור</div><div class="btn rs-cancel">ביטול</div></div>'
+    + '</div></div>';
 }
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
@@ -267,14 +276,8 @@ export const PAGES = [
     </div>
     <div style="flex:1"></div><div class="cta">המשך</div>` },
 
-  // 07r — "שיקום עם ענף" chosen: the pick of the sports the scan allows opens (the shot; in the demo it opens on the tap)
-  { id: '07r', name: 'בחירת ענף — שיקום עם ענף', flow: 'פרופיל', bar: false, tall: 900, body: `
-    ${steps(3)}
-    <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
-    <div class="col sport-list" style="gap:9px">
-      ${SPORT_LIST(sportsFor(DEMO), 'קביים', 'rehab_sport', LABEL, 'footballAmputee')}
-    </div>
-    <div style="flex:1"></div><div class="cta">המשך</div>` },
+  // 07r — "שיקום עם ענף" tapped: the window of the sports the scan allows (the shot; in the demo it opens on the tap)
+  { id: '07r', name: 'בחירת ענף — שיקום עם ענף (חלון)', flow: 'פרופיל', bar: false, body: '' },
 
   // 08 — THE GOALS as a step-by-step questionnaire (owner 2026-12-21): one question a screen, yes / no moves on by itself,
   // strength → (yes) the muscle groups (multi-select, a small icon each) / (no) skip; back, a subtle progress bar, a summary.
@@ -383,6 +386,7 @@ export const PAGES = [
     <div class="cta">יאללה, בונים את האימון של היום</div>` },
 ];
 
+{ const r7 = PAGES.find(p => p.id === '07r'); const seven = PAGES.find(p => p.id === '07'); r7.body = seven.body.replace(SPORT_LIST(sportsFor(DEMO), 'קביים', sportsFor(DEMO)[0], LABEL), SPORT_LIST(sportsFor(DEMO), 'קביים', 'rehab_sport', LABEL)) + RS_MODAL(sportsFor(DEMO), LABEL, true, 'footballAmputee'); }
 { const r = PAGES.find(p => p.id === '06r'); const six = PAGES.find(p => p.id === '06'); const text = 'אני קטוע ברגל ימין מעל הברך'; r.body = six.body + REPORT_MODAL(true, 'dani', { text, parsed: parseLimit(text) }); }
 
 // ---------- write + render ----------

@@ -214,9 +214,9 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
     <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
     <div class="col sport-list" style="gap:9px">
-      <div class="opt on" data-sport="footballAmputee"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div><div class="opt " data-sport="basketballWheelchair"><div class="ic">🏀</div><div><b>כדורסל כיסאות גלגלים</b></div></div><div class="opt " data-sport="tennisWheelchair"><div class="ic">🎾</div><div><b>טניס כיסאות גלגלים</b></div></div><div class="opt " data-sport="fitness"><div class="ic">💪</div><div><b>כושר כללי</b></div></div><div class="opt " data-sport="rehab"><div class="ic">🏥</div><div><b>שיקום ושיפור תפקוד</b></div></div><div class="opt " data-sport="rehab_sport"><div class="ic">🏅</div><div><b>שיקום עם ענף</b><div class="tiny">שיקום קודם, עם כלי הענף שלך</div></div></div><div class="card col rs-pick" style="gap:8px;display:none;border-color:rgba(56,189,248,.45)"><b style="font-size:14px">באיזה ענף לשלב בשיקום?</b><div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה</div><div class="rs-list" style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip " data-rs="footballAmputee" style="cursor:pointer">⚽ כדורגל קטועים</span><span class="chip " data-rs="basketballWheelchair" style="cursor:pointer">🏀 כדורסל כיסאות גלגלים</span><span class="chip " data-rs="tennisWheelchair" style="cursor:pointer">🎾 טניס כיסאות גלגלים</span></div></div>
+      <div class="opt on" data-sport="footballAmputee"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div><div class="opt " data-sport="basketballWheelchair"><div class="ic">🏀</div><div><b>כדורסל כיסאות גלגלים</b></div></div><div class="opt " data-sport="tennisWheelchair"><div class="ic">🎾</div><div><b>טניס כיסאות גלגלים</b></div></div><div class="opt " data-sport="fitness"><div class="ic">💪</div><div><b>כושר כללי</b></div></div><div class="opt " data-sport="rehab"><div class="ic">🏥</div><div><b>שיקום ושיפור תפקוד</b></div></div><div class="opt " data-sport="rehab_sport"><div class="ic">🏅</div><div><b>שיקום עם ענף</b><div class="tiny rs-chosen">שיקום קודם, עם כלי הענף שלך</div></div></div>
     </div>
-    <div style="flex:1"></div><div class="cta">המשך</div></div></div></section>
+    <div style="flex:1"></div><div class="cta">המשך</div><div class="rs-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20" dir="rtl"><div class="card col rs-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(56,189,248,.45);box-shadow:0 0 30px rgba(56,189,248,.15)"><div class="row between"><b style="font-size:17px">🏅 באיזה ענף לשלב בשיקום?</b><span class="rs-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div><div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה. השיקום קודם, ותנועות הענף משתלבות בו בצורה בטוחה.</div><div class="col rs-list" style="gap:8px"></div><div class="tiny rs-err" style="color:var(--amber);display:none">בחר ענף לפני האישור</div><div class="grid2"><div class="cta rs-ok" style="height:48px;font-size:16px">אישור</div><div class="btn rs-cancel">ביטול</div></div></div></div></div></div></section>
 <section data-id="08m"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
   .wz-top { display: flex; flex-direction: column; gap: 8px; }
   .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
@@ -698,14 +698,20 @@ const parseLimit = function parseLimit(text) {
   : r.status === 'unclear'
   ? `<div style="padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.45)"><div style="font-size:13px;font-weight:700;color:var(--amber)">⚠ לא ברור — יישלח לבדיקה</div><div class="tiny" style="margin-top:3px">${r.reason} · הממצאים לא ישתנו עד הבדיקה</div></div>`
   : `<div class="tiny" style="color:var(--faint)">השאר ריק כדי לא לשנות (כרגע: ${current})</div>`;
-const SPORT_LIST = function SPORT_LIST(list, aid, sel, L, rsSport = null, nonSport = ['fitness', 'rehab']) {
-  const card = (k, ic, name, sub) => '<div class="opt ' + (k === sel ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + ic + '</div><div><b>' + name + '</b>' + (sub ? '<div class="tiny">' + sub + '</div>' : '') + '</div></div>';
-  const sports = list.filter(k => !nonSport.includes(k));
+const SPORT_LIST = function SPORT_LIST(list, aid, sel, L, rsSport = null) {
+  const card = (k, ic, name, sub) => '<div class="opt ' + (k === sel ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + ic + '</div><div><b>' + name + '</b>' + (sub ? '<div class="tiny' + (k === 'rehab_sport' ? ' rs-chosen' : '') + '">' + sub + '</div>' : '') + '</div></div>';
   return list.map(k => card(k, L[k][0], L[k][1], k === 'footballAmputee' && aid === 'קביים' ? 'על קביים · הרגל המתפקדת' : '')).join('')
-    + card('rehab_sport', '🏅', 'שיקום עם ענף', 'שיקום קודם, עם כלי הענף שלך')
-    + '<div class="card col rs-pick" style="gap:8px;display:' + (sel === 'rehab_sport' ? 'flex' : 'none') + ';border-color:rgba(56,189,248,.45)"><b style="font-size:14px">באיזה ענף לשלב בשיקום?</b>'
-    + '<div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה</div><div class="rs-list" style="display:flex;flex-wrap:wrap;gap:6px">'
-    + sports.map(k => '<span class="chip ' + (k === rsSport ? 'lime' : '') + '" data-rs="' + k + '" style="cursor:pointer">' + L[k][0] + ' ' + L[k][1] + '</span>').join('') + '</div></div>';
+    + card('rehab_sport', '🏅', 'שיקום עם ענף', rsSport ? 'שיקום + ' + L[rsSport][1] + ' · לשינוי לחץ שוב' : 'שיקום קודם, עם כלי הענף שלך');
+}; const RS_MODAL = function RS_MODAL(list, L, open = false, pick = null, nonSport = ['fitness', 'rehab']) {
+  const sports = list.filter(k => !nonSport.includes(k));
+  return '<div class="rs-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:' + (open ? 'flex' : 'none') + ';align-items:center;justify-content:center;padding:16px;z-index:20" dir="rtl">'
+    + '<div class="card col rs-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(56,189,248,.45);box-shadow:0 0 30px rgba(56,189,248,.15)">'
+    + '<div class="row between"><b style="font-size:17px">🏅 באיזה ענף לשלב בשיקום?</b><span class="rs-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>'
+    + '<div class="tiny">רק ענפים שמתאימים למגבלה שלך, לפי הסריקה. השיקום קודם, ותנועות הענף משתלבות בו בצורה בטוחה.</div>'
+    + '<div class="col rs-list" style="gap:8px">' + sports.map(k => '<div class="opt ' + (k === pick ? 'on' : '') + '" data-rs="' + k + '" style="height:56px"><div class="ic">' + L[k][0] + '</div><div><b>' + L[k][1] + '</b></div></div>').join('') + '</div>'
+    + '<div class="tiny rs-err" style="color:var(--amber);display:none">בחר ענף לפני האישור</div>'
+    + '<div class="grid2"><div class="cta rs-ok" style="height:48px;font-size:16px">אישור</div><div class="btn rs-cancel">ביטול</div></div>'
+    + '</div></div>';
 };
 const trackOfChoice = function trackOfChoice(key) {
   if (key === 'rehab_sport') return 'rehab_sport';
@@ -827,7 +833,8 @@ function applyScan(key, fix) {
   const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
   s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
   const list = sportsFor(v.body); state.sport = list[0];
-  state.track = 'sport'; state.rehabSport = null; sec('07').querySelector('.sport-list').innerHTML = SPORT_LIST(list, v.aid, list[0], LABEL);
+  state.track = 'sport'; state.rehabSport = null; state.list = list; sec('07').querySelector('.sport-list').innerHTML = SPORT_LIST(list, v.aid, list[0], LABEL);
+  const rb = sec('07').querySelector('.rs-back'); if (rb) rb.querySelector('.rs-list').innerHTML = list.filter(k => !NON_SPORT.includes(k)).map(k => '<div class="opt" data-rs="' + k + '" style="height:56px"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b></div></div>').join('');
   syncSportQuestion();
   $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === state.scanned));
 }
@@ -850,21 +857,33 @@ function syncProgress(id) {
   const meta = s.querySelectorAll('.wz-meta span')[1]; if (meta && !['08c', '08h', '08r'].includes(id)) meta.textContent = 'שאלה ' + n + ' מתוך ' + total;
 }
 function startGoals() {
-  if (state.track === 'rehab_sport' && !state.rehabSport) { toast('בחר באיזה ענף לשלב בשיקום'); sec('07').querySelector('.rs-pick').scrollIntoView({ block: 'center' }); return; }
+  if (state.track === 'rehab_sport' && !state.rehabSport) { openRs(); return; }
   if (state.track !== 'fitness') state.aim = null;
   const keep = goalFlow(state.track).map(id => SCREEN_GOAL[id]).concat(state.track === 'fitness' ? ['weightLoss'] : []); for (const k of Object.keys(state.answers)) if (!keep.includes(k)) delete state.answers[k];
   syncSportQuestion(); show(flowNow()[0]);
 }
+// 07: a sport card selects it; "שיקום עם ענף" opens the WINDOW (the sports the body can do) — the track changes only on אישור
+const rsb = sec('07').querySelector('.rs-back'); let rsPick = null;
+function prevCard() { return state.track === 'rehab_sport' ? 'rehab_sport' : state.sport; }
+function markCard(k) { $$('.sport-list > .opt', sec('07')).forEach(x => x.classList.toggle('on', x.dataset.sport === k)); }
+function openRs() { rsPick = state.rehabSport; $$('[data-rs]', rsb).forEach(c => c.classList.toggle('on', c.dataset.rs === rsPick)); rsb.querySelector('.rs-err').style.display = 'none'; rsb.style.display = 'flex'; }
+function closeRs() { rsb.style.display = 'none'; markCard(prevCard()); }
 sec('07').querySelector('.sport-list').addEventListener('click', (e) => {
-  const rs = e.target.closest('[data-rs]');
-  if (rs) { state.rehabSport = rs.dataset.rs; $$('[data-rs]', sec('07')).forEach(c => c.classList.toggle('lime', c === rs)); syncSportQuestion(); return; }
   const o = e.target.closest('.opt'); if (!o) return;
-  $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on');
-  state.track = trackOfChoice(o.dataset.sport); if (state.track !== 'rehab_sport') state.sport = o.dataset.sport;
-  const pick = sec('07').querySelector('.rs-pick'); pick.style.display = state.track === 'rehab_sport' ? 'flex' : 'none';
-  if (state.track === 'rehab_sport') pick.scrollIntoView({ block: 'nearest' });
-  syncSportQuestion();
+  if (o.dataset.sport === 'rehab_sport') { markCard('rehab_sport'); openRs(); return; }
+  markCard(o.dataset.sport); state.track = trackOfChoice(o.dataset.sport); state.sport = o.dataset.sport; syncSportQuestion();
 });
+rsb.querySelector('.rs-list').addEventListener('click', (e) => { const c = e.target.closest('[data-rs]'); if (!c) return; rsPick = c.dataset.rs; $$('[data-rs]', rsb).forEach(x => x.classList.toggle('on', x === c)); rsb.querySelector('.rs-err').style.display = 'none'; });
+rsb.querySelector('.rs-ok').addEventListener('click', () => {
+  if (!rsPick) { rsb.querySelector('.rs-err').style.display = 'block'; return; }
+  state.rehabSport = rsPick; state.track = 'rehab_sport'; rsb.style.display = 'none'; markCard('rehab_sport');
+  sec('07').querySelector('.rs-chosen').textContent = 'שיקום + ' + LABEL[rsPick][1] + ' · לשינוי לחץ שוב';
+  syncSportQuestion(); toast('שיקום עם ' + LABEL[rsPick][1]);
+});
+rsb.querySelector('.rs-cancel').addEventListener('click', closeRs); rsb.querySelector('.rs-x').addEventListener('click', closeRs);
+rsb.addEventListener('click', (e) => { if (e.target === rsb) closeRs(); });
+// Esc closes an open window (the rehab-sport window or the scan-report window)
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (rsb.style.display !== 'none') closeRs(); const rmb = sec('06').querySelector('.rm-back'); if (rmb && rmb.style.display !== 'none') rmb.style.display = 'none'; });
 $$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
 // 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });

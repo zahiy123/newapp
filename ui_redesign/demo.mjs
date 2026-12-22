@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL } from './build.mjs';
 import { trackOfChoice, isSportTrack, goalFlow, aimPresets, speedLabel, rehabGoals, musclesFor, NON_SPORT, WHEELCHAIR_SPORTS } from './goalsFor.mjs';
 import { parseLimit } from './limitParse.mjs';
 import { sportsFor, LABEL } from './eligibility.mjs';
@@ -41,7 +41,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 4 | — | **אין שדה לפציעה או מגבלה נוספת** (ב-preview: "פציעה או מגבלה נוספת" ב-06, לפני "מאשר" / "דווח על טעות"; ב-06p כבר אין את "מה זיהתה הסריקה" ואת ההערות) | **נוסף ב-preview בלבד.** ביישום יידרשו שדה חדש בפרופיל ושינוי ב-Profile.jsx, באישור. ⚠ בטיחות: כאב לא נכתב כטקסט חופשי; באפליקציה יש לו חלון משלו (אזור ודירוג 0–10), ולכן ההערה לא תחליף אותו |
 | 5 | מגדר כשלוש לחצנים | מגדר כרשימה נפתחת (--- / זכר / נקבה / אחר) | עיצוב בלבד, אותן אפשרויות |
 | 6 | — | בסריקה יש שלב "האם זה נכון?" (זיהוי מנח: עומד / כיסא / קביים) | עדיין לא בדמו (06ב במפה) |
-| 7 | — | מסלול שיקום (RehabSelection.jsx): "שיקום בלבד" / "שיקום + ענף", ובו בחירת ענף מתוך הענפים שהסריקה מתירה, בלי כושר ושיקום. המסך נפתח **אחרי** בחירת "שיקום" בדף הענף | **ב-preview (22.12):** "שיקום עם ענף" ככרטיס ב-07 עצמו, ובבחירה בו נפתחת בחירת ענף לפי אותו סינון. ביישום: להחליט אם לאחד את RehabSelection לתוך דף הענף, באישור |
+| 7 | — | מסלול שיקום (RehabSelection.jsx): "שיקום בלבד" / "שיקום + ענף", ובו בחירת ענף מתוך הענפים שהסריקה מתירה, בלי כושר ושיקום. המסך נפתח **אחרי** בחירת "שיקום" בדף הענף | **ב-preview (22.12):** "שיקום עם ענף" ככרטיס ב-07 עצמו; לחיצה עליו פותחת **חלון קטן** עם הענפים לפי אותו סינון (אישור חסום בלי בחירה; ביטול / ✕ / רקע / Esc סוגרים). ביישום: להחליט אם לאחד את RehabSelection לתוך דף הענף, באישור |
 | 8 | 06: "מאשר" הוביל לבחירת ענף | אחרי הסריקה בא שלב הפרופיל, ורק אחריו הענף | **תוקן:** "מאשר" מוביל ל-06p, ו"שמור" ב-06p מוביל ל-07 |
 | 9 | 06p הציג שוב את חמשת הפרטים, כמו האפליקציה | Profile.jsx (שלב 3) מציג שוב שם, מגדר, גיל, גובה ומשקל לעריכה. אותו מסך משמש גם ל"עריכת פרופיל" (/profile) | **בחירה של זהי (22.12):** ב-06p אין את חמשת הפרטים, כדי שלא יופיעו פעמיים. ביישום: להסתיר אותם רק בזרימת ההרשמה ולהשאיר אותם בעריכת הפרופיל, באישור |
 
@@ -85,7 +85,7 @@ ${pages.map(p => `<button data-jump="${p.id}">${p.id} · ${p.name}</button>`).jo
 <button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
 ${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}</button>`).join('')}</div>
-${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p)}</section>`).join('\n')}
+${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p.id === '07' ? { ...p, body: p.body + RS_MODAL([], LABEL) } : p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
 const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)}; const SCREEN_GOAL = ${JSON.stringify(SCREEN_GOAL)};
@@ -93,7 +93,7 @@ const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחת�
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
-const SPORT_LIST = ${SPORT_LIST.toString()};
+const SPORT_LIST = ${SPORT_LIST.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
 const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
 const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -194,7 +194,8 @@ function applyScan(key, fix) {
   const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
   s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
   const list = sportsFor(v.body); state.sport = list[0];
-  state.track = 'sport'; state.rehabSport = null; sec('07').querySelector('.sport-list').innerHTML = SPORT_LIST(list, v.aid, list[0], LABEL);
+  state.track = 'sport'; state.rehabSport = null; state.list = list; sec('07').querySelector('.sport-list').innerHTML = SPORT_LIST(list, v.aid, list[0], LABEL);
+  const rb = sec('07').querySelector('.rs-back'); if (rb) rb.querySelector('.rs-list').innerHTML = list.filter(k => !NON_SPORT.includes(k)).map(k => '<div class="opt" data-rs="' + k + '" style="height:56px"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b></div></div>').join('');
   syncSportQuestion();
   $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === state.scanned));
 }
@@ -217,21 +218,33 @@ function syncProgress(id) {
   const meta = s.querySelectorAll('.wz-meta span')[1]; if (meta && !['08c', '08h', '08r'].includes(id)) meta.textContent = 'שאלה ' + n + ' מתוך ' + total;
 }
 function startGoals() {
-  if (state.track === 'rehab_sport' && !state.rehabSport) { toast('בחר באיזה ענף לשלב בשיקום'); sec('07').querySelector('.rs-pick').scrollIntoView({ block: 'center' }); return; }
+  if (state.track === 'rehab_sport' && !state.rehabSport) { openRs(); return; }
   if (state.track !== 'fitness') state.aim = null;
   const keep = goalFlow(state.track).map(id => SCREEN_GOAL[id]).concat(state.track === 'fitness' ? ['weightLoss'] : []); for (const k of Object.keys(state.answers)) if (!keep.includes(k)) delete state.answers[k];
   syncSportQuestion(); show(flowNow()[0]);
 }
+// 07: a sport card selects it; "שיקום עם ענף" opens the WINDOW (the sports the body can do) — the track changes only on אישור
+const rsb = sec('07').querySelector('.rs-back'); let rsPick = null;
+function prevCard() { return state.track === 'rehab_sport' ? 'rehab_sport' : state.sport; }
+function markCard(k) { $$('.sport-list > .opt', sec('07')).forEach(x => x.classList.toggle('on', x.dataset.sport === k)); }
+function openRs() { rsPick = state.rehabSport; $$('[data-rs]', rsb).forEach(c => c.classList.toggle('on', c.dataset.rs === rsPick)); rsb.querySelector('.rs-err').style.display = 'none'; rsb.style.display = 'flex'; }
+function closeRs() { rsb.style.display = 'none'; markCard(prevCard()); }
 sec('07').querySelector('.sport-list').addEventListener('click', (e) => {
-  const rs = e.target.closest('[data-rs]');
-  if (rs) { state.rehabSport = rs.dataset.rs; $$('[data-rs]', sec('07')).forEach(c => c.classList.toggle('lime', c === rs)); syncSportQuestion(); return; }
   const o = e.target.closest('.opt'); if (!o) return;
-  $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on');
-  state.track = trackOfChoice(o.dataset.sport); if (state.track !== 'rehab_sport') state.sport = o.dataset.sport;
-  const pick = sec('07').querySelector('.rs-pick'); pick.style.display = state.track === 'rehab_sport' ? 'flex' : 'none';
-  if (state.track === 'rehab_sport') pick.scrollIntoView({ block: 'nearest' });
-  syncSportQuestion();
+  if (o.dataset.sport === 'rehab_sport') { markCard('rehab_sport'); openRs(); return; }
+  markCard(o.dataset.sport); state.track = trackOfChoice(o.dataset.sport); state.sport = o.dataset.sport; syncSportQuestion();
 });
+rsb.querySelector('.rs-list').addEventListener('click', (e) => { const c = e.target.closest('[data-rs]'); if (!c) return; rsPick = c.dataset.rs; $$('[data-rs]', rsb).forEach(x => x.classList.toggle('on', x === c)); rsb.querySelector('.rs-err').style.display = 'none'; });
+rsb.querySelector('.rs-ok').addEventListener('click', () => {
+  if (!rsPick) { rsb.querySelector('.rs-err').style.display = 'block'; return; }
+  state.rehabSport = rsPick; state.track = 'rehab_sport'; rsb.style.display = 'none'; markCard('rehab_sport');
+  sec('07').querySelector('.rs-chosen').textContent = 'שיקום + ' + LABEL[rsPick][1] + ' · לשינוי לחץ שוב';
+  syncSportQuestion(); toast('שיקום עם ' + LABEL[rsPick][1]);
+});
+rsb.querySelector('.rs-cancel').addEventListener('click', closeRs); rsb.querySelector('.rs-x').addEventListener('click', closeRs);
+rsb.addEventListener('click', (e) => { if (e.target === rsb) closeRs(); });
+// Esc closes an open window (the rehab-sport window or the scan-report window)
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (rsb.style.display !== 'none') closeRs(); const rmb = sec('06').querySelector('.rm-back'); if (rmb && rmb.style.display !== 'none') rmb.style.display = 'none'; });
 $$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
 // 06p: the equipment chips toggle (several). 06: the extra injury / limitation field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
