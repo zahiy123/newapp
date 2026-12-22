@@ -21,6 +21,14 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .seg >> text=נקבה').click(); log.push(`  gender → ${await p.evaluate(() => document.querySelector('section.cur .seg > .on').textContent)}`);
   await tap('הבא – התחל סריקה'); await step('next → scan');
   await p.waitForFunction(() => document.querySelector('section.cur')?.dataset.id === '06', null, { timeout: 8000 }); await step('the scan runs by itself');
+  // "דווח על טעות": the window — empty send is refused, a written one is confirmed locally, cancel closes
+  const rmShown = () => p.evaluate(() => getComputedStyle(document.querySelector('section.cur .rm-back')).display !== 'none');
+  await tap('דווח על טעות'); log.push(`  "דווח על טעות" → the window open: ${await rmShown()} | its title: ${await p.evaluate(() => document.querySelector('section.cur .rm-card b').textContent)}`);
+  await p.locator('section.cur .rm-send').click(); log.push(`  empty "שלח" → ${await p.evaluate(() => getComputedStyle(document.querySelector('section.cur .rm-err')).display !== 'none' ? document.querySelector('section.cur .rm-err').textContent : 'no message')} (still open: ${await rmShown()})`);
+  await p.locator('section.cur .rm-back textarea').fill('הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה');
+  await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
+  log.push(`  written "שלח" → "${await toast()}" | the window closed: ${!(await rmShown())} | kept locally: ${await p.evaluate(() => window.__demo.reports.map(r => r.text).join(' / '))}`);
+  await tap('דווח על טעות'); await p.locator('section.cur .rm-cancel').click(); log.push(`  open + "ביטול" → closed: ${!(await rmShown())} (still ${await cur()})`);
   await tap('מאשר'); await step('"מאשר" (→ the profile step, as the app)');
   log.push(`  06p order: ${await p.evaluate(() => [...document.querySelectorAll('section.cur .field > label, section.cur .card b')].map(l => l.textContent.trim()).join(' · '))}`);
   log.push(`  06p — the block right after the findings: ${await p.evaluate(() => { const cards = [...document.querySelectorAll('section.cur .card')]; const i = cards.findIndex(c => c.textContent.includes('מה זיהתה הסריקה')); return cards[i + 1].innerText.split(String.fromCharCode(10)).filter(Boolean).join(' / '); })}`);

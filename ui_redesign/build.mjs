@@ -98,6 +98,18 @@ export const SCAN_SIMS = {
     body: { limbs: { left_leg: { canTrain: true }, right_leg: { canTrain: true }, left_arm: { canTrain: true }, right_arm: { canTrain: true } }, wheelchair: false } },
 };
 
+// ---------- the "דווח על טעות" window of the scan's result (06) — a small modal: what exactly is wrong, send / cancel.
+// Demo only: the report stays in the page (no server); in the app it would go to the scan's own correction path ----------
+export const REPORT_MODAL = (open = false) => `<div class="rm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:${open ? 'flex' : 'none'};align-items:center;justify-content:center;padding:18px;z-index:20" dir="rtl">
+  <div class="card col rm-card" style="gap:12px;width:100%;background:var(--bg2);border-color:rgba(245,158,11,.45);box-shadow:0 0 30px rgba(245,158,11,.15)">
+    <div class="row between"><b style="font-size:17px">דווח על טעות בסריקה</b><span class="rm-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>
+    <div class="sub">מה לא נכון בדיוק? כתוב במילים שלך — זה יעזור לתקן את הזיהוי.</div>
+    <div class="input rm-text" style="height:96px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה</div>
+    <div class="tiny rm-err" style="color:var(--amber);display:none">כתוב מה הטעות לפני השליחה</div>
+    <div class="grid2"><div class="cta rm-send" style="height:48px;font-size:16px">שלח</div><div class="btn rm-cancel">ביטול</div></div>
+  </div>
+</div>`;
+
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
   { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
@@ -180,12 +192,15 @@ export const PAGES = [
     <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
     <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div>` },
 
+  // 06r — the result screen with the "דווח על טעות" window open (the shot; in the demo it opens on the tap)
+  { id: '06r', name: 'דווח על טעות (חלון)', flow: 'סריקה', bar: false, body: '' },
+
   // 06p — the profile step after the scan (client ProfileGate step 3 → Profile.jsx, in its order) — WITHOUT the five details
   // (the owner 2026-12-22: asked once on 04, not twice; the app's Profile.jsx shows them again — a gap) · "מה זיהתה הסריקה" (ScanFindings — read-only, from the scan; + the mobility aid; "משהו לא נכון? סריקה
   // חוזרת") · skill level · training days · location · equipment · "שמור" → the sport. + NOTES right under the findings
   // ("הערות על ממצאי הסריקה או בעיות נוספות" — NEW in the preview; the app has no notes field — a gap, demo/GAPS.md;
   // not a pain report: pain in training stays the pain window, "כואב לי").
-  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 985, body: `
+  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 945, body: `
     ${steps(2)}
     <h1>פרופיל אישי</h1>
     <div class="card col" style="gap:8px;border-color:rgba(163,230,53,.45);box-shadow:0 0 18px rgba(163,230,53,.1)">
@@ -197,7 +212,6 @@ export const PAGES = [
     <div class="card col" style="gap:8px" dir="rtl">
       <div class="field"><label style="font-size:13px;color:var(--text);font-weight:700">הערות על ממצאי הסריקה או בעיות נוספות <span class="tiny" style="font-weight:400">(לא חובה)</span></label>
         <div class="input notes" style="height:76px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: פציעה ישנה בכתף שמאל, או משהו שהסריקה לא זיהתה</div></div>
-      <div class="tiny">🚦 זה לא מחליף את חלון הכאב: כאב בזמן אימון מדווחים בכפתור "כואב לי"</div>
     </div>
     <div class="card col" style="gap:12px">
       <div class="field"><label>רמה בספורט</label><div class="seg"><div>מתחיל</div><div class="on">בינוני</div><div>מתקדם/מקצועי</div></div></div>
@@ -293,6 +307,8 @@ export const PAGES = [
     <div style="flex:1"></div>
     <div class="cta">יאללה, בונים את האימון של היום</div>` },
 ];
+
+{ const r = PAGES.find(p => p.id === '06r'); const six = PAGES.find(p => p.id === '06'); r.body = six.body + REPORT_MODAL(true); }
 
 // ---------- write + render ----------
 /** One screen's phone (shared by the shots and the interactive demo — demo.mjs). */

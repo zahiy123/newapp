@@ -176,8 +176,16 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
       <div class="col scan-rows" style="gap:10px"><div class="row between"><span>רגל שמאל</span><span class="chip amber">קטיעה מתחת לברך</span></div><div class="row between"><span>רגל ימין</span><span class="chip lime">בריא · טווח תנועה מלא</span></div><div class="row between"><span>יד שמאל</span><span class="chip lime">בריא</span></div><div class="row between"><span>יד ימין</span><span class="chip lime">בריא</span></div></div>
     </div>
     <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
-    <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div></div></div></section>
-<section data-id="06p"><div class="phone" style="height:985px"><div class="notch"></div><div class="screen nobar">
+    <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div><div class="rm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:18px;z-index:20" dir="rtl">
+  <div class="card col rm-card" style="gap:12px;width:100%;background:var(--bg2);border-color:rgba(245,158,11,.45);box-shadow:0 0 30px rgba(245,158,11,.15)">
+    <div class="row between"><b style="font-size:17px">דווח על טעות בסריקה</b><span class="rm-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>
+    <div class="sub">מה לא נכון בדיוק? כתוב במילים שלך — זה יעזור לתקן את הזיהוי.</div>
+    <div class="input rm-text" style="height:96px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה</div>
+    <div class="tiny rm-err" style="color:var(--amber);display:none">כתוב מה הטעות לפני השליחה</div>
+    <div class="grid2"><div class="cta rm-send" style="height:48px;font-size:16px">שלח</div><div class="btn rm-cancel">ביטול</div></div>
+  </div>
+</div></div></div></section>
+<section data-id="06p"><div class="phone" style="height:945px"><div class="notch"></div><div class="screen nobar">
     <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="now">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
     <h1>פרופיל אישי</h1>
     <div class="card col" style="gap:8px;border-color:rgba(163,230,53,.45);box-shadow:0 0 18px rgba(163,230,53,.1)">
@@ -189,7 +197,6 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <div class="card col" style="gap:8px" dir="rtl">
       <div class="field"><label style="font-size:13px;color:var(--text);font-weight:700">הערות על ממצאי הסריקה או בעיות נוספות <span class="tiny" style="font-weight:400">(לא חובה)</span></label>
         <div class="input notes" style="height:76px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: פציעה ישנה בכתף שמאל, או משהו שהסריקה לא זיהתה</div></div>
-      <div class="tiny">🚦 זה לא מחליף את חלון הכאב: כאב בזמן אימון מדווחים בכפתור "כואב לי"</div>
     </div>
     <div class="card col" style="gap:12px">
       <div class="field"><label>רמה בספורט</label><div class="seg"><div>מתחיל</div><div class="on">בינוני</div><div>מתקדם/מקצועי</div></div></div>
@@ -523,7 +530,7 @@ h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px
     <div class="cta">יאללה, בונים את האימון של היום</div></div></div></section>
 <div class="toast" id="toast"></div>
 <script>
-const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:06p"],["06p","שמור","go:07"],["06p","משהו לא נכון? סריקה חוזרת","go:05"],["06","דווח על טעות","stub:דיווח על טעות בסריקה — עוד לא בנוי"],["07","המשך","go:08a"],["08c","המשך","go:08d"],["08h","המשך לתוכנית האימונים שלי","go:09"],["09","התחל אימון","go:10"],["09","לתוכנית האימונים המלאה","stub:עמוד \"אימונים\" (11) עוד לא בנוי"],["10","יאללה, בונים את האימון של היום","stub:מסכי האימון (12 עד 19) עוד לא בנויים"]]; const BAR_STUBS = {"אימונים":"עמוד \"אימונים\" (11)","המטפל שלי":"עמוד \"המטפל שלי\" (20)","התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique","08b"],"08b":["strength","08d"],"08d":["aerobic","08e"],"08e":["weightLoss","08f"],"08f":["speed","08g"],"08g":["flexibility","08h"]}; const GOAL_HE = {"technique":["🎯","שיפור טכניקה"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]};
+const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:06p"],["06p","שמור","go:07"],["06p","משהו לא נכון? סריקה חוזרת","go:05"],["06","דווח על טעות","modal:report"],["07","המשך","go:08a"],["08c","המשך","go:08d"],["08h","המשך לתוכנית האימונים שלי","go:09"],["09","התחל אימון","go:10"],["09","לתוכנית האימונים המלאה","stub:עמוד \"אימונים\" (11) עוד לא בנוי"],["10","יאללה, בונים את האימון של היום","stub:מסכי האימון (12 עד 19) עוד לא בנויים"]]; const BAR_STUBS = {"אימונים":"עמוד \"אימונים\" (11)","המטפל שלי":"עמוד \"המטפל שלי\" (20)","התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique","08b"],"08b":["strength","08d"],"08d":["aerobic","08e"],"08e":["weightLoss","08f"],"08f":["speed","08g"],"08g":["flexibility","08h"]}; const GOAL_HE = {"technique":["🎯","שיפור טכניקה"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]};
 const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null };
 const SCAN_SIMS = {"dani":{"label":"קטיעת רגל שמאל מתחת לברך · קביים","summary":"קטיעה ברגל שמאל מתחת לברך.","aid":"קביים","posture":"זיהיתי שאתה נעזר בקביים","rows":[["רגל שמאל","קטיעה מתחת לברך","amber"],["רגל ימין","בריא · טווח תנועה מלא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}},"arm":{"label":"קטיעת יד ימין מתחת למרפק","summary":"קטיעה ביד ימין מתחת למרפק.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","קטיעה מתחת למרפק","amber"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":false}},"wheelchair":false}},"chair":{"label":"כיסא גלגלים (שתי הרגליים)","summary":"מגבלה בשתי הרגליים.","aid":"כיסא גלגלים","posture":"זיהיתי שאתה יושב בכיסא גלגלים","rows":[["רגל שמאל","חלש / מוגבל","amber"],["רגל ימין","חלש / מוגבל","amber"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":false},"right_leg":{"canTrain":false},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":true}},"none":{"label":"ללא מגבלה","summary":"לא זוהו קטיעות או מגבלות.","aid":null,"posture":"זיהיתי שאתה עומד עם כל הגוף גלוי","rows":[["רגל שמאל","בריא","lime"],["רגל ימין","בריא","lime"],["יד שמאל","בריא","lime"],["יד ימין","בריא","lime"]],"body":{"limbs":{"left_leg":{"canTrain":true},"right_leg":{"canTrain":true},"left_arm":{"canTrain":true},"right_arm":{"canTrain":true}},"wheelchair":false}}}; const LABEL = {"football":["⚽","כדורגל"],"basketball":["🏀","כדורסל"],"tennis":["🎾","טניס"],"footballAmputee":["⚽","כדורגל קטועים"],"footballAmputeeGK":["🧤","שוער כדורגל קטועים"],"basketballWheelchair":["🏀","כדורסל כיסאות גלגלים"],"tennisWheelchair":["🎾","טניס כיסאות גלגלים"],"fitness":["💪","כושר כללי"],"rehab":["🏥","שיקום ושיפור תפקוד"]}; const ORDER = Object.keys(LABEL);
 const sportsFor = function sportsFor({ limbs, wheelchair = false }) {
@@ -553,7 +560,7 @@ function show(id, push = true) {
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
-function act(a) { if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
+function act(a) { if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
 // wire the taps by their text (the screens are the mockups' own markup)
 for (const [id, text, a] of WIRES) {
   const s = sec(id); if (!s) continue;
@@ -614,6 +621,21 @@ $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEven
 const notes = sec('06p').querySelector('.notes');
 if (notes) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = notes.textContent; ta.style.cssText = 'height:76px;padding-top:10px;resize:none;font:inherit;width:100%'; notes.replaceWith(ta); }
 applyScan('dani');
+// "דווח על טעות" (06): a small window — what exactly is wrong; send = a LOCAL demo confirmation (nothing leaves the page)
+state.reports = [];
+const rm = sec('06').querySelector('.rm-back');
+const rmBox = rm.querySelector('.rm-text'); const rmTa = document.createElement('textarea'); rmTa.className = 'input'; rmTa.placeholder = rmBox.textContent;
+rmTa.style.cssText = 'height:96px;padding-top:10px;resize:none;font:inherit;width:100%'; rmBox.replaceWith(rmTa);
+function openReport() { rmTa.value = ''; rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => rmTa.focus(), 50); }
+function closeReport() { rm.style.display = 'none'; }
+rm.querySelector('.rm-cancel').addEventListener('click', closeReport); rm.querySelector('.rm-x').addEventListener('click', closeReport);
+rm.addEventListener('click', (e) => { if (e.target === rm) closeReport(); });
+rm.querySelector('.rm-send').addEventListener('click', () => {
+  const t = rmTa.value.trim();
+  if (!t) { rm.querySelector('.rm-err').style.display = 'block'; return; }
+  state.reports.push({ text: t, scan: state.sim, at: Date.now() }); closeReport();
+  toast('תודה! הדיווח נשמר כאן במכשיר בלבד (לא נשלח לשרת)');
+});
 window.__demo = state;
 show((location.hash || '#01').slice(1), false);
 </script></body></html>

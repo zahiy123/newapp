@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL } from './build.mjs';
 import { sportsFor, LABEL } from './eligibility.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +18,7 @@ export const WIRES = [
   ['04', 'הבא – התחל סריקה', 'go:05'],
   ['05', 'ביטול', 'back'],
   ['06', 'מאשר', 'go:06p'],
-  ['06p', 'שמור', 'go:07'], ['06p', 'משהו לא נכון? סריקה חוזרת', 'go:05'], ['06', 'דווח על טעות', 'stub:דיווח על טעות בסריקה — עוד לא בנוי'],
+  ['06p', 'שמור', 'go:07'], ['06p', 'משהו לא נכון? סריקה חוזרת', 'go:05'], ['06', 'דווח על טעות', 'modal:report'],
   ['07', 'המשך', 'go:08a'],
   ['08c', 'המשך', 'go:08d'],
   ['08h', 'המשך לתוכנית האימונים שלי', 'go:09'],
@@ -43,12 +43,14 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 8 | 06: "מאשר" הוביל לבחירת ענף | אחרי הסריקה בא שלב הפרופיל, ורק אחריו הענף | **תוקן:** "מאשר" מוביל ל-06p, ו"שמור" ב-06p מוביל ל-07 |
 | 9 | 06p הציג שוב את חמשת הפרטים, כמו האפליקציה | Profile.jsx (שלב 3) מציג שוב שם, מגדר, גיל, גובה ומשקל לעריכה. אותו מסך משמש גם ל"עריכת פרופיל" (/profile) | **בחירה של זהי (22.12):** ב-06p אין את חמשת הפרטים, כדי שלא יופיעו פעמיים. ביישום: להסתיר אותם רק בזרימת ההרשמה ולהשאיר אותם בעריכת הפרופיל, באישור |
 
+| 10 | "דווח על טעות" היה stub | באפליקציה אין טופס דיווח על טעות בסריקה; יש רק "סריקה חוזרת" | **ב-preview:** חלון עם תיבת טקסט ואישור מקומי. ביישום יידרש מקום לשמור את הדיווח, באישור |
+
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
 
 // the bottom bar / the header's small items (by their own markers)
 export const BAR_STUBS = { 'אימונים': 'עמוד "אימונים" (11)', 'המטפל שלי': 'עמוד "המטפל שלי" (20)', 'התקדמות': 'עמוד "ההתקדמות שלי" (25)', 'סטטיסטיקות': 'עמוד "סטטיסטיקות" (26)' };
-export const OTHER_STUBS = [['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
+export const OTHER_STUBS = [['06', 'דווח על טעות → "שלח"', 'חלון אמיתי עם תיבת טקסט; השליחה היא אישור דמה מקומי (לא נשלח לשרת)'], ['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
 
 // the goals questionnaire: yes / no → the next screen; strength yes → the muscles
 const WIZARD = { '08a': ['technique', '08b'], '08b': ['strength', '08d'], '08d': ['aerobic', '08e'], '08e': ['weightLoss', '08f'], '08f': ['speed', '08g'], '08g': ['flexibility', '08h'] };
@@ -78,7 +80,7 @@ ${pages.map(p => `<button data-jump="${p.id}">${p.id} · ${p.name}</button>`).jo
 <button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
 ${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}</button>`).join('')}</div>
-${pages.map(p => `<section data-id="${p.id}">${renderPhone(p)}</section>`).join('\n')}
+${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_MODAL(false) } : p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
 const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)};
@@ -100,7 +102,7 @@ function show(id, push = true) {
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
-function act(a) { if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
+function act(a) { if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
 // wire the taps by their text (the screens are the mockups' own markup)
 for (const [id, text, a] of WIRES) {
   const s = sec(id); if (!s) continue;
@@ -161,6 +163,21 @@ $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEven
 const notes = sec('06p').querySelector('.notes');
 if (notes) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = notes.textContent; ta.style.cssText = 'height:76px;padding-top:10px;resize:none;font:inherit;width:100%'; notes.replaceWith(ta); }
 applyScan('dani');
+// "דווח על טעות" (06): a small window — what exactly is wrong; send = a LOCAL demo confirmation (nothing leaves the page)
+state.reports = [];
+const rm = sec('06').querySelector('.rm-back');
+const rmBox = rm.querySelector('.rm-text'); const rmTa = document.createElement('textarea'); rmTa.className = 'input'; rmTa.placeholder = rmBox.textContent;
+rmTa.style.cssText = 'height:96px;padding-top:10px;resize:none;font:inherit;width:100%'; rmBox.replaceWith(rmTa);
+function openReport() { rmTa.value = ''; rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => rmTa.focus(), 50); }
+function closeReport() { rm.style.display = 'none'; }
+rm.querySelector('.rm-cancel').addEventListener('click', closeReport); rm.querySelector('.rm-x').addEventListener('click', closeReport);
+rm.addEventListener('click', (e) => { if (e.target === rm) closeReport(); });
+rm.querySelector('.rm-send').addEventListener('click', () => {
+  const t = rmTa.value.trim();
+  if (!t) { rm.querySelector('.rm-err').style.display = 'block'; return; }
+  state.reports.push({ text: t, scan: state.sim, at: Date.now() }); closeReport();
+  toast('תודה! הדיווח נשמר כאן במכשיר בלבד (לא נשלח לשרת)');
+});
 window.__demo = state;
 show((location.hash || '#01').slice(1), false);
 </script></body></html>`;
