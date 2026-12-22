@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES, PAIN_VIEW, REST_VIEW } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES, PAIN_VIEW, REST_VIEW, DEBRIEF, DEBRIEF_CARD, DONE_VIEW, SUMMARY_VIEW, SUMMARY_DATA } from './build.mjs';
 import { painZones, painOutcome } from './painFor.mjs';
 import { checkinFor } from './checkinFor.mjs';
 import { planFor } from './planFor.mjs';
@@ -60,7 +60,8 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 
 | 16 | "כואב לי" היה stub | באפליקציה: רמזור הכאב (painTrafficLight.js). 0–3: ממשיכים; 4–5: עומס מדורג (×0.8 ו+15 שניות, ובדיווח צהוב שני ×0.65 ו+30 שניות); 6–10: התרגיל נעצר, וגם **מצב בטוח** (עומס מינימלי, פעם אחת לתרגיל); אזורים PAIN_ZONES ("גדם" לקטוע); אפשר גם בקול ("כואב לי") | **ב-preview (22.12):** חלון 17 לפי אותם ספים ואזורים, והאימון מושהה בזמן שהוא פתוח. ⚠ לא בדמו: הרמה השנייה של הצהוב (×0.65), מצב בטוח, ודיווח בקול (הוסר לבקשתך ב-11.03; כפתורים בלבד). ההסתרה של ברך וקרסול בכיסא גלגלים **אינה** באפליקציה (שם zonesFor מסנן רק את "גדם"); שינוי ב-painTrafficLight.js, באישור |
 
-| 17 | — | באפליקציה המנוחה היא שכבה על מסך האימון (Training.jsx, PHASE.RESTING): ספירה (restSeconds, 60 כברירת מחדל, ועוד 15 או 30 אחרי כאב), "סט X/Y הושלם", שורת הרגל של הסט הבא, ניתוח המנוחה (debrief.js: fix / good / focus, מהמאמן החכם; אם הניתוח מאחר, "המאמן מסיים את הניתוח") ו"דלג על המנוחה". **המנוחה היא בין סטים**; בין תרגילים יש "כל הסטים הושלמו" | **ב-preview (22.12):** מסך 18 בין התרגילים (בדמו לכל תרגיל סט אחד), ו**18s בין סטים** באותו עיצוב. הערות המאמן **מכוונות קדימה**, לתרגיל או לסט הבא: מטרה (רמז חיצוני), תיקון אחד (בטיחות קודם) ואיך להתחיל את החזרה הראשונה. מסומן כטקסט לדוגמה. ⚠ באפליקציה סוגי הניתוח הם fix / good / focus (debrief.js), עם "מה היה טוב" שמסתכל אחורה; ההכוונה קדימה היא שינוי בהנחיה למאמן, באישור. ⚠ ביישום: אותו עיצוב גם למנוחה בין סטים, ושורת "המאמן מסיים את הניתוח" כשהניתוח מאחר |
+| 17 | מסך 18 היה "מנוחה בין תרגילים" עם הערות שמכוונות קדימה | באפליקציה המנוחה היא **בין סטים** (Training.jsx): הספירה (restSeconds, ועוד 15 או 30 אחרי כאב), "סט X/Y סט הושלם!", הניתוח מ-coachBrain/debrief.js ("הדבר המרכזי לתיקון" עם למה ואיך, "מה היה טוב", "בסט הבא — מטרה אחת"; בסט האחרון "על זה נעבוד בפעם הבאה"), "דלג על מנוחה"; ואחרי הסט האחרון "כל הסטים הושלמו!" עם סימן לכל סט ו"תרגיל הבא" / "סיים אימון" | **הוחזר לאפליקציה (22.12):** 18 = מנוחה בין סטים, ו-18d = כל הסטים הושלמו, באותו תוכן ובאותה לוגיקה, בעיצוב ה-preview. הטקסטים לדוגמה, אבל במבנה של האפליקציה. בדמו לכל תרגיל 2 סטים של 8 חזרות (התוכנית האמיתית קובעת). ⚠ לא בדמו: שורת הרגל של הסט הבא (בתרגילים עם החלפת צד) ו"המאמן מסיים את הניתוח" כשהניתוח מאחר |
+| 18 | — | סיכום האימון: WorkoutSummary.jsx (גרף Chart.js, WorkoutReport, הסיכום מהשרת) | **ב-preview (22.12):** מסך 19 באותו סדר ובאותם תכנים, בעיצוב כהה; הגרף בפסים פשוטים במקום Chart.js. ⚠ לא בדמו: התאמת עומס (loadStep), חציות של הגבול הקליני, העלאה / הורדה של רמת מורכבות התרגיל, מצב בטוח |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -74,7 +75,7 @@ const WIZARD = { '08a': ['technique'], '08x': ['power'], '08b': ['strength'], '0
 const GOAL_HE = { aim: ['🎚️', 'מסת שריר או חיטוב'], technique: ['🎯', 'שיפור טכניקה'], power: ['🚀', 'כוח מתפרץ'], rehab: ['🏥', 'מטרות השיקום'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
 const SCREEN_GOAL = { '08m': 'aim', '08a': 'technique', '08x': 'power', '08r': 'rehab', '08b': 'strength', '08d': 'aerobic', '08e': 'weightLoss', '08f': 'speed', '08g': 'flexibility' };
 
-const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10b', '12p', '15', '16', '18'];
+const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10b', '12p', '15', '16', '18', '18d', '19'];
 const pages = ORDER.map(id => PAGES.find(p => p.id === id)).filter(Boolean);
 
 const css = readFileSync(join(here, 'kit.css'), 'utf8');
@@ -108,7 +109,7 @@ const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחת�
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
-const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const PAIN_VIEW = ${PAIN_VIEW.toString()}; const REST_VIEW = ${REST_VIEW.toString()}; const painZones = ${painZones.toString()}; const painOutcome = ${painOutcome.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
+const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const PAIN_VIEW = ${PAIN_VIEW.toString()}; const REST_VIEW = ${REST_VIEW.toString()}; const DEBRIEF = ${DEBRIEF.toString()}; const DEBRIEF_CARD = ${DEBRIEF_CARD.toString()}; const DONE_VIEW = ${DONE_VIEW.toString()}; const SUMMARY_VIEW = ${SUMMARY_VIEW.toString()}; const SUMMARY_DATA = ${SUMMARY_DATA.toString()}; const painZones = ${painZones.toString()}; const painOutcome = ${painOutcome.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
 const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
 const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -131,6 +132,8 @@ function show(id, push = true) {
   if (id === '15') runWarmup();
   if (id === '16') runExercise();
   if (id === '18') runRest();
+  if (id === '18d') renderDone();
+  if (id === '19') renderSummary19();
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
@@ -241,7 +244,8 @@ function syncSportQuestion() {
 // manual fix / the text reading on 06r), the days + the place (06p)
 function startTraining() {
   renderPlan(); const day = state.plan.week[0];
-  state.tr = { exercises: day.exercises.filter(e => !e.startsWith('חימום')), i: 0, aid: state.today.aid || (state.cur && state.cur.aid) || '', coach: state.today.coach, rep: 0, target: 8, acc: 86 };
+  state.tr = { exercises: day.exercises.filter(e => !e.startsWith('חימום')), i: 0, set: 1, sets: 2, aid: state.today.aid || (state.cur && state.cur.aid) || '', coach: state.today.coach, rep: 0, target: 8, acc: 86 };
+  state.session = { start: Date.now(), ex: [] }; state.painLog = [];
   // the physio's notes first — only when the trainee has any (the demo's switch); otherwise straight to the warm-up, as before
   if (state.physio) { sec('12p').querySelector('.screen').innerHTML = PHYSIO_VIEW(PHYSIO_NOTES(state.tr.aid)); return show('12p'); }
   show('15');
@@ -261,32 +265,54 @@ function runWarmup() {
 function runExercise() {
   if (!state.tr) return; state.tr.rep = state.tr.rep || 0; trRender('ex');
   state.trT = setInterval(() => {
-    if (state.paused) return; const t = state.tr; if (t.rep >= t.target) { clearInterval(state.trT); return; }
-    t.rep++; t.acc = 80 + ((t.rep * 7) % 15); trRender('ex');
+    if (state.paused) return; const t = state.tr;
+    if (t.rep >= t.target) { clearInterval(state.trT); return setDone(); }
+    t.rep++; t.acc = 78 + ((t.rep * 7 + t.set * 5 + t.i * 3) % 16); trRender('ex');
   }, 350);
 }
-// 18 — the rest: 60 s (+15 s after a yellow report on that exercise); its end (or "דלג") starts the next exercise — a pain
-// reduction belonged to the exercise just done, so the next one starts at its full target
-function nextExercise() { const t = state.tr; clearInterval(state.trT); t.i++; t.rep = 0; t.target = 8; t.painHere = null; show('16'); }
+// THE APP'S FLOW (Training.jsx): a set done → the rest between sets (18) → the next set; the last set → "כל הסטים הושלמו!" (18d)
+// → "תרגיל הבא" / "סיים אימון" only when the trainee is ready → the summary (19)
+function exRec() { const t = state.tr; let e = state.session.ex[t.i]; if (!e) { e = state.session.ex[t.i] = { name: t.exercises[t.i], target: 8, setsTarget: t.sets, sets: [], lighter: false, stopped: false }; } return e; }
+function setDone(stopped) {
+  const t = state.tr; if (t.setRecorded === t.i + ':' + t.set) return; t.setRecorded = t.i + ':' + t.set;
+  const e = exRec(); e.sets.push({ reps: t.rep, acc: t.acc || 80 }); if (stopped) e.stopped = true;
+  t.lastItems = DEBRIEF({ aid: t.aid, reps: t.rep || t.target, lastSet: stopped || t.set >= t.sets, stopped });
+  if (!e.problem) e.problem = t.lastItems.find(x => x.kind === 'fix').title.split(': ')[1].split('.')[0];
+  setTimeout(() => show(!stopped && t.set < t.sets ? '18' : '18d'), stopped ? 0 : 450);
+}
+function nextSet() { const t = state.tr; clearInterval(state.trT); t.set++; t.rep = 0; show('16'); }
 function runRest() {
   const t = state.tr; if (!t) return;
-  let left = 60 + (t.painHere === 'yellow' ? 15 : 0); const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  const view = () => REST_VIEW({ done: t.exercises[t.i], next: t.exercises[t.i + 1], reps: t.rep, target: t.target, clock: fmt(left), extra: t.painHere === 'yellow', pain: t.painHere, aid: t.aid });
-  sec('18').querySelector('.screen').innerHTML = view();
-  state.trT = setInterval(() => { if (state.paused) return; left--; const c = sec('18').querySelector('.rest-clock'); if (c) c.textContent = fmt(left); if (left <= 0) nextExercise(); }, 1000);
+  let left = 60 + (t.painHere === 'yellow' ? 15 : 0); let pending = true;
+  const view = () => { sec('18').querySelector('.screen').innerHTML = REST_VIEW({ set: t.set, sets: t.sets, done: t.exercises[t.i], clock: left, extra: t.painHere === 'yellow', items: t.lastItems, pending }); };
+  view(); setTimeout(() => { pending = false; if (document.querySelector('section.cur')?.dataset.id === '18') view(); }, 1200);
+  state.trT = setInterval(() => { if (state.paused) return; left--; const c = sec('18').querySelector('.rest-clock'); if (c) c.textContent = left; if (left <= 0) nextSet(); }, 1000);
 }
-for (const id of ['15', '16', '18']) sec(id).addEventListener('click', (e) => {
-  if (e.target.closest('.rest-skip')) return nextExercise();
+function renderDone() {
+  const t = state.tr; if (!t) return; const e = exRec();
+  sec('18d').querySelector('.screen').innerHTML = DONE_VIEW({ exercise: t.exercises[t.i], i: t.i, n: t.exercises.length, stopped: e.stopped, last: t.i + 1 >= t.exercises.length,
+    sets: e.sets.map(s => ({ q: s.acc >= 90 ? 'perfect' : s.acc >= 75 ? 'good' : 'needs' })), items: t.lastItems });
+}
+function nextExercise() { const t = state.tr; clearInterval(state.trT); t.i++; t.set = 1; t.rep = 0; t.target = 8; t.painHere = null; show('16'); }
+function renderSummary19() {
+  if (!state.session) return;
+  sec('19').querySelector('.screen').innerHTML = SUMMARY_VIEW(SUMMARY_DATA(state.session, state.painLog || []));
+  sec('19').querySelector('.screen').scrollTop = 0;
+}
+sec('19').addEventListener('click', (e) => {
+  if (e.target.closest('.sum-plan')) return show('11');
+  if (e.target.closest('.sum-progress')) return toast('מסך ההתקדמות (25) עוד לא בנוי');
+});
+for (const id of ['15', '16', '18', '18d']) sec(id).addEventListener('click', (e) => {
+  if (e.target.closest('.rest-skip')) return nextSet();
+  if (e.target.closest('.done-next')) { const t = state.tr; return t.i + 1 < t.exercises.length ? nextExercise() : show('19'); }
   // the Ghost cycles small → large → hidden → small (from the normal start); only the picture changes — the countdown / the reps go on
   if (e.target.closest('.tr-ghost')) { const NEXT = { normal: 'small', small: 'big', big: 'hidden', hidden: 'small' }; state.tr.ghostMode = NEXT[state.tr.ghostMode || 'normal'];
     trRender(id === '15' ? 'warm' : 'ex'); return toast('צללית: ' + ({ small: 'קטנה', big: 'גדולה', hidden: 'מוסתרת' })[state.tr.ghostMode]); }
   if (e.target.closest('.tr-pain')) return openPain(id);
   if (e.target.closest('.tr-pause')) { state.paused = !state.paused; e.target.closest('.tr-pause').textContent = state.paused ? '▶ המשך' : '⏸ הפסקה'; return toast(state.paused ? 'האימון מושהה' : 'ממשיכים'); }
   if (e.target.closest('.tr-skip')) { clearInterval(state.trT); return show('16'); }
-  if (e.target.closest('.tr-next')) {
-    const t = state.tr; if (t.i + 1 < t.exercises.length) { clearInterval(state.trT); return show('18'); }   // the rest, then the next exercise
-    return toast('סיכום האימון (19) עוד לא בנוי — כל ' + t.exercises.length + ' התרגילים הושלמו');
-  }
+  if (e.target.closest('.tr-next')) { clearInterval(state.trT); return setDone(); }
 });
 // 17 — THE PAIN WINDOW over 15 / 16: the training pauses while it is open; ✕ / ביטול / Esc / the backdrop close it without a
 // report; "שמור" → the app's traffic light (painOutcome) → a short feedback → back to the training with its effect
@@ -302,13 +328,12 @@ function closePain(apply) {
   state.pain = null; state.paused = p.wasPaused;
   if (!apply || !p.out) return toast('בוטל — ממשיכים באימון');
   const t = state.tr;
-  if (p.id === '18') return toast(p.out.action === 'stop' ? 'הדיווח נשמר — המאמן יתאים את התרגיל הבא' : 'ממשיכים במנוחה');
-  if (p.out.action === 'reduce' && p.id === '16') { t.painHere = 'yellow'; t.target = p.out.reps; if (t.rep >= t.target) t.rep = t.target; trRender('ex'); if (t.rep >= t.target) clearInterval(state.trT); return toast('ממשיכים: ' + t.target + ' חזרות'); }
+  if (p.id === '18' || p.id === '18d') return toast(p.out.action === 'stop' ? 'הדיווח נשמר ביומן הכאב' : 'הדיווח נשמר — ממשיכים');
+  if (p.out.action === 'reduce' && p.id === '16') { t.painHere = 'yellow'; exRec().lighter = true; t.target = p.out.reps; if (t.rep >= t.target) t.rep = t.target; trRender('ex'); if (t.rep >= t.target) clearInterval(state.trT); return toast('ממשיכים: ' + t.target + ' חזרות'); }
   if (p.out.action === 'stop') {
     clearInterval(state.trT);
     if (p.id === '15') return show('16');
-    if (t.i + 1 < t.exercises.length) { t.painHere = 'red'; show('18'); return toast('התרגיל נעצר — מנוחה, ואז: ' + t.exercises[t.i + 1]); }
-    return toast('התרגיל האחרון נעצר — סיכום האימון (19) עוד לא בנוי');
+    t.painHere = 'red'; setDone(true); return toast('התרגיל נעצר — הדיווח נשמר ביומן הכאב');
   }
   toast('ממשיכים באימון');
 }
@@ -321,7 +346,7 @@ document.addEventListener('click', (e) => {
     if (p.level == null) { host.querySelector('.pm-err').style.display = 'block'; return; }
     const zoneHe = p.zone ? (p.zones.find(x => x[0] === p.zone) || [])[1] : '';
     p.out = painOutcome(p.level, { target: (state.tr && state.tr.target) || 8, zone: zoneHe });
-    state.painLog.push({ level: p.level, zone: p.zone, light: p.out.light, exercise: p.id === '15' ? 'חימום' : state.tr.exercises[state.tr.i], at: Date.now() });
+    state.painLog.push({ level: p.level, zone: p.zone, zoneHe, light: p.out.light, exercise: p.id === '15' ? 'חימום' : state.tr.exercises[state.tr.i], at: Date.now() });
     return renderPain();
   }
   if (e.target.closest('.pm-resume')) return closePain(true);

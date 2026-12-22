@@ -226,7 +226,7 @@ export function TRAIN_VIEW(stage, t) {
   const next = stage === 'warm' ? ex[0] : ex[i + 1];
   const who = t.coach === 'מאמנת' ? 'המאמנת' : t.coach === 'בלי דמות' ? 'המאמן (קול בלבד)' : 'המאמן';
   const say = stage === 'warm' ? 'נתחיל בחימום קל — סיבובי כתפיים ונשימות, בקצב שלך.' : rep >= target ? 'סט מצוין. נשימה, ונמשיך.' : 'יפה — שומרים על הגב ישר, עוד אחת כזו.';
-  const top = '<div class="row between"><span class="chip ' + (stage === 'warm' ? 'amber' : 'lime') + '">' + (stage === 'warm' ? '🔥 חימום · 5 דק׳' : 'תרגיל ' + (i + 1) + ' מתוך ' + ex.length) + '</span>'
+  const top = '<div class="row between"><span class="chip ' + (stage === 'warm' ? 'amber' : 'lime') + '">' + (stage === 'warm' ? '🔥 חימום · 5 דק׳' : 'תרגיל ' + (i + 1) + ' מתוך ' + ex.length + (t.sets ? ' · סט ' + t.set + ' מתוך ' + t.sets : '')) + '</span>'
     + '<span class="chip tr-ghost" data-mode="' + gm + '" style="cursor:pointer;' + (gm !== 'hidden' ? 'border-color:rgba(163,230,53,.5);color:var(--lime)' : '') + '">👻 צללית: ' + ({ normal: 'רגילה', small: 'קטנה', big: 'גדולה', hidden: 'מוסתרת' })[gm] + '</span></div>'
     + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (stage === 'warm' ? 'חימום: ' : '') + now + '</div>';
   const caption = '<div class="card col" style="gap:3px;padding:10px 14px"><div class="tiny" style="color:var(--sky)">🗣 ' + who + '</div><div style="font-size:15px" class="tr-say">' + say + '</div><div class="tiny" style="color:var(--faint)">בדמו טקסט לדוגמה — באפליקציה המאמן מדבר חי</div></div>';
@@ -237,7 +237,7 @@ export function TRAIN_VIEW(stage, t) {
   const nextCard = '<div class="card row tr-nextup" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:20px">' + (next ? '⏭' : '🏁') + '</span><div class="col" style="gap:2px"><span class="tiny">' + (next ? 'התרגיל הבא' : 'אחרי זה') + '</span><b style="font-size:15px">' + (next || 'סיום האימון וסיכום') + '</b>' + (next ? '<span class="tiny">' + target + ' חזרות · לפי הצללית</span>' : '') + '</div></div>';
   return top + caption + cam + nextCard
     + '<div style="flex:1"></div>'
-    + (stage === 'ex' ? '<div class="cta tr-next" style="display:' + (rep >= target ? 'grid' : 'none') + '">' + (i + 1 < ex.length ? 'לתרגיל הבא ←' : 'סיום האימון ←') + '</div>' : '')
+    + (stage === 'ex' ? '<div class="cta tr-next" style="display:' + (rep >= target ? 'grid' : 'none') + '">' + '✓ הסט הושלם' + '</div>' : '')
     + '<div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div>'
     + (stage === 'warm' ? '<span class="link tr-skip" style="text-align:center;font-size:12px">דמו: דלג לסוף הספירה</span>' : '');
 }
@@ -284,42 +284,93 @@ export function PAIN_VIEW(zones, p) {
     + '<div class="tiny pm-err" style="color:var(--amber);display:none">בחר כמה כואב לפני השמירה</div>'
     + '<div class="grid2"><div class="cta pm-save" style="height:48px;font-size:16px">שמור</div><div class="btn pm-cancel">ביטול</div></div>');
 }
-// ---------- 18 — THE REST between exercises (the app's rest: a countdown — 60 s, +15 s after a yellow pain report; what was done;
-// the rest's analysis in the app's three kinds ✅ good / 🔧 fix / 🎯 focus — in the app from the AI coach, here a demo text;
-// the next exercise; "דלג על המנוחה ▶"; "כואב לי" / "הפסקה" stay). When the countdown ends the next exercise starts by itself ----------
+// ---------- 18 / 18d / 19 — AS THE APP IS TODAY (Training.jsx + coachBrain/debrief.js + WorkoutSummary.jsx — read, never changed),
+// in the preview's look. 18 = the rest BETWEEN SETS ("מנוחה בין סטים": the seconds, "סט X/Y סט הושלם!", the set's analysis card —
+// first "המאמן מנתח את הסט…", then the app's items: 🔧 "הדבר המרכזי לתיקון" (+ why + how) · ✅ "מה היה טוב" · 🎯 "בסט הבא — מטרה
+// אחת", "דלג על מנוחה ▶"). 18d = the exercise done ("כל הסטים הושלמו!", the last set's card with "על זה נעבוד בפעם הבאה", a mark
+// per set, "תרגיל הבא" / "סיים אימון" — only when the trainee is ready). The texts are demo texts in the app's own structure ----------
+export function DEBRIEF(t) {
+  const crutches = t.aid === 'קביים'; const chair = String(t.aid || '').includes('כיסא');
+  const f = crutches ? ['הקביים היו קרובים מדי לגוף', 'בסיס רחב שומר על שיווי המשקל ועל הכתפיים', 'מניחים את הקביים ברוחב הכתפיים, מעט לפני הגוף', 'קביים ברוחב הכתפיים']
+    : chair ? ['הגו נשען לאחור בדחיפה', 'גו יציב מעביר את הכוח לידיים', 'מקרבים את החזה מעט קדימה בכל דחיפה', 'חזה מעט קדימה']
+    : ['הגב נטה קדימה', 'גב זקוף מגן על הגב התחתון', 'מסתכלים קדימה ולא לרצפה', 'גב זקוף'];
+  const good = crutches ? 'המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר' : chair ? 'הגוף היה יציב, והקצב היה נכון' : 'הגב נשאר יציב וזקוף, והברכיים נשארו בקו האצבעות';
+  const reps = t.reps || 8;
+  const items = [];
+  if (t.stopped) items.push({ kind: 'note', title: 'התרגיל נעצר בגלל כאב — הדיווח נשמר ביומן הכאב' });
+  items.push({ kind: 'fix', title: 'הדבר המרכזי לתיקון: ' + f[0] + '. זה קרה ב-' + Math.min(3, reps) + ' מתוך ' + reps + ' חזרות', detail: ['למה זה חשוב: ' + f[1], 'איך מתקנים: ' + f[2]] });
+  items.push({ kind: 'good', title: 'מה היה טוב: ' + good });
+  items.push({ kind: 'focus', title: t.lastSet ? 'על זה נעבוד בפעם הבאה: ' + f[3] : 'בסט הבא — מטרה אחת: ' + f[3] });
+  return items;
+}
+export function DEBRIEF_CARD(items, pending) {
+  const C = { fix: ['🔧 ', '245,158,11'], good: ['✅ ', '52,211,153'], focus: ['🎯 ', '56,189,248'], note: ['', '226,232,240'] };
+  return '<div class="card col rest-debrief" style="gap:9px;padding:12px 14px">'
+    + (pending ? '<div class="rest-item" style="font-size:14px;color:var(--muted)">המאמן מנתח את הסט…</div>'
+      : items.map(it => '<div class="rest-item"><div style="font-size:14px;font-weight:700;line-height:1.45;color:rgb(' + C[it.kind][1] + ')">' + C[it.kind][0] + it.title + '</div>' + (it.detail || []).map(d => '<div class="tiny" style="margin-top:2px;line-height:1.45">' + d + '</div>').join('') + '</div>').join(''))
+    + '<div class="tiny" style="color:var(--faint)">ניתוח הסט — באפליקציה מהמדידה ומהמאמן החכם; בדמו טקסט לדוגמה</div></div>';
+}
 export function REST_VIEW(t) {
-  // (owner 2026-12-22) the coach's notes look FORWARD — to the next exercise, or (between sets, gap #17) to the next set / rep:
-  // 🎯 the aim of what comes next (an external-focus cue), 🔧 ONE correction to take along (safety first — the coaching rule:
-  // one correction between reps), 🔁 how to start the first rep. A demo text — in the app the AI coach words them live
-  const set = t.mode === 'set'; const crutches = t.aid === 'קביים'; const chair = String(t.aid || '').includes('כיסא');
-  const target = set ? t.done : t.next;
-  const cue = (n) => !n ? 'נשימה עמוקה — סיימנו את התרגילים.'
-    : n.includes('מסירות') ? 'כוון כל מסירה לנקודה אחת על הקיר.'
-    : n.includes('שליטה בכדור') ? 'הכדור נשאר במרחק צעד ממך, כל הזמן.'
-    : n.includes('בעיטה') ? 'שלח את הכדור דרך מרכז השער.'
-    : n.includes('סקוואט') ? 'הברך נשארת מעל השרוך של הנעל.'
-    : n.includes('פלאנק') ? 'קו ישר מהכתפיים ועד העקבים.'
-    : n.includes('שכיבות') ? 'החזה יורד לעבר הרצפה, לאט.'
-    : n.includes('כיסא') ? 'דחיפה ארוכה ושקטה של הגלגלים.'
-    : 'תנועה איטית ונקייה, לפי הצללית.';
-  const fix = t.pain === 'red' ? 'אם הכאב חוזר — עוצרים מיד ולוחצים "כואב לי".'
-    : t.pain === 'yellow' ? 'שים לב לאזור שכאב: תנועה קטנה בחזרות הראשונות.'
-    : crutches ? 'הקביים ברוחב הכתפיים לפני כל חזרה.'
-    : chair ? 'בלמים נעולים לפני שמתחילים.'
-    : 'הגב ישר לאורך כל התנועה.';
-  const items = target
-    ? [['🎯', set ? 'בסט הבא' : 'בתרגיל הבא', cue(target), '56,189,248'], ['🔧', 'תיקון אחד לקחת איתך', fix, '245,158,11'], ['🔁', 'החזרה הראשונה', set ? 'כמו החזרה הטובה ביותר שלך בסט הקודם — לאט, ואז בקצב.' : 'מתחילים לאט, ומגבירים רק כשהתנועה נקייה.', '163,230,53']]
-    : [['🏁', 'סיימנו', cue(null), '163,230,53']];
-  const nextName = set ? t.done : t.next;
-  return '<div class="row between"><span class="chip sky">😮‍💨 מנוחה</span><span class="chip">' + (t.pain === 'red' ? '🚦 התרגיל נעצר' : set ? '✓ סט ' + t.set + ' מתוך ' + t.sets : '✓ ' + (t.reps || 8) + ' מתוך ' + (t.target || 8)) + '</span></div>'
-    + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (set ? 'מנוחה לפני סט ' + (t.set + 1) + ' מתוך ' + t.sets : 'מנוחה לפני התרגיל הבא') + '</div>'
-    + '<div class="card col" style="align-items:center;gap:6px;padding:14px"><div class="rest-clock" style="width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:800;border:4px solid var(--sky);box-shadow:0 0 24px rgba(56,189,248,.25)">' + (t.clock || '1:00') + '</div>'
-    + '<div class="tiny">' + (set ? 'סט ' + t.set + ' הושלם: ' : 'סיימת: ') + '<b>' + (t.done || '') + '</b>' + (t.extra ? ' · <span style="color:var(--amber)">עוד 15 שניות אחרי הדיווח על כאב</span>' : '') + '</div></div>'
-    + '<div class="card col rest-debrief" style="gap:8px;padding:12px 14px"><div class="tiny" style="color:var(--sky)">🗣 המאמן — ' + (set ? 'לקראת הסט הבא' : 'לקראת התרגיל הבא') + '</div>' + items.map(([e, h, txt, c]) => '<div class="rest-item"><div style="font-size:13px;font-weight:700;color:rgb(' + c + ')">' + e + ' ' + h + '</div><div style="font-size:14px;line-height:1.45">' + txt + '</div></div>').join('')
-    + '<div class="tiny" style="color:var(--faint)">הערות המאמן במנוחה — באפליקציה מהמאמן החכם; בדמו טקסט לדוגמה</div></div>'
-    + '<div class="card row tr-nextup" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:20px">' + (nextName ? '⏭' : '🏁') + '</span><div class="col" style="gap:2px"><span class="tiny">' + (set ? 'הסט הבא' : nextName ? 'התרגיל הבא' : 'אחרי זה') + '</span><b style="font-size:15px">' + (nextName || 'סיום האימון וסיכום') + '</b>' + (nextName ? '<span class="tiny">' + (set ? 'סט ' + (t.set + 1) + ' מתוך ' + t.sets + ' · ' : '') + '8 חזרות · לפי הצללית</span>' : '') + '</div></div>'
-    + '<div style="flex:1"></div><div class="cta rest-skip">דלג על המנוחה ▶</div>'
-    + '<div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div>';
+  return '<div class="row between"><span class="chip sky">😮‍💨 מנוחה בין סטים</span><span class="chip lime">סט ' + t.set + '/' + t.sets + ' סט הושלם!</span></div>'
+    + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (t.done || '') + '</div>'
+    + '<div class="card col" style="align-items:center;gap:6px;padding:14px"><div class="rest-clock" style="width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:800;border:4px solid var(--sky);box-shadow:0 0 24px rgba(56,189,248,.25)">' + (t.clock == null ? 60 : t.clock) + '</div>'
+    + '<div class="tiny">שניות מנוחה' + (t.extra ? ' · <span style="color:var(--amber)">עוד 15 שניות אחרי הדיווח על כאב</span>' : '') + '</div></div>'
+    + DEBRIEF_CARD(t.items || [], t.pending)
+    + '<div style="flex:1"></div><div class="cta rest-skip">דלג על מנוחה ▶</div>'
+    + '<div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div>';
+}
+export function DONE_VIEW(t) {
+  const Q = { perfect: ['★', '163,230,53'], good: ['✓', '56,189,248'], needs: ['~', '245,158,11'] };
+  return '<div class="row between"><span class="chip ' + (t.stopped ? 'amber' : 'lime') + '">' + (t.stopped ? '🚦 התרגיל נעצר' : '🎉 כל הסטים הושלמו!') + '</span><span class="chip">תרגיל ' + (t.i + 1) + ' מתוך ' + t.n + '</span></div>'
+    + '<div class="tr-title" style="font-size:21px;font-weight:800">' + (t.exercise || '') + '</div>'
+    + DEBRIEF_CARD(t.items || [], false)
+    + '<div class="row done-sets" style="justify-content:center;gap:10px">' + (t.sets || []).map(s => '<div style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:rgba(' + Q[s.q][1] + ',.18);border:2px solid rgb(' + Q[s.q][1] + ');color:rgb(' + Q[s.q][1] + ')">' + Q[s.q][0] + '</div>').join('') + '</div>'
+    + '<div style="flex:1"></div><div class="cta done-next">' + (t.last ? 'סיים אימון' : 'תרגיל הבא') + '</div>'
+    + '<div class="tiny" style="text-align:center">ממשיכים רק כשאתה מוכן</div>'
+    + '<div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div>';
+}
+// ---------- 19 — THE WORKOUT SUMMARY (the app's WorkoutSummary.jsx, in order): 🏆 "אימון הושלם!" + the overall badge; reps /
+// calories ("⌚ דרוש חיבור לשעון") / minutes; "ביצועים לפי תרגיל" (target vs done); "דוח האימון" (accuracy per set, the trend,
+// a lighter load, the repeated problem or "בלי טעויות חוזרות", the pain reports); "פירוט תרגילים"; "🤖 סיכום המאמן" + "טיפים לאימון
+// הבא"; "📈 למסך ההתקדמות"; "חזרה לתוכנית" ----------
+export function SUMMARY_VIEW(s) {
+  const ex = s.exercises || []; const total = ex.reduce((a, e) => a + (e.repsActual || 0), 0);
+  const avg = ex.length ? ex.reduce((a, e) => a + (e.quality === 'perfect' ? 3 : e.quality === 'good' ? 2 : 1), 0) / ex.length : 1;
+  const badge = avg >= 2.5 ? ['מושלם', '245,158,11'] : avg >= 1.5 ? ['טוב מאוד', '56,189,248'] : ['המשך לעבוד', '148,163,184'];
+  const max = Math.max(1, ...ex.map(e => Math.max(e.repsTarget || 0, e.repsActual || 0)));
+  const bar = (v, c) => '<div style="height:10px;border-radius:6px;background:' + c + ';width:' + Math.round(v / max * 100) + '%"></div>';
+  const card = (title, inner) => '<div class="card col" style="gap:10px"><b style="font-size:15px">' + title + '</b>' + inner + '</div>';
+  return '<div class="col" style="align-items:center;gap:8px;text-align:center"><div style="font-size:54px">🏆</div><h1 style="margin:0">אימון הושלם!</h1><span class="chip sum-badge" style="border-color:rgb(' + badge[1] + ');color:rgb(' + badge[1] + ');font-weight:800">' + badge[0] + '</span></div>'
+    + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" class="sum-stats">'
+    + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--sky)">' + total + '</b><span class="tiny">חזרות</span></div>'
+    + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><span style="font-size:18px">⌚</span><span class="tiny" style="color:var(--amber);font-weight:700">דרוש חיבור לשעון</span><span class="tiny">קלוריות</span></div>'
+    + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--lime)">' + (s.minutes || 0) + '</b><span class="tiny">דקות</span></div></div>'
+    + card('ביצועים לפי תרגיל', '<div class="row tiny" style="gap:12px"><span>▬ <span style="color:#94a3b8">מטרה</span></span><span>▬ <span style="color:var(--lime)">בוצע</span></span></div>'
+      + ex.map(e => '<div class="col" style="gap:4px"><span class="tiny">' + e.name + '</span>' + bar(e.repsTarget, 'rgba(148,163,184,.45)') + bar(e.repsActual, 'var(--lime)') + '</div>').join(''))
+    + card('דוח האימון', ex.map(e => '<div class="col sum-report" style="gap:6px;padding:10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><b style="font-size:14px">' + e.name + '</b>'
+      + '<span class="tiny">' + e.repsActual + '/' + e.repsTarget + ' חזרות · ' + e.setsDone + '/' + e.setsTarget + ' סטים' + (e.lighter ? ' · <span style="color:var(--amber)">🚦 עומס מופחת</span>' : '') + (e.stopped ? ' · <span style="color:#f87171">🚦 נעצר</span>' : '') + '</span>'
+      + '<div class="row" style="gap:6px;align-items:flex-end">' + (e.acc || []).map((a, k) => '<div class="col" style="align-items:center;gap:2px"><div style="width:26px;border-radius:5px;background:var(--sky);height:' + Math.max(6, Math.round(a * 0.4)) + 'px"></div><span class="tiny">סט ' + (k + 1) + ' · ' + a + '%</span></div>').join('') + '</div>'
+      + ((e.acc || []).length > 1 && e.acc[e.acc.length - 1] !== e.acc[0] ? '<span class="tiny">' + (e.acc[e.acc.length - 1] > e.acc[0] ? '↑ ' : '↓ ') + Math.abs(e.acc[e.acc.length - 1] - e.acc[0]) + '% מהסט הראשון לאחרון</span>' : '')
+      + (e.problem ? '<span class="tiny">🔧 ' + e.problem + ' · ' + (e.times === 1 ? 'פעם אחת' : e.times + ' פעמים') + '</span>' : '<span class="tiny" style="color:#34d399">✅ בלי טעויות חוזרות</span>') + '</div>').join('')
+      + ((s.pain || []).length ? '<b style="font-size:14px">🚦 דיווחי כאב באימון</b>' + s.pain.map(p => '<span class="tiny">' + p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '') + ' · ' + p.exercise + '</span>').join('') : ''))
+    + card('פירוט תרגילים', ex.map(e => '<div class="row between" style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03)"><div class="col" style="gap:2px;min-width:0"><b style="font-size:14px">' + e.name + '</b><span class="tiny">' + e.repsActual + '/' + e.repsTarget + ' חזרות · ' + e.setsDone + '/' + e.setsTarget + ' סטים</span></div><span style="font-size:20px">' + (e.quality === 'perfect' ? '⭐' : e.quality === 'good' ? '👍' : '💪') + '</span></div>').join(''))
+    + card('🤖 סיכום המאמן', '<div style="font-size:14px;line-height:1.55" class="sum-coach">' + (s.summary || '') + '</div><b style="font-size:13px">טיפים לאימון הבא</b>'
+      + (s.tips || []).slice(0, 3).map((t, k) => '<div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">' + (k + 1) + '.</span><span style="font-size:14px">' + t + '</span></div>').join('')
+      + '<div class="tiny" style="color:var(--faint)">באפליקציה הסיכום מגיע מהמאמן החכם; בדמו טקסט לדוגמה</div>')
+    + '<div class="btn sum-progress">📈 למסך ההתקדמות</div><div class="cta sum-plan">חזרה לתוכנית</div><div style="height:8px;flex:none"></div>';
+}
+/** The demo's summary data from the recorded session (one self-contained function). */
+export function SUMMARY_DATA(sess, painLog) {
+  const q = (a) => (a >= 90 ? 'perfect' : a >= 75 ? 'good' : 'needs');
+  const exercises = sess.ex.map(e => {
+    const acc = e.sets.map(s => s.acc); const avg = acc.length ? acc.reduce((x, y) => x + y, 0) / acc.length : 0;
+    return { name: e.name, repsTarget: e.target * e.setsTarget, repsActual: e.sets.reduce((x, s) => x + s.reps, 0), setsTarget: e.setsTarget, setsDone: e.sets.length, acc, lighter: e.lighter, stopped: e.stopped,
+      quality: q(avg) === 'needs' ? 'needs_work' : q(avg), problem: e.problem, times: e.sets.length };
+  });
+  const lighter = exercises.find(e => e.lighter || e.stopped);
+  return { exercises, minutes: Math.max(1, Math.round((Date.now() - sess.start) / 60000)), pain: painLog.map(p => ({ level: p.level, zone: p.zoneHe, exercise: p.exercise })),
+    summary: 'עבודה טובה היום: ' + exercises.filter(e => !e.stopped).length + ' מתוך ' + exercises.length + ' תרגילים הושלמו עד הסוף.' + (lighter ? ' שמנו לב לכאב ב"' + lighter.name + '" — המשכנו בעומס מותאם.' : ' הדיוק נשמר יציב לאורך הסטים.'),
+    tips: ['להתחיל כל סט בחזרה איטית ומבוקרת', exercises[0] && exercises[0].problem ? 'לעבוד על: ' + exercises[0].problem : 'לשמור על אותו קצב', 'מנוחה מלאה בין הסטים'] };
 }
 
 export const DEMO_TRAIN = { exercises: ['מסירות לקיר על קביים', 'שליטה בכדור ברגל המתפקדת', 'בעיטה לשער מעמידה על הקביים'], aid: 'קביים', coach: 'מאמן' };
@@ -554,10 +605,16 @@ export const PAGES = [
   // 17 — the pain window open over the exercise (the shot: 5 of 10, the residual limb), and its feedback (17f)
   { id: '17', name: 'כואב לי', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW(painZones({ body: DEMO, aid: 'קביים' }), { level: 5, zone: 'stump' }) },
   { id: '17f', name: 'כואב לי — משוב', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW([], { level: 5, out: painOutcome(5, { target: 8, zone: 'גדם' }) }) },
-  // 18 — the rest between exercises (the shot: after the first exercise, a yellow pain report → +15 s)
-  { id: '18', name: 'מנוחה', flow: 'אימונים', bar: false, body: REST_VIEW({ done: DEMO_TRAIN.exercises[0], next: DEMO_TRAIN.exercises[1], reps: 6, target: 6, clock: '0:52', extra: true, pain: 'yellow', aid: 'קביים' }) },
-  // 18s — the same rest BETWEEN SETS of one exercise (gap #17 — the app's rest is between sets): the notes aim at the next set
-  { id: '18s', name: 'מנוחה בין סטים', flow: 'אימונים', bar: false, body: REST_VIEW({ mode: 'set', set: 1, sets: 3, done: DEMO_TRAIN.exercises[0], clock: '0:41', aid: 'קביים' }) },
+  // 18 — the rest between sets (the shot: set 1 of 2 done, a yellow report → +15 s); 18d — the exercise done; 19 — the summary
+  { id: '18', name: 'מנוחה בין סטים', flow: 'אימונים', bar: false, body: REST_VIEW({ set: 1, sets: 2, done: DEMO_TRAIN.exercises[0], clock: 52, extra: true, items: DEBRIEF({ aid: 'קביים', reps: 6 }) }) },
+  { id: '18d', name: 'כל הסטים הושלמו', flow: 'אימונים', bar: false, body: DONE_VIEW({ exercise: DEMO_TRAIN.exercises[0], i: 0, n: 3, sets: [{ q: 'good' }, { q: 'perfect' }], items: DEBRIEF({ aid: 'קביים', reps: 8, lastSet: true }) }) },
+  { id: '19', name: 'סיכום האימון', flow: 'אימונים', bar: false, tall: 2050, body: SUMMARY_VIEW({ minutes: 24,
+    exercises: [{ name: DEMO_TRAIN.exercises[0], repsTarget: 16, repsActual: 14, setsTarget: 2, setsDone: 2, acc: [82, 91], quality: 'good', lighter: true, problem: 'הקביים היו קרובים מדי לגוף', times: 2 },
+      { name: DEMO_TRAIN.exercises[1], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [88, 93], quality: 'perfect' },
+      { name: DEMO_TRAIN.exercises[2], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [79, 85], quality: 'good', problem: 'הקביים היו קרובים מדי לגוף', times: 2 }],
+    pain: [{ level: 5, zone: 'גדם', exercise: DEMO_TRAIN.exercises[0] }],
+    summary: 'עבודה טובה היום: 3 מתוך 3 תרגילים הושלמו עד הסוף. שמנו לב לכאב ב"' + DEMO_TRAIN.exercises[0] + '" — המשכנו בעומס מותאם.',
+    tips: ['להתחיל כל סט בחזרה איטית ומבוקרת', 'לעבוד על: הקביים היו קרובים מדי לגוף', 'מנוחה מלאה בין הסטים'] }) },
   // the Ghost toggle's other states (shots only): small (a thumbnail in the camera corner) and large
   { id: '16s', name: 'אימון — צללית קטנה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'small' }) },
   { id: '16l', name: 'אימון — צללית גדולה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'big' }) },

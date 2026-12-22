@@ -192,28 +192,37 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   { const r1 = await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent); await p.locator('section.cur .tr-ghost').click(); await p.waitForTimeout(120); await p.locator('section.cur .tr-ghost').click(); await p.waitForTimeout(500);
     log.push('  ghost on 16 (2 taps): ' + (await ghostNow()) + ' · the reps ran on: ' + r1 + ' → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent))); }
   const restInfo = () => p.evaluate(() => { const s = document.querySelector('section.cur'); return s.dataset.id + ': ' + [...s.querySelectorAll('.screen > .row .chip')].map(c => c.textContent).join(' · ') + ' | clock ' + s.querySelector('.rest-clock').textContent + ' | ' + s.querySelector('.rest-clock').parentNode.querySelector('.tiny').textContent + ' | ' + [...s.querySelectorAll('.rest-debrief .rest-item')].map(x => x.innerText.split(String.fromCharCode(10)).join(': ')).join(' / ') + ' | next: ' + s.querySelector('.tr-nextup b').textContent; });
-  // 17 on the exercise: yellow → a lower load; red → the exercise stops, the next one starts
-  { await p.locator('section.cur .tr-pain').click(); const r1 = await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent); await p.waitForTimeout(900);
-    log.push('  16 pain open: the reps paused ' + r1 + ' → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').textContent)));
-    await p.locator('section.cur [data-lvl="5"]').click(); await p.locator('section.cur [data-zone="stump"]').click(); await p.locator('section.cur .pm-save').click();
-    log.push('  5 + גדם → ' + (await p.evaluate(() => document.querySelector('section.cur .pm-out').innerText.split(String.fromCharCode(10)).join(' — '))) + ' | ' + (await p.evaluate(() => document.querySelector('section.cur .pm-tip').textContent)));
-    await p.locator('section.cur .pm-resume').click(); await p.waitForTimeout(100); log.push('  back → reps target: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)) + ' "' + (await toast()) + '"');
-    await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="7"]').click(); await p.locator('section.cur .pm-save').click();
-    log.push('  7 → ' + (await p.evaluate(() => document.querySelector('section.cur .pm-out b').textContent)) + ' | button "' + (await p.evaluate(() => document.querySelector('section.cur .pm-resume').textContent)) + '"');
-    await p.locator('section.cur .pm-resume').click(); await p.waitForTimeout(150);
-    log.push('  after the red stop → REST ' + (await restInfo()));
-    { const c1 = await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent); await p.waitForTimeout(1200); log.push('  the rest counts down: ' + c1 + ' → ' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent))); }
-    await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="2"]').click(); await p.locator('section.cur .pm-save').click(); await p.locator('section.cur .pm-resume').click(); log.push('  pain during the rest (2) → "' + (await toast()) + '" (still ' + (await cur()) + ')');
-    await p.locator('section.cur .rest-skip').click(); await p.waitForTimeout(150);
-    log.push('  "דלג על המנוחה" → ' + (await p.evaluate(() => document.querySelector('section.cur .chip').textContent + ': ' + document.querySelector('section.cur .tr-title').textContent)) + ' "' + (await toast()) + '" | the pain log: ' + (await p.evaluate(() => window.__demo.painLog.map(x => x.level + '/' + x.light + '/' + x.exercise).join(', ')))); }
-  for (let k = 1; k < 3; k++) {
-    const name = await p.evaluate(() => document.querySelector('section.cur .tr-title').textContent + ' | next: ' + document.querySelector('section.cur .tr-nextup b').textContent);
-    await p.waitForFunction(() => getComputedStyle(document.querySelector('section.cur .tr-next')).display !== 'none', null, { timeout: 10000 });
-    log.push('  16 ' + (await p.evaluate(() => document.querySelector('section.cur .chip').textContent)) + ': ' + name + ' — reps ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)) + ' → "' + (await p.evaluate(() => document.querySelector('section.cur .tr-next').textContent)) + '"');
-    await p.locator('section.cur .tr-next').click(); await p.waitForTimeout(150);
-    if ((await cur()) === '18') { log.push('  → REST ' + (await restInfo())); await p.locator('section.cur .rest-skip').click(); await p.waitForTimeout(150); log.push('  "דלג על המנוחה" → ' + (await cur())); }
-  }
-  log.push('  the last "סיום האימון" → "' + (await toast()) + '"');
+  // THE APP'S FLOW: a set → the rest between sets (18) → the next set → "כל הסטים הושלמו!" (18d) → "תרגיל הבא" → … → "סיים אימון" → 19
+  const debrief = () => p.evaluate(() => [...document.querySelectorAll('section.cur .rest-debrief .rest-item')].map(x => x.innerText.split(String.fromCharCode(10)).join(' | ')).join(' // '));
+  const chips = () => p.evaluate(() => [...document.querySelectorAll('section.cur .screen > .row .chip')].map(c => c.textContent).join(' · '));
+  const waitCur = (id) => p.waitForFunction((x) => document.querySelector('section.cur')?.dataset.id === x, id, { timeout: 15000 });
+  // ex 1 set 1: a yellow report (5, the residual limb) → the reps 8 → 6 for this exercise; the rest gets +15 s
+  await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="5"]').click(); await p.locator('section.cur [data-zone="stump"]').click(); await p.locator('section.cur .pm-save').click(); await p.locator('section.cur .pm-resume').click();
+  log.push('  16 ' + (await chips()) + ' · yellow → target ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)));
+  await waitCur('18'); log.push('  REST 18 (between sets): ' + (await chips()) + ' | "' + (await p.evaluate(() => document.querySelector('section.cur .tr-title').textContent)) + '" | ' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent + ' ' + document.querySelector('section.cur .rest-clock').parentNode.querySelector('.tiny').textContent)));
+  log.push('    first: ' + (await debrief()));
+  await p.waitForTimeout(1400); log.push('    then: ' + (await debrief()));
+  log.push('    clock ' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent)) + ' | skip: "' + (await p.evaluate(() => document.querySelector('section.cur .rest-skip').textContent)) + '"');
+  await p.locator('section.cur .rest-skip').click(); await p.waitForTimeout(150); log.push('  skip → ' + (await cur()) + ' ' + (await chips()) + ' · target ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)));
+  await waitCur('18d'); log.push('  18d: ' + (await chips()) + ' | marks: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .done-sets > div')].map(x => x.textContent).join(' '))) + ' | "' + (await p.evaluate(() => document.querySelector('section.cur .done-next').textContent)) + '" · ' + (await p.evaluate(() => document.querySelector('section.cur .done-next').nextElementSibling.textContent)));
+  log.push('    the last set\'s card: ' + (await debrief()));
+  await p.waitForTimeout(800); log.push('    waits for the trainee: still ' + (await cur()));
+  await p.locator('section.cur .done-next').click(); await p.waitForTimeout(150); log.push('  "תרגיל הבא" → ' + (await cur()) + ' ' + (await chips()) + ' · target ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)));
+  // ex 2: a red report on set 1 → the exercise stops → 18d (stopped)
+  await p.waitForTimeout(500); await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="7"]').click(); await p.locator('section.cur .pm-save').click(); await p.locator('section.cur .pm-resume').click();
+  await waitCur('18d'); log.push('  red (7) → 18d: ' + (await chips()) + ' | ' + (await debrief()).slice(0, 140));
+  await p.locator('section.cur .done-next').click(); await p.waitForTimeout(150);
+  // ex 3: two clean sets (the rest skipped) → "סיים אימון" → the summary
+  await waitCur('18'); await p.locator('section.cur .rest-skip').click(); await waitCur('18d');
+  log.push('  ex 3 → 18d: "' + (await p.evaluate(() => document.querySelector('section.cur .done-next').textContent)) + '"');
+  await p.locator('section.cur .done-next').click(); await waitCur('19');
+  log.push('  19: ' + (await p.evaluate(() => { const s = document.querySelector('section.cur'); return s.querySelector('h1').textContent + ' [' + s.querySelector('.sum-badge').textContent + '] | ' + [...s.querySelectorAll('.sum-stats .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' · '); })));
+  log.push('    cards: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .screen > .card > b')].map(b => b.textContent).join(' · '))));
+  log.push('    report: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .sum-report')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(' // '))));
+  log.push('    pain: ' + (await p.evaluate(() => { const b = [...document.querySelectorAll('section.cur b')].find(x => x.textContent.includes('דיווחי כאב')); let n = b && b.nextElementSibling; const out = []; while (n && n.tagName === 'SPAN') { out.push(n.textContent); n = n.nextElementSibling; } return out.join(' / '); })));
+  log.push('    coach: ' + (await p.evaluate(() => document.querySelector('section.cur .sum-coach').textContent)));
+  await p.locator('section.cur .sum-progress').click(); log.push('  "למסך ההתקדמות" → "' + (await toast()) + '"');
+  await p.locator('section.cur .sum-plan').click(); await p.waitForTimeout(100); await step('"חזרה לתוכנית"');
   // no physio notes (the demo's switch) → straight to the warm-up, as before
   await p.locator('[data-physio]').click(); log.push('  switch → "' + (await toast()) + '"');
   await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(80); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('no notes: "▶ התחל אימון"');
@@ -234,14 +243,6 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .ph-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → the warm-up figure: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-fig circle[r="34"]') ? 'seated (a wheel)' : 'standing')));
   await via('none', 'כדורגל', '(no limitation, football)');
   await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(100);
-  // a yellow report → the rest is 75 s (60 + 15); the rest's end starts the next exercise at its full target
-  { await p.locator('[data-jump="10b"]').click(); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); if ((await cur()) === '12p') { await p.locator('section.cur .ph-start').click(); await p.waitForTimeout(150); }
-    await p.locator('section.cur .tr-skip').click(); await p.waitForTimeout(150);
-    await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="4"]').click(); await p.locator('section.cur .pm-save').click(); await p.locator('section.cur .pm-resume').click();
-    await p.waitForFunction(() => getComputedStyle(document.querySelector('section.cur .tr-next')).display !== 'none', null, { timeout: 10000 });
-    await p.locator('section.cur .tr-next').click(); await p.waitForTimeout(150);
-    log.push('  yellow (4) on the exercise → REST clock ' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent)) + ' · "' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').parentNode.querySelector('.tiny').textContent)) + '"');
-    await p.locator('section.cur .rest-skip').click(); await p.waitForTimeout(150); log.push('  → ' + (await cur()) + ' ' + (await p.evaluate(() => document.querySelector('section.cur .tr-title').textContent + ' · target ' + document.querySelector('section.cur .tr-rep').parentNode.textContent))); }
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });
   console.log(log.join('\n')); console.log('errors', errors.length, errors.slice(0, 3));
