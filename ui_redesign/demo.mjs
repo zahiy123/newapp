@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES } from './build.mjs';
 import { checkinFor } from './checkinFor.mjs';
 import { planFor } from './planFor.mjs';
 import { trackOfChoice, isSportTrack, goalFlow, aimPresets, speedLabel, rehabGoals, musclesFor, NON_SPORT, WHEELCHAIR_SPORTS } from './goalsFor.mjs';
@@ -55,6 +55,8 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 13 | צ'ק-אין בשני מסכים (10, ואז 10b) | באפליקציה החיה (HEAD): מסך צ'ק-אין אחד (מאמן, סגנון דיבור, מקום, כדור, "איך אתה מתאמן היום"). בגרסה המקומית שלך (לא הועלתה): שני שלבים. הכדור נשאל בענפי כדור **וגם בשיקום + ענף**; העזרים רק לקטוע רגל שלא בכיסא | **ב-preview (22.12):** **מסך הכנה אחד (10b)**, ומסך 10 הוסר: "כמו בפעם הקודמת" (ממלא את הצ'ק-אין האחרון), איפה מתאמנים, כדור (רק בענף כדור; לא בשיקום בלבד ולא בכושר כללי), **"עם איזה עזרים אנחנו היום?"** לפי הגוף, "מי מאמן אותך?", ו**"▶ התחל אימון"** שמוביל ישר לאימון (15, 16). נכנסים אליו מ"התחל אימון" בבית (09) ובתוכנית (11). ⚠ לא בדמו: סגנון הדיבור של המאמן ובחירת הציוד. כיסא יומיומי / ספורט ופרוטזת יד אינם באפליקציה (שינוי ב-dailyCheckIn.js, באישור) |
 | 14 | — | האימון עצמו: Training.jsx (מצלמה, צללית, ספירת חזרות, מאמן חי, חלון כאב) | **ב-preview (22.12):** מוקאפ של תחילת 12–19: **15 חימום** (סופר לאחור מ-0:30, צללית מעל המתאמן, כתובית מאמן, "כואב לי", "הפסקה") ו**16 תרגיל** (התרגילים של היום מהתוכנית, חזרות "X מתוך 8" ודיוק, "לתרגיל הבא" / "סיום האימון"). הצללית לפי העזר: קביים, כיסא או עמידה. כתובית המאמן היא טקסט לדוגמה; באפליקציה המאמן החי מדבר (אין משפטים קבועים). עדיין דמה: 12 לפני אימון, 13 בדיקת מצלמה, 17 חלון כאב, 18 מנוחה, 19 סיכום. Training.jsx **לא נוגע** (חוק הברזל) |
 
+| 15 | — | באפליקציה הערות הפיזיותרפיסט צמודות **לכל תרגיל** (clinicianPlan.js, clinicianNote עד 200 תווים) ומוצגות במהלך האימון (Training.jsx). **אין מסך הערות לפני האימון** | **ב-preview (22.12):** 12p "הערות הפיזיותרפיסט": אחרי 10b ולפני החימום, **רק כשיש הערות מטפל**. מוצגות ההערות המרכזיות, ו"▶ התחל אימון" הוא הדרך היחידה להתחיל (בלי מעבר אוטומטי). "→ חזרה להכנה" מחזיר ל-10b. בלי הערות: ישר לחימום, כמו קודם. בדמו יש מתג בצד ("יש / אין הערות מטפל"). ההערות הן טקסט לדוגמה לפי העזר (קביים / פרוטזה / כיסא / בלי). ⚠ ביישום: לאסוף את clinicianNote של תרגילי היום (ואולי הערה כללית של המטפל, שדה חדש) למסך אחד, באישור |
+
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
 
@@ -67,7 +69,7 @@ const WIZARD = { '08a': ['technique'], '08x': ['power'], '08b': ['strength'], '0
 const GOAL_HE = { aim: ['🎚️', 'מסת שריר או חיטוב'], technique: ['🎯', 'שיפור טכניקה'], power: ['🚀', 'כוח מתפרץ'], rehab: ['🏥', 'מטרות השיקום'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
 const SCREEN_GOAL = { '08m': 'aim', '08a': 'technique', '08x': 'power', '08r': 'rehab', '08b': 'strength', '08d': 'aerobic', '08e': 'weightLoss', '08f': 'speed', '08g': 'flexibility' };
 
-const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10b', '15', '16'];
+const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10b', '12p', '15', '16'];
 const pages = ORDER.map(id => PAGES.find(p => p.id === id)).filter(Boolean);
 
 const css = readFileSync(join(here, 'kit.css'), 'utf8');
@@ -90,7 +92,9 @@ const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-
 ${pages.map(p => `<button data-jump="${p.id}">${p.id} · ${p.name}</button>`).join('')}
 <button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
-${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}</button>`).join('')}</div>
+${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}</button>`).join('')}
+<h3 style="margin-top:14px">🧑‍⚕️ הערות פיזיותרפיסט</h3><div class="tiny">מצב בדיקה: עם הערות, מסך ההערות (12p) נפתח לפני האימון; בלי, ישר לחימום</div>
+<button data-physio="1" class="cur">יש הערות מטפל ✓</button></div>
 ${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p.id === '07' ? { ...p, body: p.body + RS_MODAL([], LABEL) } : p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
@@ -99,7 +103,7 @@ const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחת�
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
-const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
+const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
 const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
 const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -118,6 +122,7 @@ function show(id, push = true) {
   if (id === '11') renderPlan();
   clearInterval(state.trT);
   if (id === '10b') renderCheckin();
+  if (id === '12p' && !state.tr) { state.today = state.today || { coach: 'מאמן' }; renderPlan(); state.tr = { exercises: state.plan.week[0].exercises.filter(e => !e.startsWith('חימום')), i: 0, aid: (state.cur && state.cur.aid) || '', coach: 'מאמן', rep: 0, target: 8, acc: 86 }; sec('12p').querySelector('.screen').innerHTML = PHYSIO_VIEW(PHYSIO_NOTES(state.tr.aid)); }
   if (id === '15') runWarmup();
   if (id === '16') runExercise();
   if (id === '08c') syncMuscles();
@@ -231,8 +236,16 @@ function syncSportQuestion() {
 function startTraining() {
   renderPlan(); const day = state.plan.week[0];
   state.tr = { exercises: day.exercises.filter(e => !e.startsWith('חימום')), i: 0, aid: state.today.aid || (state.cur && state.cur.aid) || '', coach: state.today.coach, rep: 0, target: 8, acc: 86 };
+  // the physio's notes first — only when the trainee has any (the demo's switch); otherwise straight to the warm-up, as before
+  if (state.physio) { sec('12p').querySelector('.screen').innerHTML = PHYSIO_VIEW(PHYSIO_NOTES(state.tr.aid)); return show('12p'); }
   show('15');
 }
+state.physio = true;
+$$('[data-physio]').forEach(b => b.addEventListener('click', () => { state.physio = !state.physio; b.classList.toggle('cur', state.physio); b.textContent = state.physio ? 'יש הערות מטפל ✓' : 'אין הערות מטפל'; toast(state.physio ? 'מצב בדיקה: יש הערות פיזיותרפיסט' : 'מצב בדיקה: אין הערות — ישר לאימון'); }));
+sec('12p').addEventListener('click', (e) => {
+  if (e.target.closest('.ph-start')) return show('15');            // the ONLY way into the training from here
+  if (e.target.closest('.ph-back')) return show('10b');
+});
 function trRender(stage) { sec(stage === 'warm' ? '15' : '16').querySelector('.screen').innerHTML = TRAIN_VIEW(stage, state.tr); }
 function runWarmup() {
   if (!state.tr) { state.today = state.today || { coach: 'מאמן' }; startTraining(); return; }

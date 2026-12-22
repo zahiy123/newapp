@@ -227,6 +227,25 @@ export function TRAIN_VIEW(stage, t) {
     + '<div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div>'
     + (stage === 'warm' ? '<span class="link tr-skip" style="text-align:center;font-size:12px">דמו: דלג לסוף הספירה</span>' : '');
 }
+// ---------- 12p — THE PHYSIOTHERAPIST'S NOTES before the training (only when the trainee has a physio's notes; none → straight
+// to the warm-up). In the app the physio's word sits on each exercise (clinicianPlan.js clinicianNote, ≤ 200 chars) — here the
+// key notes are gathered once, before starting; "▶ התחל אימון" is the only way in ----------
+export function PHYSIO_NOTES(aid) {
+  const chair = (aid || '').includes('כיסא');
+  const base = chair
+    ? ['העברות מהכיסא — רק עם בלמים נעולים.', 'דחיפות כיסא: עד 3 סטים, מנוחה של דקה ביניהם.']
+    : aid === 'קביים' || aid === 'פרוטזה'
+      ? ['השבוע בלי עמידה על הגדם — רק על הרגל המתפקדת' + (aid === 'קביים' ? ', בתמיכת הקביים.' : '.'), 'בעיטות: עד 15 בסט, בעוצמה בינונית.']
+      : ['חימום מלא לפני כל תרגיל כוח.', 'קפיצות: עד 10 בסט, נחיתה רכה.'];
+  return [...base, 'כאב מעל 3 מתוך 10 — עוצרים ומדווחים ב"כואב לי".'];
+}
+export function PHYSIO_VIEW(notes) {
+  return '<div><h1>🧑‍⚕️ הערות הפיזיותרפיסט</h1><div class="sub">לפני שמתחילים — מה שהמטפל שלך ביקש להקפיד עליו</div></div>'
+    + '<div class="card col" style="gap:10px;border-color:rgba(56,189,248,.45)"><div class="row between"><b>מיכל · פיזיותרפיסטית</b><span class="chip sky">עודכן לפני יומיים</span></div>'
+    + '<div class="col ph-notes" style="gap:8px">' + notes.map((n, i) => '<div class="row" style="gap:10px;align-items:flex-start"><span class="chip ' + (i === 0 ? 'amber' : '') + '" style="flex:none">' + (i + 1) + '</span><span style="font-size:15px;line-height:1.45">' + n + '</span></div>').join('') + '</div></div>'
+    + '<div class="tiny">ההערות יופיעו גם ליד כל תרגיל במהלך האימון.</div>'
+    + '<div style="flex:1"></div><div class="cta ph-start">▶ התחל אימון</div><div class="btn ph-back">→ חזרה להכנה</div>';
+}
 export const DEMO_TRAIN = { exercises: ['מסירות לקיר על קביים', 'שליטה בכדור ברגל המתפקדת', 'בעיטה לשער מעמידה על הקביים'], aid: 'קביים', coach: 'מאמן' };
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
@@ -450,7 +469,10 @@ export const PAGES = [
   // the aids, the coach (the shot: the owner's body — amputee football on crutches)
   { id: '10b', name: 'הכנה לאימון', flow: 'אימונים', bar: false, body: CK_VIEW(checkinFor({ track: 'sport', sport: 'footballAmputee', body: DEMO, aid: 'קביים' })) },
 
-  // 15 / 16 — the training itself (10b "▶ התחל אימון" → the warm-up → the exercises)
+  // 12p — the physio's notes (only when there are any; the shot: the owner's body on crutches)
+  { id: '12p', name: 'הערות הפיזיותרפיסט', flow: 'אימונים', bar: false, body: PHYSIO_VIEW(PHYSIO_NOTES('קביים')) },
+
+  // 15 / 16 — the training itself (10b "▶ התחל אימון" → [12p] → the warm-up → the exercises)
   { id: '15', name: 'אימון — חימום', flow: 'אימונים', bar: false, body: TRAIN_VIEW('warm', { ...DEMO_TRAIN, clock: '0:24' }) },
   { id: '16', name: 'אימון — תרגיל', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) },
 ];

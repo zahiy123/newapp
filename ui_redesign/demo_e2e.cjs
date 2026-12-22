@@ -159,7 +159,11 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .ck-place > div', { hasText: 'מגרש' }).click();
   await p.locator('section.cur .ck-aid > div', { hasText: 'קביים' }).click(); log.push('  crutches note: "' + (await p.evaluate(() => document.querySelector('section.cur .ck-note').textContent)) + '"');
   await p.locator('section.cur .ck-coach > div', { hasText: 'מאמנת' }).click();
-  await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('"▶ התחל אימון" (→ the training)');
+  await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('"▶ התחל אימון" (the physio has notes)');
+  log.push('  12p: ' + (await p.evaluate(() => document.querySelector('section.cur h1').textContent + ' | ' + [...document.querySelectorAll('section.cur .ph-notes .row')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))));
+  await p.waitForTimeout(1200); log.push('  waits on the notes (no auto-start): still ' + (await cur()));
+  await p.locator('section.cur .ph-back').click(); await p.waitForTimeout(100); await step('"→ חזרה להכנה"');
+  await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(100); await p.locator('section.cur .ph-start').click(); await p.waitForTimeout(150); await step('12p "▶ התחל אימון" (→ the training)');
   log.push('  15 warm-up: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .chip')].map(c => c.textContent).join(' · '))) + ' | clock ' + (await p.evaluate(() => document.querySelector('section.cur .tr-clock').textContent)) + ' | ' + (await p.evaluate(() => document.querySelector('section.cur .tiny:not(.tr-clock)').parentNode.querySelector('.tr-say').textContent)));
   await p.waitForTimeout(1300); log.push('  the warm-up counts down → ' + (await p.evaluate(() => document.querySelector('section.cur .tr-clock').textContent)));
   await p.locator('section.cur .tr-pause').click(); log.push('  ⏸ → "' + (await toast()) + '"'); await p.locator('section.cur .tr-pause').click();
@@ -172,7 +176,12 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
     await p.locator('section.cur .tr-next').click(); await p.waitForTimeout(120);
   }
   log.push('  the last "סיום האימון" → "' + (await toast()) + '"');
-  // the entries: the plan's "התחל אימון" (11) → 10b; "כמו בפעם הקודמת" now fills the last check-in
+  // no physio notes (the demo's switch) → straight to the warm-up, as before
+  await p.locator('[data-physio]').click(); log.push('  switch → "' + (await toast()) + '"');
+  await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(80); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('no notes: "▶ התחל אימון"');
+  await p.locator('[data-physio]').click();
+  // a wheelchair trainee's notes
+    // the entries: the plan's "התחל אימון" (11) → 10b; "כמו בפעם הקודמת" now fills the last check-in
   await p.locator('[data-jump="11"]').click(); await p.locator('section.cur .plan-start').click(); await p.waitForTimeout(100); await step('plan "התחל אימון"');
   await p.locator('section.cur .ck-same').click(); log.push('  "כמו בפעם הקודמת" → "' + (await toast()) + '" · ' + (await ck()));
   // other tracks / bodies: general fitness (no ball), rehab only (no ball), wheelchair basketball (chairs), no limitation (no aids)
@@ -183,7 +192,8 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   };
   await via(null, 'כושר כללי', '(general fitness)'); await via(null, 'שיקום ושיפור תפקוד', '(rehab only)');
   await via('chair', 'כדורסל כיסאות גלגלים', '(wheelchair basketball)');
-  await p.locator('[data-jump="10b"]').click(); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → the warm-up figure: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-fig circle[r="34"]') ? 'seated (a wheel)' : 'standing')));
+  await p.locator('[data-jump="10b"]').click(); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → 12p notes: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .ph-notes .row span:last-child')].map(x => x.textContent).join(' / '))));
+  await p.locator('section.cur .ph-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → the warm-up figure: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-fig circle[r="34"]') ? 'seated (a wheel)' : 'standing')));
   await via('none', 'כדורגל', '(no limitation, football)');
   await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(100);
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
