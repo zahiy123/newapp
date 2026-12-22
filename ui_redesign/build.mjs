@@ -180,23 +180,14 @@ export const PAGES = [
     <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
     <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div>` },
 
-  // 06p — the REAL profile step after the scan (client ProfileGate step 3 → Profile.jsx, in its order): the five details
-  // (editable again) · "מה זיהתה הסריקה" (ScanFindings — read-only, from the scan; + the mobility aid; "משהו לא נכון? סריקה
+  // 06p — the profile step after the scan (client ProfileGate step 3 → Profile.jsx, in its order) — WITHOUT the five details
+  // (the owner 2026-12-22: asked once on 04, not twice; the app's Profile.jsx shows them again — a gap) · "מה זיהתה הסריקה" (ScanFindings — read-only, from the scan; + the mobility aid; "משהו לא נכון? סריקה
   // חוזרת") · skill level · training days · location · equipment · "שמור" → the sport. + NOTES right under the findings
   // ("הערות על ממצאי הסריקה או בעיות נוספות" — NEW in the preview; the app has no notes field — a gap, demo/GAPS.md;
   // not a pain report: pain in training stays the pain window, "כואב לי").
-  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 1235, body: `
+  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 985, body: `
     ${steps(2)}
     <h1>פרופיל אישי</h1>
-    <div class="card col" style="gap:10px">
-      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
-      <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
-      <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
-        <div class="field"><label>גיל</label><div class="input">34</div></div>
-        <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
-        <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
-      </div>
-    </div>
     <div class="card col" style="gap:8px;border-color:rgba(163,230,53,.45);box-shadow:0 0 18px rgba(163,230,53,.1)">
       <div class="row between"><b>🔎 מה זיהתה הסריקה</b><span class="chip lime">אוטומטי</span></div>
       <div class="sf-sum" style="font-size:15px">${SCAN_SIMS.dani.summary}</div>
