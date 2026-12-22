@@ -791,6 +791,8 @@ The platform coaches like a REAL coach for every sport: an exact kinematic analy
 
 | 12-22 x | Preview only: 19's exercise cards → an accordion — closed (the default, the first may stay open): the name, a short line (reps / sets + an exception / pain flag) and an arrow; a tap opens everything (the set data / accuracy / trend, 'מה היה טוב', 'מה לשפר'); RTL, our bottom bar; map + gaps; rebuild 19 | done — SUMMARY_VIEW exCard: the head (the quality emoji, the name, '.sum-brief' — 'X מתוך Y חזרות · A מתוך B סטים' + amber flags '🚦 כאב N' / '🚦 נעצר' / 'עומס מופחת', the ▼ / ▲ arrow, aria-expanded) + '.sum-body' (the data box, the good box, the fix box); the first open; the demo toggles on a tap; the bottom bar kept; GAPS 18 + map 19; shot 19 (the phone shortened); the click-through: 1 open / 2, 3 closed → tap 2 opens → tap 1 closes (0 errors); 0 client/ files; live unchanged |
 
+| 12-22 y | Preview only: page 19 — the coach's summary moved ABOVE the collapsible exercise cards; the bottom bar stays at the bottom; map + gaps; rebuild 19 | done — SUMMARY_VIEW order: hero → stats → '🤖 סיכום המאמן' + tips → 'פירוט תרגילים' (the accordion) → the bottom bar; map 19 + GAPS 18 (in the app the summary is below the breakdown); shot 19; the click-through confirms the order (0 errors); 0 client/ files; live unchanged |
+
 ---
 
 ### 6. Session Summaries — exactly what was done, round by round (owner, 2026-10-14: "add every summary to our page so nothing is forgotten")

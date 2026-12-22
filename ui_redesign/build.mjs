@@ -336,7 +336,7 @@ export function DONE_VIEW(t) {
 export function SUMMARY_VIEW(s) {
   // (owner 2026-12-22) no performance block / no bar charts on top; the exercise breakdown = one tidy card per exercise with the
   // report's data as text (reps / sets, accuracy per set, the trend, a pain report if any) and, inside it, the coach's good
-  // notes apart from what to improve; the coach's overall summary at the bottom; our bottom bar instead of "חזרה לתוכנית"
+  // notes apart from what to improve; the coach's overall summary ABOVE the cards; our bottom bar instead of "חזרה לתוכנית"
   const ex = s.exercises || []; const total = ex.reduce((a, e) => a + (e.repsActual || 0), 0);
   const avg = ex.length ? ex.reduce((a, e) => a + (e.quality === 'perfect' ? 3 : e.quality === 'good' ? 2 : 1), 0) / ex.length : 1;
   const badge = avg >= 2.5 ? ['מושלם', '245,158,11'] : avg >= 1.5 ? ['טוב מאוד', '56,189,248'] : ['המשך לעבוד', '148,163,184'];
@@ -371,12 +371,13 @@ export function SUMMARY_VIEW(s) {
     + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--sky)">' + total + '</b><span class="tiny">חזרות</span></div>'
     + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><span style="font-size:18px">⌚</span><span class="tiny" style="color:var(--amber);font-weight:700">דרוש חיבור לשעון</span><span class="tiny">קלוריות</span></div>'
     + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--lime)">' + (s.minutes || 0) + '</b><span class="tiny">דקות</span></div></div>'
-    + '<h2 style="margin:4px 0 0">פירוט תרגילים</h2>'
-    + (warmPain.length ? '<div class="tiny sum-warm" style="color:var(--amber)">🚦 בחימום: ' + warmPain.map(p => p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '')).join(' / ') + '</div>' : '')
-    + ex.map(exCard).join('')
+    // (owner 2026-12-22) the coach's overall summary ABOVE the exercise cards
     + '<div class="card col sum-coach-card" style="gap:10px;border-color:rgba(56,189,248,.4)"><b style="font-size:15px">🤖 סיכום המאמן</b><div style="font-size:14px;line-height:1.55" class="sum-coach">' + (s.summary || '') + '</div><b style="font-size:13px">טיפים לאימון הבא</b>'
     + (s.tips || []).slice(0, 3).map((t, k) => '<div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">' + (k + 1) + '.</span><span style="font-size:14px">' + t + '</span></div>').join('')
     + '<div class="tiny" style="color:var(--faint)">באפליקציה הסיכום מגיע מהמאמן החכם; בדמו טקסט לדוגמה</div></div>'
+    + '<h2 style="margin:4px 0 0">פירוט תרגילים</h2>'
+    + (warmPain.length ? '<div class="tiny sum-warm" style="color:var(--amber)">🚦 בחימום: ' + warmPain.map(p => p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '')).join(' / ') + '</div>' : '')
+    + ex.map(exCard).join('')
     + '<div style="height:84px;flex:none"></div>';
 }
 /** The demo's summary data from the recorded session (one self-contained function). */
