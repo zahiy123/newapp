@@ -217,12 +217,12 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   log.push('  ex 3 → 18d: "' + (await p.evaluate(() => document.querySelector('section.cur .done-next').textContent)) + '"');
   await p.locator('section.cur .done-next').click(); await waitCur('19');
   log.push('  19: ' + (await p.evaluate(() => { const s = document.querySelector('section.cur'); return s.querySelector('h1').textContent + ' [' + s.querySelector('.sum-badge').textContent + '] | ' + [...s.querySelectorAll('.sum-stats .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' · '); })));
-  log.push('    cards: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .screen > .card > b')].map(b => b.textContent).join(' · '))));
-  log.push('    report: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .sum-report')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(' // '))));
-  log.push('    pain: ' + (await p.evaluate(() => { const b = [...document.querySelectorAll('section.cur b')].find(x => x.textContent.includes('דיווחי כאב')); let n = b && b.nextElementSibling; const out = []; while (n && n.tagName === 'SPAN') { out.push(n.textContent); n = n.nextElementSibling; } return out.join(' / '); })));
-  log.push('    coach: ' + (await p.evaluate(() => document.querySelector('section.cur .sum-coach').textContent)));
-  await p.locator('section.cur .sum-progress').click(); log.push('  "למסך ההתקדמות" → "' + (await toast()) + '"');
-  await p.locator('section.cur .sum-plan').click(); await p.waitForTimeout(100); await step('"חזרה לתוכנית"');
+  log.push('    order: ' + (await p.evaluate(() => [...document.querySelector('section.cur .screen').children].map(x => x.matches('h1, h2') ? x.textContent : x.classList.contains('sum-stats') ? '[stats]' : x.classList.contains('sum-ex') ? '[ex: ' + x.querySelector('b').textContent + ']' : x.classList.contains('sum-coach-card') ? '[coach summary]' : x.classList.contains('sum-warm') ? '[warm-up pain]' : x.querySelector && x.querySelector('h1') ? '[hero]' : '').filter(Boolean).join(' → '))));
+  log.push('    charts / bars left: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur b')].filter(b => /ביצועים לפי תרגיל|דוח האימון/.test(b.textContent)).length)) + ' · buttons "חזרה לתוכנית" / "למסך ההתקדמות": ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .cta, section.cur .btn')].filter(x => /חזרה לתוכנית|למסך ההתקדמות/.test(x.textContent)).length)));
+  log.push('    ex 1: ' + (await p.evaluate(() => document.querySelector('section.cur .sum-ex').innerText.split(String.fromCharCode(10)).join(' | '))));
+  log.push('    the bottom bar: "' + (await p.evaluate(() => document.querySelector('section.cur .tabscroll .on')?.textContent)) + '" on');
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'אימונים' }).click(); await p.waitForTimeout(100); await step('summary bar "אימונים"');
+  await p.locator('[data-jump="19"]').click(); await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100); await step('summary bar "בית"');
   // no physio notes (the demo's switch) → straight to the warm-up, as before
   await p.locator('[data-physio]').click(); log.push('  switch → "' + (await toast()) + '"');
   await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(80); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('no notes: "▶ התחל אימון"');

@@ -334,30 +334,42 @@ export function DONE_VIEW(t) {
 // a lighter load, the repeated problem or "בלי טעויות חוזרות", the pain reports); "פירוט תרגילים"; "🤖 סיכום המאמן" + "טיפים לאימון
 // הבא"; "📈 למסך ההתקדמות"; "חזרה לתוכנית" ----------
 export function SUMMARY_VIEW(s) {
+  // (owner 2026-12-22) no performance block / no bar charts on top; the exercise breakdown = one tidy card per exercise with the
+  // report's data as text (reps / sets, accuracy per set, the trend, a pain report if any) and, inside it, the coach's good
+  // notes apart from what to improve; the coach's overall summary at the bottom; our bottom bar instead of "חזרה לתוכנית"
   const ex = s.exercises || []; const total = ex.reduce((a, e) => a + (e.repsActual || 0), 0);
   const avg = ex.length ? ex.reduce((a, e) => a + (e.quality === 'perfect' ? 3 : e.quality === 'good' ? 2 : 1), 0) / ex.length : 1;
   const badge = avg >= 2.5 ? ['מושלם', '245,158,11'] : avg >= 1.5 ? ['טוב מאוד', '56,189,248'] : ['המשך לעבוד', '148,163,184'];
-  const max = Math.max(1, ...ex.map(e => Math.max(e.repsTarget || 0, e.repsActual || 0)));
-  const bar = (v, c) => '<div style="height:10px;border-radius:6px;background:' + c + ';width:' + Math.round(v / max * 100) + '%"></div>';
-  const card = (title, inner) => '<div class="card col" style="gap:10px"><b style="font-size:15px">' + title + '</b>' + inner + '</div>';
+  const pains = s.pain || [];
+  const warmPain = pains.filter(p => !ex.some(e => e.name === p.exercise));
+  const exCard = (e) => {
+    const acc = e.acc || []; const pe = pains.filter(p => p.exercise === e.name);
+    const trend = acc.length > 1 && acc[acc.length - 1] !== acc[0] ? (acc[acc.length - 1] > acc[0] ? '↑ ' : '↓ ') + Math.abs(acc[acc.length - 1] - acc[0]) + '% מהסט הראשון לאחרון' : '';
+    const row = (k, v) => '<div class="row between" style="font-size:13px"><span style="color:var(--muted)">' + k + '</span><span>' + v + '</span></div>';
+    return '<div class="card col sum-ex" style="gap:8px">'
+      + '<div class="row between"><b style="font-size:15px">' + e.name + '</b><span style="font-size:20px">' + (e.quality === 'perfect' ? '⭐' : e.quality === 'good' ? '👍' : '💪') + '</span></div>'
+      + '<div class="col sum-data" style="gap:4px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)">'
+      + row('חזרות', e.repsActual + ' מתוך ' + e.repsTarget) + row('סטים', e.setsDone + ' מתוך ' + e.setsTarget)
+      + (acc.length ? row('דיוק', acc.map((a, k) => 'סט ' + (k + 1) + ': ' + a + '%').join(' · ')) : '')
+      + (trend ? row('מגמה', trend) : '')
+      + (e.lighter ? row('עומס', '<span style="color:var(--amber)">🚦 עומס מופחת</span>') : '') + (e.stopped ? row('מצב', '<span style="color:#f87171">🚦 התרגיל נעצר</span>') : '')
+      + pe.map(p => row('כאב', '<span style="color:var(--amber)">🚦 ' + p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '') + '</span>')).join('') + '</div>'
+      + '<div class="col sum-good" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.35)"><b style="font-size:13px;color:#34d399">✅ מה היה טוב</b><span style="font-size:14px;line-height:1.45">' + (e.good || 'עבודה יציבה לאורך הסטים') + '</span></div>'
+      + '<div class="col sum-fix" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.35)"><b style="font-size:13px;color:var(--amber)">🔧 מה לשפר</b><span style="font-size:14px;line-height:1.45">' + (e.problem ? e.problem + ' (' + (e.times === 1 ? 'פעם אחת' : e.times + ' פעמים') + ')' : 'בלי טעויות חוזרות — להמשיך כך') + '</span></div>'
+      + '</div>';
+  };
   return '<div class="col" style="align-items:center;gap:8px;text-align:center"><div style="font-size:54px">🏆</div><h1 style="margin:0">אימון הושלם!</h1><span class="chip sum-badge" style="border-color:rgb(' + badge[1] + ');color:rgb(' + badge[1] + ');font-weight:800">' + badge[0] + '</span></div>'
     + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" class="sum-stats">'
     + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--sky)">' + total + '</b><span class="tiny">חזרות</span></div>'
     + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><span style="font-size:18px">⌚</span><span class="tiny" style="color:var(--amber);font-weight:700">דרוש חיבור לשעון</span><span class="tiny">קלוריות</span></div>'
     + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--lime)">' + (s.minutes || 0) + '</b><span class="tiny">דקות</span></div></div>'
-    + card('ביצועים לפי תרגיל', '<div class="row tiny" style="gap:12px"><span>▬ <span style="color:#94a3b8">מטרה</span></span><span>▬ <span style="color:var(--lime)">בוצע</span></span></div>'
-      + ex.map(e => '<div class="col" style="gap:4px"><span class="tiny">' + e.name + '</span>' + bar(e.repsTarget, 'rgba(148,163,184,.45)') + bar(e.repsActual, 'var(--lime)') + '</div>').join(''))
-    + card('דוח האימון', ex.map(e => '<div class="col sum-report" style="gap:6px;padding:10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><b style="font-size:14px">' + e.name + '</b>'
-      + '<span class="tiny">' + e.repsActual + '/' + e.repsTarget + ' חזרות · ' + e.setsDone + '/' + e.setsTarget + ' סטים' + (e.lighter ? ' · <span style="color:var(--amber)">🚦 עומס מופחת</span>' : '') + (e.stopped ? ' · <span style="color:#f87171">🚦 נעצר</span>' : '') + '</span>'
-      + '<div class="row" style="gap:6px;align-items:flex-end">' + (e.acc || []).map((a, k) => '<div class="col" style="align-items:center;gap:2px"><div style="width:26px;border-radius:5px;background:var(--sky);height:' + Math.max(6, Math.round(a * 0.4)) + 'px"></div><span class="tiny">סט ' + (k + 1) + ' · ' + a + '%</span></div>').join('') + '</div>'
-      + ((e.acc || []).length > 1 && e.acc[e.acc.length - 1] !== e.acc[0] ? '<span class="tiny">' + (e.acc[e.acc.length - 1] > e.acc[0] ? '↑ ' : '↓ ') + Math.abs(e.acc[e.acc.length - 1] - e.acc[0]) + '% מהסט הראשון לאחרון</span>' : '')
-      + (e.problem ? '<span class="tiny">🔧 ' + e.problem + ' · ' + (e.times === 1 ? 'פעם אחת' : e.times + ' פעמים') + '</span>' : '<span class="tiny" style="color:#34d399">✅ בלי טעויות חוזרות</span>') + '</div>').join('')
-      + ((s.pain || []).length ? '<b style="font-size:14px">🚦 דיווחי כאב באימון</b>' + s.pain.map(p => '<span class="tiny">' + p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '') + ' · ' + p.exercise + '</span>').join('') : ''))
-    + card('פירוט תרגילים', ex.map(e => '<div class="row between" style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03)"><div class="col" style="gap:2px;min-width:0"><b style="font-size:14px">' + e.name + '</b><span class="tiny">' + e.repsActual + '/' + e.repsTarget + ' חזרות · ' + e.setsDone + '/' + e.setsTarget + ' סטים</span></div><span style="font-size:20px">' + (e.quality === 'perfect' ? '⭐' : e.quality === 'good' ? '👍' : '💪') + '</span></div>').join(''))
-    + card('🤖 סיכום המאמן', '<div style="font-size:14px;line-height:1.55" class="sum-coach">' + (s.summary || '') + '</div><b style="font-size:13px">טיפים לאימון הבא</b>'
-      + (s.tips || []).slice(0, 3).map((t, k) => '<div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">' + (k + 1) + '.</span><span style="font-size:14px">' + t + '</span></div>').join('')
-      + '<div class="tiny" style="color:var(--faint)">באפליקציה הסיכום מגיע מהמאמן החכם; בדמו טקסט לדוגמה</div>')
-    + '<div class="btn sum-progress">📈 למסך ההתקדמות</div><div class="cta sum-plan">חזרה לתוכנית</div><div style="height:8px;flex:none"></div>';
+    + '<h2 style="margin:4px 0 0">פירוט תרגילים</h2>'
+    + (warmPain.length ? '<div class="tiny sum-warm" style="color:var(--amber)">🚦 בחימום: ' + warmPain.map(p => p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '')).join(' / ') + '</div>' : '')
+    + ex.map(exCard).join('')
+    + '<div class="card col sum-coach-card" style="gap:10px;border-color:rgba(56,189,248,.4)"><b style="font-size:15px">🤖 סיכום המאמן</b><div style="font-size:14px;line-height:1.55" class="sum-coach">' + (s.summary || '') + '</div><b style="font-size:13px">טיפים לאימון הבא</b>'
+    + (s.tips || []).slice(0, 3).map((t, k) => '<div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">' + (k + 1) + '.</span><span style="font-size:14px">' + t + '</span></div>').join('')
+    + '<div class="tiny" style="color:var(--faint)">באפליקציה הסיכום מגיע מהמאמן החכם; בדמו טקסט לדוגמה</div></div>'
+    + '<div style="height:84px;flex:none"></div>';
 }
 /** The demo's summary data from the recorded session (one self-contained function). */
 export function SUMMARY_DATA(sess, painLog) {
@@ -365,7 +377,7 @@ export function SUMMARY_DATA(sess, painLog) {
   const exercises = sess.ex.map(e => {
     const acc = e.sets.map(s => s.acc); const avg = acc.length ? acc.reduce((x, y) => x + y, 0) / acc.length : 0;
     return { name: e.name, repsTarget: e.target * e.setsTarget, repsActual: e.sets.reduce((x, s) => x + s.reps, 0), setsTarget: e.setsTarget, setsDone: e.sets.length, acc, lighter: e.lighter, stopped: e.stopped,
-      quality: q(avg) === 'needs' ? 'needs_work' : q(avg), problem: e.problem, times: e.sets.length };
+      quality: q(avg) === 'needs' ? 'needs_work' : q(avg), problem: e.problem, good: e.good, times: e.sets.length };
   });
   const lighter = exercises.find(e => e.lighter || e.stopped);
   return { exercises, minutes: Math.max(1, Math.round((Date.now() - sess.start) / 60000)), pain: painLog.map(p => ({ level: p.level, zone: p.zoneHe, exercise: p.exercise })),
@@ -608,10 +620,10 @@ export const PAGES = [
   // 18 — the rest between sets (the shot: set 1 of 2 done, a yellow report → +15 s); 18d — the exercise done; 19 — the summary
   { id: '18', name: 'מנוחה בין סטים', flow: 'אימונים', bar: false, body: REST_VIEW({ set: 1, sets: 2, done: DEMO_TRAIN.exercises[0], clock: 52, extra: true, items: DEBRIEF({ aid: 'קביים', reps: 6 }) }) },
   { id: '18d', name: 'כל הסטים הושלמו', flow: 'אימונים', bar: false, body: DONE_VIEW({ exercise: DEMO_TRAIN.exercises[0], i: 0, n: 3, sets: [{ q: 'good' }, { q: 'perfect' }], items: DEBRIEF({ aid: 'קביים', reps: 8, lastSet: true }) }) },
-  { id: '19', name: 'סיכום האימון', flow: 'אימונים', bar: false, tall: 2050, body: SUMMARY_VIEW({ minutes: 24,
-    exercises: [{ name: DEMO_TRAIN.exercises[0], repsTarget: 16, repsActual: 14, setsTarget: 2, setsDone: 2, acc: [82, 91], quality: 'good', lighter: true, problem: 'הקביים היו קרובים מדי לגוף', times: 2 },
-      { name: DEMO_TRAIN.exercises[1], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [88, 93], quality: 'perfect' },
-      { name: DEMO_TRAIN.exercises[2], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [79, 85], quality: 'good', problem: 'הקביים היו קרובים מדי לגוף', times: 2 }],
+  { id: '19', name: 'סיכום האימון', flow: 'אימונים', bar: 'אימונים', scrollBar: true, tall: 1900, body: SUMMARY_VIEW({ minutes: 24,
+    exercises: [{ name: DEMO_TRAIN.exercises[0], repsTarget: 16, repsActual: 14, setsTarget: 2, setsDone: 2, acc: [82, 91], quality: 'good', lighter: true, problem: 'הקביים היו קרובים מדי לגוף', good: 'המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר', times: 2 },
+      { name: DEMO_TRAIN.exercises[1], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [88, 93], quality: 'perfect', good: 'הכדור נשאר קרוב, והקצב היה קבוע' },
+      { name: DEMO_TRAIN.exercises[2], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [79, 85], quality: 'good', problem: 'הקביים היו קרובים מדי לגוף', good: 'המגע היה עם פנים כף הרגל', times: 2 }],
     pain: [{ level: 5, zone: 'גדם', exercise: DEMO_TRAIN.exercises[0] }],
     summary: 'עבודה טובה היום: 3 מתוך 3 תרגילים הושלמו עד הסוף. שמנו לב לכאב ב"' + DEMO_TRAIN.exercises[0] + '" — המשכנו בעומס מותאם.',
     tips: ['להתחיל כל סט בחזרה איטית ומבוקרת', 'לעבוד על: הקביים היו קרובים מדי לגוף', 'מנוחה מלאה בין הסטים'] }) },

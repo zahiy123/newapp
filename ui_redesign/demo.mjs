@@ -61,7 +61,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 16 | "כואב לי" היה stub | באפליקציה: רמזור הכאב (painTrafficLight.js). 0–3: ממשיכים; 4–5: עומס מדורג (×0.8 ו+15 שניות, ובדיווח צהוב שני ×0.65 ו+30 שניות); 6–10: התרגיל נעצר, וגם **מצב בטוח** (עומס מינימלי, פעם אחת לתרגיל); אזורים PAIN_ZONES ("גדם" לקטוע); אפשר גם בקול ("כואב לי") | **ב-preview (22.12):** חלון 17 לפי אותם ספים ואזורים, והאימון מושהה בזמן שהוא פתוח. ⚠ לא בדמו: הרמה השנייה של הצהוב (×0.65), מצב בטוח, ודיווח בקול (הוסר לבקשתך ב-11.03; כפתורים בלבד). ההסתרה של ברך וקרסול בכיסא גלגלים **אינה** באפליקציה (שם zonesFor מסנן רק את "גדם"); שינוי ב-painTrafficLight.js, באישור |
 
 | 17 | מסך 18 היה "מנוחה בין תרגילים" עם הערות שמכוונות קדימה | באפליקציה המנוחה היא **בין סטים** (Training.jsx): הספירה (restSeconds, ועוד 15 או 30 אחרי כאב), "סט X/Y סט הושלם!", הניתוח מ-coachBrain/debrief.js ("הדבר המרכזי לתיקון" עם למה ואיך, "מה היה טוב", "בסט הבא — מטרה אחת"; בסט האחרון "על זה נעבוד בפעם הבאה"), "דלג על מנוחה"; ואחרי הסט האחרון "כל הסטים הושלמו!" עם סימן לכל סט ו"תרגיל הבא" / "סיים אימון" | **הוחזר לאפליקציה (22.12):** 18 = מנוחה בין סטים, ו-18d = כל הסטים הושלמו, באותו תוכן ובאותה לוגיקה, בעיצוב ה-preview. הטקסטים לדוגמה, אבל במבנה של האפליקציה. בדמו לכל תרגיל 2 סטים של 8 חזרות (התוכנית האמיתית קובעת). ⚠ לא בדמו: שורת הרגל של הסט הבא (בתרגילים עם החלפת צד) ו"המאמן מסיים את הניתוח" כשהניתוח מאחר |
-| 18 | — | סיכום האימון: WorkoutSummary.jsx (גרף Chart.js, WorkoutReport, הסיכום מהשרת) | **ב-preview (22.12):** מסך 19 באותו סדר ובאותם תכנים, בעיצוב כהה; הגרף בפסים פשוטים במקום Chart.js. ⚠ לא בדמו: התאמת עומס (loadStep), חציות של הגבול הקליני, העלאה / הורדה של רמת מורכבות התרגיל, מצב בטוח |
+| 18 | — | סיכום האימון: WorkoutSummary.jsx. "ביצועים לפי תרגיל" (גרף Chart.js), "דוח האימון" (WorkoutReport, עם עמודות דיוק לכל סט), "פירוט תרגילים" (שורה לכל תרגיל), "סיכום המאמן", ואז "למסך ההתקדמות" ו"חזרה לתוכנית"; בלי סרגל ניווט | **ב-preview (סודר מחדש 22.12):** בלי הגרף ובלי העמודות. כרטיס אחד לכל תרגיל עם נתוני הדוח כטקסט (חזרות, סטים, דיוק, מגמה, עומס, כאב) והפרדה בין "מה היה טוב" לבין "מה לשפר". סיכום המאמן למטה. הסרגל התחתון במקום הכפתורים. ⚠ ביישום: אין באפליקציה "מה היה טוב" לכל תרגיל בסיכום (הוא קיים בניתוח המנוחה, debrief.js), כך שצריך לשמור אותו עם התרגיל; הסרגל בדף האימון דורש שינוי ב-Training.jsx / WorkoutSummary.jsx, באישור. לא בדמו: התאמת עומס, חציות של הגבול הקליני, שינויי רמת מורכבות, מצב בטוח |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -278,6 +278,7 @@ function setDone(stopped) {
   const e = exRec(); e.sets.push({ reps: t.rep, acc: t.acc || 80 }); if (stopped) e.stopped = true;
   t.lastItems = DEBRIEF({ aid: t.aid, reps: t.rep || t.target, lastSet: stopped || t.set >= t.sets, stopped });
   if (!e.problem) e.problem = t.lastItems.find(x => x.kind === 'fix').title.split(': ')[1].split('.')[0];
+  if (!e.good) e.good = t.lastItems.find(x => x.kind === 'good').title.replace('מה היה טוב: ', '');
   setTimeout(() => show(!stopped && t.set < t.sets ? '18' : '18d'), stopped ? 0 : 450);
 }
 function nextSet() { const t = state.tr; clearInterval(state.trT); t.set++; t.rep = 0; show('16'); }
@@ -299,10 +300,6 @@ function renderSummary19() {
   sec('19').querySelector('.screen').innerHTML = SUMMARY_VIEW(SUMMARY_DATA(state.session, state.painLog || []));
   sec('19').querySelector('.screen').scrollTop = 0;
 }
-sec('19').addEventListener('click', (e) => {
-  if (e.target.closest('.sum-plan')) return show('11');
-  if (e.target.closest('.sum-progress')) return toast('מסך ההתקדמות (25) עוד לא בנוי');
-});
 for (const id of ['15', '16', '18', '18d']) sec(id).addEventListener('click', (e) => {
   if (e.target.closest('.rest-skip')) return nextSet();
   if (e.target.closest('.done-next')) { const t = state.tr; return t.i + 1 < t.exercises.length ? nextExercise() : show('19'); }
