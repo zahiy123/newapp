@@ -98,17 +98,40 @@ export const SCAN_SIMS = {
     body: { limbs: { left_leg: { canTrain: true }, right_leg: { canTrain: true }, left_arm: { canTrain: true }, right_arm: { canTrain: true } }, wheelchair: false } },
 };
 
-// ---------- the "דווח על טעות" window of the scan's result (06) — a small modal: what exactly is wrong, send / cancel.
-// Demo only: the report stays in the page (no server); in the app it would go to the scan's own correction path ----------
-export const REPORT_MODAL = (open = false) => `<div class="rm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:${open ? 'flex' : 'none'};align-items:center;justify-content:center;padding:18px;z-index:20" dir="rtl">
-  <div class="card col rm-card" style="gap:12px;width:100%;background:var(--bg2);border-color:rgba(245,158,11,.45);box-shadow:0 0 30px rgba(245,158,11,.15)">
+// ---------- the "דווח על טעות" window of the scan's result (06). Demo only — nothing goes to a server:
+//  • on top: what the scan found NOW (findings · posture · mobility aid)
+//  • "תקן את הבעיה שלי": the limitation type + the mobility aid (or ↺ reset to the scan's result) — "שמור והחל" updates the
+//    demo's local simulation (06 / 06p / 07 / 08a), as if the scan had found it
+//  • a free text box (what exactly is wrong); after sending — an acknowledgement line kept on 06 (demo only)
+//  • "שמור והחל" · "סריקה חוזרת" (→ 05) · "ביטול" ----------
+export const FIX_LIMITS = [['dani', 'קטיעת רגל מתחת לברך'], ['arm', 'קטיעת יד'], ['chair', 'מגבלה בשתי הרגליים'], ['none', 'ללא מגבלה']];
+export const FIX_AIDS = ['ללא', 'קביים', 'פרוטזה', 'כיסא גלגלים'];
+export const POSTURE_OF = { 'ללא': 'זיהיתי שאתה עומד עם כל הגוף גלוי', 'קביים': 'זיהיתי שאתה נעזר בקביים', 'פרוטזה': 'זיהיתי שאתה עומד עם פרוטזה', 'כיסא גלגלים': 'זיהיתי שאתה יושב בכיסא גלגלים' };
+export const REPORT_MODAL = (open = false, sim = 'dani') => { const v = SCAN_SIMS[sim]; const aid = v.aid || 'ללא';
+  const chip = (attr, val, txt, on) => `<span class="chip ${on ? 'lime' : ''}" ${attr}="${val}" style="cursor:pointer;justify-content:center">${txt}</span>`;
+  return `<div class="rm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:${open ? 'flex' : 'none'};align-items:center;justify-content:center;padding:14px;z-index:20" dir="rtl">
+  <div class="card col rm-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(245,158,11,.45);box-shadow:0 0 30px rgba(245,158,11,.15)">
     <div class="row between"><b style="font-size:17px">דווח על טעות בסריקה</b><span class="rm-x" style="color:var(--muted);font-size:20px;cursor:pointer">✕</span></div>
-    <div class="sub">מה לא נכון בדיוק? כתוב במילים שלך — זה יעזור לתקן את הזיהוי.</div>
-    <div class="input rm-text" style="height:96px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה</div>
-    <div class="tiny rm-err" style="color:var(--amber);display:none">כתוב מה הטעות לפני השליחה</div>
-    <div class="grid2"><div class="cta rm-send" style="height:48px;font-size:16px">שלח</div><div class="btn rm-cancel">ביטול</div></div>
+    <div class="col" style="gap:4px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)">
+      <div class="tiny" style="color:var(--muted)">🔎 מה זיהתה הסריקה כרגע</div>
+      <div style="font-size:14px;font-weight:700" class="rm-sum">${v.summary}</div>
+      <div class="tiny">📐 <span class="rm-pos">${v.posture}</span></div>
+      <div class="tiny">🦯 עזר ניידות: <span class="rm-aid">${aid}</span></div>
+    </div>
+    <div class="row between"><b style="font-size:14px">תקן את הבעיה שלי</b><span class="link rm-reset" style="font-size:12px;cursor:pointer">↺ איפוס לתוצאת הסריקה</span></div>
+    <div class="tiny" style="color:var(--muted)">סוג מגבלה</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" class="rm-lims">${FIX_LIMITS.map(([k, t]) => chip('data-lim', k, t, k === sim)).join('')}</div>
+    <div class="tiny" style="color:var(--muted)">עזר ניידות</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" class="rm-aids">${FIX_AIDS.map(a => chip('data-aid', a, a, a === aid)).join('')}</div>
+    <div class="tiny" style="color:var(--muted)">מה לא נכון בדיוק? (במילים שלך)</div>
+    <div class="input rm-text" style="height:70px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה</div>
+    <div class="tiny rm-err" style="color:var(--amber);display:none">בחר תיקון או כתוב מה הטעות לפני השמירה</div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px"><div class="cta rm-send" style="height:46px;font-size:15px">שמור והחל</div><div class="btn rm-rescan" style="font-size:13px">סריקה חוזרת</div><div class="btn rm-cancel" style="font-size:13px">ביטול</div></div>
   </div>
-</div>`;
+</div>`; };
+
+// the acknowledgement on 06 after a report (hidden until one is sent — demo only)
+export const REPORT_ACK = `<div class="card col rm-ack" style="gap:4px;display:none;border-color:rgba(163,230,53,.45)"><b style="font-size:14px">📝 הדיווח שלך נקלט</b><div class="tiny rm-ack-txt"></div><div class="tiny" style="color:var(--faint)">נשמר בדמו בלבד — לא נשלח לשרת</div></div>`;
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [

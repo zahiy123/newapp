@@ -755,6 +755,8 @@ The platform coaches like a REAL coach for every sport: an exact kinematic analy
 
 | 12-22 d–f | Preview / demo only (no client/, no sportLogic.js, nothing live, no community): (d) 06p notes right under 'מה זיהתה הסריקה', titled for the scan findings / other issues; (e) 06p without the five details (asked once on 04, which goes straight to the scan); (f) the pain-window line removed + 'דווח על טעות' (06) wired to a small window: a text box, send / cancel, a local demo confirmation | done — commits 966427c, 99f4b63, 4532e74; new shot 06r (the window open); GAPS.md lines 9–10 (the app's Profile.jsx shows the five details again — hide them only in the sign-up flow on implementation; the app has no scan-report form — only 'סריקה חוזרת'); the click-through passes (0 errors); 0 client/ files; live unchanged (index-lMEDjm-J.js / index-DQAgCh7n.css) |
 
+| 12-22 g | Preview / demo only: the 'דווח על טעות' window (06) — on top what the scan found now (findings, posture, aid); 'fix my problem' (limitation type + mobility aid, or reset) that updates the local simulation (06p / 07); a free text; an acknowledgement after sending (kept in the demo only); a 'סריקה חוזרת' button beside save/apply and cancel | done — 06r rebuilt; the fix updates 06 / 06p ('עודכן לפי הדיווח שלך') / 07 / 08a; the ack line '📝 הדיווח שלך נקלט' on 06; 'סריקה חוזרת' → 05 → the scan reruns → 06; an empty unchanged send is refused; GAPS line 10 updated (⚠ the app takes findings ONLY from the scan — a manual override needs the owner's decision); the click-through passes (0 errors); 0 client/ files; live unchanged |
+
 ---
 
 ### 6. Session Summaries — exactly what was done, round by round (owner, 2026-10-14: "add every summary to our page so nothing is forgotten")

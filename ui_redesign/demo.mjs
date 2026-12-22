@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF } from './build.mjs';
 import { sportsFor, LABEL } from './eligibility.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,14 +43,14 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 8 | 06: "מאשר" הוביל לבחירת ענף | אחרי הסריקה בא שלב הפרופיל, ורק אחריו הענף | **תוקן:** "מאשר" מוביל ל-06p, ו"שמור" ב-06p מוביל ל-07 |
 | 9 | 06p הציג שוב את חמשת הפרטים, כמו האפליקציה | Profile.jsx (שלב 3) מציג שוב שם, מגדר, גיל, גובה ומשקל לעריכה. אותו מסך משמש גם ל"עריכת פרופיל" (/profile) | **בחירה של זהי (22.12):** ב-06p אין את חמשת הפרטים, כדי שלא יופיעו פעמיים. ביישום: להסתיר אותם רק בזרימת ההרשמה ולהשאיר אותם בעריכת הפרופיל, באישור |
 
-| 10 | "דווח על טעות" היה stub | באפליקציה אין טופס דיווח על טעות בסריקה; יש רק "סריקה חוזרת" | **ב-preview:** חלון עם תיבת טקסט ואישור מקומי. ביישום יידרש מקום לשמור את הדיווח, באישור |
+| 10 | "דווח על טעות" היה stub | באפליקציה אין טופס דיווח על טעות בסריקה; יש רק "סריקה חוזרת" | **ב-preview:** חלון עם מה שהסריקה זיהתה כרגע, תיקון ידני (סוג מגבלה ועזר ניידות, או איפוס), טקסט חופשי, "שמור והחל" / "סריקה חוזרת" / "ביטול", ושורת התייחסות ב-06. ⚠ ביישום: באפליקציה הממצאים מגיעים **רק** מהסריקה; תיקון ידני שמשנה אותם (והענפים שנגזרים מהם) דורש החלטה שלך ומקום לשמור את הדיווח |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
 
 // the bottom bar / the header's small items (by their own markers)
 export const BAR_STUBS = { 'אימונים': 'עמוד "אימונים" (11)', 'המטפל שלי': 'עמוד "המטפל שלי" (20)', 'התקדמות': 'עמוד "ההתקדמות שלי" (25)', 'סטטיסטיקות': 'עמוד "סטטיסטיקות" (26)' };
-export const OTHER_STUBS = [['06', 'דווח על טעות → "שלח"', 'חלון אמיתי עם תיבת טקסט; השליחה היא אישור דמה מקומי (לא נשלח לשרת)'], ['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
+export const OTHER_STUBS = [['06', 'דווח על טעות → "שלח"', 'חלון אמיתי: תיקון הבעיה מעדכן את הסימולציה המקומית (06 / 06p / 07 / 08a) ושורת התייחסות ב-06; שום דבר לא נשלח לשרת'], ['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
 
 // the goals questionnaire: yes / no → the next screen; strength yes → the muscles
 const WIZARD = { '08a': ['technique', '08b'], '08b': ['strength', '08d'], '08d': ['aerobic', '08e'], '08e': ['weightLoss', '08f'], '08f': ['speed', '08g'], '08g': ['flexibility', '08h'] };
@@ -80,13 +80,13 @@ ${pages.map(p => `<button data-jump="${p.id}">${p.id} · ${p.name}</button>`).jo
 <button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button>
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
 ${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}</button>`).join('')}</div>
-${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_MODAL(false) } : p)}</section>`).join('\n')}
+${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
 const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)};
 const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null };
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
-const sportsFor = ${sportsFor.toString()};
+const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
 let toastT = 0;
@@ -145,38 +145,61 @@ $$('[data-jump]').forEach(b => b.addEventListener('click', () => show(b.dataset.
 document.querySelector('[data-reset]').addEventListener('click', () => { state.stack = []; state.answers = {}; state.muscles = new Set(['פלג גוף תחתון', 'ליבה']); show('01', false); });
 // THE SCAN SIMULATION — one outcome feeds the scan's result (06), the profile's "מה זיהתה הסריקה" (06p), the sports (07)
 // and question 1 (08a), the same chain as the app (the scan → ScanFindings → the sport filter → the goals)
-function applyScan(key) {
-  const v = SCAN_SIMS[key]; state.sim = key;
+function applyScan(key, fix) {
+  const base = SCAN_SIMS[key]; state.sim = key; state.fix = fix || null;
+  const aid = fix ? (fix.aid === 'ללא' ? null : fix.aid) : base.aid;
+  const v = { ...base, aid, posture: fix ? POSTURE_OF[fix.aid] : base.posture, body: fix ? { ...base.body, wheelchair: fix.aid === 'כיסא גלגלים' } : base.body };
+  state.cur = v;
   const s6 = sec('06'); s6.querySelector('.scan-aid').textContent = v.aid || 'לא זוהו'; s6.querySelector('.scan-posture').textContent = v.posture;
   s6.querySelector('.scan-rows').innerHTML = v.rows.map(([l, t, c]) => '<div class="row between"><span>' + l + '</span><span class="chip ' + c + '">' + t + '</span></div>').join('');
-  const sp = sec('06p'); sp.querySelector('.sf-sum').textContent = v.summary; sp.querySelector('.sf-aid').textContent = v.aid ? 'עזר ניידות: ' + v.aid : '';
+  const sp = sec('06p'); sp.querySelector('.sf-sum').textContent = v.summary + (fix ? ' (עודכן לפי הדיווח שלך)' : ''); sp.querySelector('.sf-aid').textContent = v.aid ? 'עזר ניידות: ' + v.aid : '';
   const list = sportsFor(v.body); state.sport = list[0];
   sec('07').querySelector('.sport-list').innerHTML = list.map((k, i) => '<div class="opt ' + (i === 0 ? 'on' : '') + '" data-sport="' + k + '"><div class="ic">' + LABEL[k][0] + '</div><div><b>' + LABEL[k][1] + '</b>' + (k === 'footballAmputee' && v.aid === 'קביים' ? '<div class="tiny">על קביים · הרגל המתפקדת</div>' : '') + '</div></div>').join('');
   syncSportQuestion();
-  $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === key));
+  $$('[data-sim]').forEach(b => b.classList.toggle('cur', b.dataset.sim === state.scanned));
 }
 function syncSportQuestion() { const q = sec('08a').querySelector('.wz-q'); if (q && state.sport) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[state.sport][1] + '?'; }
 sec('07').querySelector('.sport-list').addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; $$('.opt', sec('07')).forEach(x => x.classList.remove('on')); o.classList.add('on'); state.sport = o.dataset.sport; syncSportQuestion(); });
-$$('[data-sim]').forEach(b => b.addEventListener('click', () => { applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
+$$('[data-sim]').forEach(b => b.addEventListener('click', () => { state.scanned = b.dataset.sim; $$('.rm-ack').forEach(x => x.style.display = 'none'); applyScan(b.dataset.sim); toast('סימולציית סריקה: ' + SCAN_SIMS[b.dataset.sim].label); }));
 // 06p: the equipment chips toggle (several); the notes field takes real typing (demo only — nothing is saved)
 $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => c.classList.toggle('lime')); });
 const notes = sec('06p').querySelector('.notes');
 if (notes) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = notes.textContent; ta.style.cssText = 'height:76px;padding-top:10px;resize:none;font:inherit;width:100%'; notes.replaceWith(ta); }
-applyScan('dani');
-// "דווח על טעות" (06): a small window — what exactly is wrong; send = a LOCAL demo confirmation (nothing leaves the page)
+state.scanned = 'dani'; applyScan('dani');
+// "דווח על טעות" (06): the window — what the scan found NOW, "תקן את הבעיה שלי" (limitation + aid, or reset), a free text,
+// "שמור והחל" (updates the LOCAL simulation 06 / 06p / 07 / 08a + an acknowledgement line on 06), "סריקה חוזרת" (→ 05), "ביטול"
 state.reports = [];
 const rm = sec('06').querySelector('.rm-back');
 const rmBox = rm.querySelector('.rm-text'); const rmTa = document.createElement('textarea'); rmTa.className = 'input'; rmTa.placeholder = rmBox.textContent;
-rmTa.style.cssText = 'height:96px;padding-top:10px;resize:none;font:inherit;width:100%'; rmBox.replaceWith(rmTa);
-function openReport() { rmTa.value = ''; rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => rmTa.focus(), 50); }
+rmTa.style.cssText = 'height:70px;padding-top:10px;resize:none;font:inherit;width:100%'; rmBox.replaceWith(rmTa);
+const pick = { lim: null, aid: null };
+function showPick() {
+  $$('[data-lim]', rm).forEach(c => c.classList.toggle('lime', c.dataset.lim === pick.lim));
+  $$('[data-aid]', rm).forEach(c => c.classList.toggle('lime', c.dataset.aid === pick.aid));
+}
+function openReport() {
+  const v = state.cur; rm.querySelector('.rm-sum').textContent = v.summary; rm.querySelector('.rm-pos').textContent = v.posture; rm.querySelector('.rm-aid').textContent = v.aid || 'ללא';
+  pick.lim = state.sim; pick.aid = v.aid || 'ללא'; showPick();
+  rmTa.value = ''; rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => rmTa.focus(), 50);
+}
 function closeReport() { rm.style.display = 'none'; }
+$$('[data-lim]', rm).forEach(c => c.addEventListener('click', () => { pick.lim = c.dataset.lim; if (pick.lim === 'chair') pick.aid = 'כיסא גלגלים'; showPick(); }));
+$$('[data-aid]', rm).forEach(c => c.addEventListener('click', () => { pick.aid = c.dataset.aid; showPick(); }));
+rm.querySelector('.rm-reset').addEventListener('click', () => { const s = SCAN_SIMS[state.scanned]; pick.lim = state.scanned; pick.aid = s.aid || 'ללא'; showPick(); toast('אופס לתוצאת הסריקה'); });
 rm.querySelector('.rm-cancel').addEventListener('click', closeReport); rm.querySelector('.rm-x').addEventListener('click', closeReport);
+rm.querySelector('.rm-rescan').addEventListener('click', () => { closeReport(); show('05'); });
 rm.addEventListener('click', (e) => { if (e.target === rm) closeReport(); });
 rm.querySelector('.rm-send').addEventListener('click', () => {
-  const t = rmTa.value.trim();
-  if (!t) { rm.querySelector('.rm-err').style.display = 'block'; return; }
-  state.reports.push({ text: t, scan: state.sim, at: Date.now() }); closeReport();
-  toast('תודה! הדיווח נשמר כאן במכשיר בלבד (לא נשלח לשרת)');
+  const t = rmTa.value.trim(); const v = state.cur;
+  const changed = pick.lim !== state.sim || pick.aid !== (v.aid || 'ללא');
+  if (!t && !changed) { rm.querySelector('.rm-err').style.display = 'block'; return; }
+  const scan = SCAN_SIMS[state.scanned]; const isScan = pick.lim === state.scanned && pick.aid === (scan.aid || 'ללא');
+  applyScan(pick.lim, isScan ? null : { aid: pick.aid });
+  const lim = SCAN_SIMS[pick.lim].summary.replace(/\.$/, '');
+  const ack = (isScan ? 'חזרנו לתוצאת הסריקה' : 'עדכנו: ' + lim + ' · עזר ניידות: ' + pick.aid) + (t ? ' · ההערה שלך: "' + t + '"' : '') + ' — הפרופיל, הענפים והשאלה הראשונה עודכנו בהתאם.';
+  state.reports.push({ text: t, limit: pick.lim, aid: pick.aid, at: Date.now() }); closeReport();
+  const box = sec('06').querySelector('.rm-ack'); box.querySelector('.rm-ack-txt').textContent = ack; box.style.display = 'flex';
+  toast('הדיווח נקלט — הסימולציה עודכנה (בדמו בלבד)');
 });
 window.__demo = state;
 show((location.hash || '#01').slice(1), false);

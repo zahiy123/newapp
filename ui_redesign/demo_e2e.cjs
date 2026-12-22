@@ -21,14 +21,26 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .seg >> text=נקבה').click(); log.push(`  gender → ${await p.evaluate(() => document.querySelector('section.cur .seg > .on').textContent)}`);
   await tap('הבא – התחל סריקה'); await step('next → scan');
   await p.waitForFunction(() => document.querySelector('section.cur')?.dataset.id === '06', null, { timeout: 8000 }); await step('the scan runs by itself');
-  // "דווח על טעות": the window — empty send is refused, a written one is confirmed locally, cancel closes
+  // "דווח על טעות": what the scan found now, fix my problem (limit + aid / reset), a free text, save & apply / rescan / cancel
   const rmShown = () => p.evaluate(() => getComputedStyle(document.querySelector('section.cur .rm-back')).display !== 'none');
-  await tap('דווח על טעות'); log.push(`  "דווח על טעות" → the window open: ${await rmShown()} | its title: ${await p.evaluate(() => document.querySelector('section.cur .rm-card b').textContent)}`);
-  await p.locator('section.cur .rm-send').click(); log.push(`  empty "שלח" → ${await p.evaluate(() => getComputedStyle(document.querySelector('section.cur .rm-err')).display !== 'none' ? document.querySelector('section.cur .rm-err').textContent : 'no message')} (still open: ${await rmShown()})`);
-  await p.locator('section.cur .rm-back textarea').fill('הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה');
+  const q = (sel) => p.evaluate((x) => document.querySelector(x)?.textContent.trim(), sel);
+  await tap('דווח על טעות'); log.push(`  "דווח על טעות" → open: ${await rmShown()} | now: ${await q('section.cur .rm-sum')} / ${await q('section.cur .rm-pos')} / aid ${await q('section.cur .rm-aid')}`);
+  await p.locator('section.cur .rm-send').click(); log.push(`  nothing changed + empty → "${await q('section.cur .rm-err')}" (open: ${await rmShown()})`);
+  await p.locator('section.cur [data-aid="פרוטזה"]').click();
+  await p.locator('section.cur .rm-reset').click(); log.push(`  aid → פרוטזה, then reset → aid chip: ${await q('section.cur .rm-aids .chip.lime')}`);
+  await p.locator('section.cur [data-aid="פרוטזה"]').click();
+  await p.locator('section.cur .rm-back textarea').fill('אני הולך עם פרוטזה, לא עם קביים');
   await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
-  log.push(`  written "שלח" → "${await toast()}" | the window closed: ${!(await rmShown())} | kept locally: ${await p.evaluate(() => window.__demo.reports.map(r => r.text).join(' / '))}`);
+  log.push(`  "שמור והחל" → closed: ${!(await rmShown())} | toast: "${await toast()}"`);
+  log.push(`  06 ack: ${await q('section.cur .rm-ack-txt')}`);
+  log.push(`  06 now: posture "${await q('section.cur .scan-posture')}" · aid "${await q('section.cur .scan-aid')}" | 06p: ${await q('section[data-id="06p"] .sf-sum')} / ${await q('section[data-id="06p"] .sf-aid')}`);
+  await tap('דווח על טעות'); await p.locator('section.cur [data-lim="chair"]').click(); await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
+  log.push(`  fix → מגבלה בשתי הרגליים (aid auto: כיסא גלגלים) → 07: ${await p.evaluate(() => [...document.querySelectorAll('section[data-id="07"] .opt b')].map(b => b.textContent).join(', '))}`);
+  await tap('דווח על טעות'); await p.locator('section.cur .rm-reset').click(); await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
+  log.push(`  reset + apply → 06p: ${await q('section[data-id="06p"] .sf-sum')} / ${await q('section[data-id="06p"] .sf-aid')} | ack: ${await q('section.cur .rm-ack-txt')}`);
   await tap('דווח על טעות'); await p.locator('section.cur .rm-cancel').click(); log.push(`  open + "ביטול" → closed: ${!(await rmShown())} (still ${await cur()})`);
+  await tap('דווח על טעות'); await p.locator('section.cur .rm-rescan').click(); log.push(`  "סריקה חוזרת" → ${await cur()}`);
+  await p.waitForFunction(() => document.querySelector('section.cur')?.dataset.id === '06', null, { timeout: 15000 }); log.push(`  the scan ran again → ${await cur()}`);
   await tap('מאשר'); await step('"מאשר" (→ the profile step, as the app)');
   log.push(`  06p order: ${await p.evaluate(() => [...document.querySelectorAll('section.cur .field > label, section.cur .card b')].map(l => l.textContent.trim()).join(' · '))}`);
   log.push(`  06p — the block right after the findings: ${await p.evaluate(() => { const cards = [...document.querySelectorAll('section.cur .card')]; const i = cards.findIndex(c => c.textContent.includes('מה זיהתה הסריקה')); return cards[i + 1].innerText.split(String.fromCharCode(10)).filter(Boolean).join(' / '); })}`);
