@@ -783,6 +783,8 @@ The platform coaches like a REAL coach for every sport: an exact kinematic analy
 
 | 12-22 t | Preview only: build the rest screen (18) between exercises | done — build.mjs REST_VIEW (the app's rest — Training.jsx PHASE.RESTING read, not changed: a countdown 1:00, 1:15 after a yellow report; what was done; the rest analysis in the app's 3 kinds ✅ good / 🔧 fix / 🎯 focus, by the aid, marked a demo text; the next exercise; 'דלג על המנוחה ▶'; כואב לי / הפסקה stay); the demo: 16 'לתרגיל הבא' and a red stop → 18 → its end / skip → the next exercise at its full target (no rest after the last); pain during the rest is logged, the rest goes on; an RTL fix ('+15' → 'עוד 15 שניות'); GAPS 17 (in the app the rest is between SETS); shot 18; the click-through passes (0 errors); 0 client/ files; live unchanged |
 
+| 12-22 u | Preview / demo only: the coach's notes on the rest screen (18) focus on the next exercise or the next set / rep (incl. between-sets wording, per gap #17); keep the demo-text label; map / gaps; rebuild 18 | done — REST_VIEW: 🎯 בתרגיל / בסט הבא (an external-focus cue by the next exercise — 'כוון כל מסירה לנקודה אחת על הקיר', 'שלח את הכדור דרך מרכז השער', …), 🔧 one correction to take along (safety first — after pain / crutches width / chair brakes), 🔁 the first rep; the header '🗣 המאמן — לקראת התרגיל / הסט הבא'; the label 'הערות המאמן במנוחה — … בדמו טקסט לדוגמה' kept; mode 'set' (title 'מנוחה לפני סט 2 מתוך 3', 'הסט הבא') — NEW shot 18s; page map + GAPS 17; the click-through passes (0 errors); 0 client/ files; live unchanged |
+
 ---
 
 ### 6. Session Summaries — exactly what was done, round by round (owner, 2026-10-14: "add every summary to our page so nothing is forgotten")
