@@ -793,6 +793,8 @@ The platform coaches like a REAL coach for every sport: an exact kinematic analy
 
 | 12-22 y | Preview only: page 19 — the coach's summary moved ABOVE the collapsible exercise cards; the bottom bar stays at the bottom; map + gaps; rebuild 19 | done — SUMMARY_VIEW order: hero → stats → '🤖 סיכום המאמן' + tips → 'פירוט תרגילים' (the accordion) → the bottom bar; map 19 + GAPS 18 (in the app the summary is below the breakdown); shot 19; the click-through confirms the order (0 errors); 0 client/ files; live unchanged |
 
+| 12-22 z | Preview only: page 19 — the title '<name>, אימון מושלם' (a fallback without a name); the tiles: reps + minutes always, calories only with a connected watch (no 'needs a watch' tag); the phone / shot shortened to the other pages' real proportion; the exercise details as a floating popover above the card (no push-down), the card's arrow showing it is open; map + gaps; rebuild | done — SUMMARY_VIEW: the title row ('🏆 דני, אימון מושלם!' — the first name from 04; else 'אימון מושלם!'), 2 tiles (3 with s.watch — the demo's new side switch '⌚ שעון', kcal estimated); renderPhone p.scroll + kit.css .screen.scroll (a normal 844px phone, the content scrolls); the cards: a compact head + '.sum-pop' — absolute, above the card, a caret down to it, ✕; the card highlighted + ▲; one at a time; ✕ / outside / Esc / the card again close; the page height never changes (the click-through: 1097 before / after); shots 19 (closed) + NEW 19p (the popover); map 19 + GAPS 18; 0 errors; 0 client/ files; live unchanged |
+
 ---
 
 ### 6. Session Summaries — exactly what was done, round by round (owner, 2026-10-14: "add every summary to our page so nothing is forgotten")

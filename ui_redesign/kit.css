@@ -22,6 +22,7 @@ body { display: flex; justify-content: center; align-items: flex-start; padding:
 .notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #05070a; box-shadow: 0 0 0 2px #151a22; z-index: 5; }
 .screen { position: absolute; inset: 0; padding: 44px 18px 96px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
 .screen.nobar { padding-bottom: 24px; }
+.screen.scroll { overflow-y: auto; scrollbar-width: none; } .screen.scroll::-webkit-scrollbar { display: none; } .screen.scroll > * { flex-shrink: 0; }
 /* type */
 h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .sub { color: var(--muted); font-size: 13px; line-height: 1.5; } .tiny { color: var(--faint); font-size: 11px; }

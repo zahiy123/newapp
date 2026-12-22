@@ -334,28 +334,28 @@ export function DONE_VIEW(t) {
 // a lighter load, the repeated problem or "בלי טעויות חוזרות", the pain reports); "פירוט תרגילים"; "🤖 סיכום המאמן" + "טיפים לאימון
 // הבא"; "📈 למסך ההתקדמות"; "חזרה לתוכנית" ----------
 export function SUMMARY_VIEW(s) {
-  // (owner 2026-12-22) no performance block / no bar charts on top; the exercise breakdown = one tidy card per exercise with the
-  // report's data as text (reps / sets, accuracy per set, the trend, a pain report if any) and, inside it, the coach's good
-  // notes apart from what to improve; the coach's overall summary ABOVE the cards; our bottom bar instead of "חזרה לתוכנית"
+  // (owner 2026-12-22) the title "<name>, אימון מושלם!" (no name → "אימון מושלם!"); the tiles: reps + minutes always, calories ONLY
+  // with a connected watch (no "needs a watch" tag); a normal-height phone whose content scrolls; the coach's summary above the
+  // exercise cards; a card's details open as a FLOATING POPOVER above it (a caret points down to the card, the card's ▲ shows it
+  // is open) — the page never moves; our bottom bar
   const ex = s.exercises || []; const total = ex.reduce((a, e) => a + (e.repsActual || 0), 0);
   const avg = ex.length ? ex.reduce((a, e) => a + (e.quality === 'perfect' ? 3 : e.quality === 'good' ? 2 : 1), 0) / ex.length : 1;
   const badge = avg >= 2.5 ? ['מושלם', '245,158,11'] : avg >= 1.5 ? ['טוב מאוד', '56,189,248'] : ['המשך לעבוד', '148,163,184'];
   const pains = s.pain || [];
   const warmPain = pains.filter(p => !ex.some(e => e.name === p.exercise));
-  // (owner 2026-12-22) an ACCORDION: closed = the name, a short line (reps / sets + a flag: pain / a lighter load / stopped) and an
-  // arrow; a tap opens all of it — the data, "מה היה טוב", "מה לשפר". The first one opens by default
   const exCard = (e, idx) => {
-    const acc = e.acc || []; const pe = pains.filter(p => p.exercise === e.name);
+    const acc = e.acc || []; const pe = pains.filter(p => p.exercise === e.name); const open = idx === s.openIdx;
     const trend = acc.length > 1 && acc[acc.length - 1] !== acc[0] ? (acc[acc.length - 1] > acc[0] ? '↑ ' : '↓ ') + Math.abs(acc[acc.length - 1] - acc[0]) + '% מהסט הראשון לאחרון' : '';
     const row = (k, v) => '<div class="row between" style="font-size:13px"><span style="color:var(--muted)">' + k + '</span><span>' + v + '</span></div>';
-    const open = idx === 0;
     const flags = [pe.length ? '🚦 כאב ' + pe.map(p => p.level).join(', ') : '', e.stopped ? '🚦 נעצר' : '', e.lighter && !e.stopped ? 'עומס מופחת' : ''].filter(Boolean);
-    return '<div class="card col sum-ex' + (open ? ' open' : '') + '" style="gap:8px">'
+    return '<div class="card col sum-ex' + (open ? ' open' : '') + '" style="gap:8px;position:relative;' + (open ? 'border-color:rgba(56,189,248,.6)' : '') + '">'
       + '<div class="row between sum-head" style="cursor:pointer;gap:10px" role="button" aria-expanded="' + open + '"><span style="font-size:20px;flex:none">' + (e.quality === 'perfect' ? '⭐' : e.quality === 'good' ? '👍' : '💪') + '</span>'
       + '<div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:15px">' + e.name + '</b><span class="tiny sum-brief">' + e.repsActual + ' מתוך ' + e.repsTarget + ' חזרות · ' + e.setsDone + ' מתוך ' + e.setsTarget + ' סטים'
       + (flags.length ? ' · <span style="color:var(--amber)">' + flags.join(' · ') + '</span>' : '') + '</span></div>'
-      + '<span class="sum-arrow" style="flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--card2);color:var(--muted);font-size:14px">' + (open ? '▲' : '▼') + '</span></div>'
-      + '<div class="col sum-body" style="gap:8px;display:' + (open ? 'flex' : 'none') + '">'
+      + '<span class="sum-arrow" style="flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:' + (open ? 'rgba(56,189,248,.18)' : 'var(--card2)') + ';color:' + (open ? 'var(--sky)' : 'var(--muted)') + ';font-size:14px">' + (open ? '▲' : '▼') + '</span></div>'
+      + '<div class="sum-pop" style="display:' + (open ? 'block' : 'none') + ';position:absolute;left:0;right:0;bottom:calc(100% + 12px);z-index:15">'
+      + '<div class="col sum-pop-in" style="gap:8px;padding:12px;border-radius:18px;background:var(--bg2);border:1px solid rgba(56,189,248,.55);box-shadow:0 14px 36px rgba(0,0,0,.6);max-height:360px;overflow:auto">'
+      + '<div class="row between"><b style="font-size:14px">' + e.name + '</b><span class="sum-x" style="color:var(--muted);font-size:18px;cursor:pointer">✕</span></div>'
       + '<div class="col sum-data" style="gap:4px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)">'
       + row('חזרות', e.repsActual + ' מתוך ' + e.repsTarget) + row('סטים', e.setsDone + ' מתוך ' + e.setsTarget)
       + (acc.length ? row('דיוק', acc.map((a, k) => 'סט ' + (k + 1) + ': ' + a + '%').join(' · ')) : '')
@@ -364,14 +364,13 @@ export function SUMMARY_VIEW(s) {
       + pe.map(p => row('כאב', '<span style="color:var(--amber)">🚦 ' + p.level + ' מתוך 10' + (p.zone ? ' · ' + p.zone : '') + '</span>')).join('') + '</div>'
       + '<div class="col sum-good" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.35)"><b style="font-size:13px;color:#34d399">✅ מה היה טוב</b><span style="font-size:14px;line-height:1.45">' + (e.good || 'עבודה יציבה לאורך הסטים') + '</span></div>'
       + '<div class="col sum-fix" style="gap:3px;padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.35)"><b style="font-size:13px;color:var(--amber)">🔧 מה לשפר</b><span style="font-size:14px;line-height:1.45">' + (e.problem ? e.problem + ' (' + (e.times === 1 ? 'פעם אחת' : e.times + ' פעמים') + ')' : 'בלי טעויות חוזרות — להמשיך כך') + '</span></div>'
-      + '</div></div>';
+      + '</div><span class="sum-caret" style="position:absolute;bottom:-7px;right:26px;width:14px;height:14px;background:var(--bg2);border-right:1px solid rgba(56,189,248,.55);border-bottom:1px solid rgba(56,189,248,.55);transform:rotate(45deg)"></span></div>'
+      + '</div>';
   };
-  return '<div class="col" style="align-items:center;gap:8px;text-align:center"><div style="font-size:54px">🏆</div><h1 style="margin:0">אימון הושלם!</h1><span class="chip sum-badge" style="border-color:rgb(' + badge[1] + ');color:rgb(' + badge[1] + ');font-weight:800">' + badge[0] + '</span></div>'
-    + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" class="sum-stats">'
-    + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--sky)">' + total + '</b><span class="tiny">חזרות</span></div>'
-    + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><span style="font-size:18px">⌚</span><span class="tiny" style="color:var(--amber);font-weight:700">דרוש חיבור לשעון</span><span class="tiny">קלוריות</span></div>'
-    + '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:var(--lime)">' + (s.minutes || 0) + '</b><span class="tiny">דקות</span></div></div>'
-    // (owner 2026-12-22) the coach's overall summary ABOVE the exercise cards
+  const tile = (v, label, c) => '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px"><b style="font-size:24px;color:' + c + '">' + v + '</b><span class="tiny">' + label + '</span></div>';
+  return '<div class="col" style="align-items:center;gap:6px;text-align:center"><div class="row" style="gap:10px;justify-content:center"><span style="font-size:34px">🏆</span><h1 class="sum-title" style="margin:0;font-size:24px">' + (s.name ? s.name + ', אימון מושלם!' : 'אימון מושלם!') + '</h1></div><span class="chip sum-badge" style="border-color:rgb(' + badge[1] + ');color:rgb(' + badge[1] + ');font-weight:800">' + badge[0] + '</span></div>'
+    + '<div style="display:grid;grid-template-columns:repeat(' + (s.watch ? 3 : 2) + ',1fr);gap:8px" class="sum-stats">'
+    + tile(total, 'חזרות', 'var(--sky)') + (s.watch ? tile(s.kcal || 0, 'קלוריות ⌚', 'var(--amber)') : '') + tile(s.minutes || 0, 'דקות', 'var(--lime)') + '</div>'
     + '<div class="card col sum-coach-card" style="gap:10px;border-color:rgba(56,189,248,.4)"><b style="font-size:15px">🤖 סיכום המאמן</b><div style="font-size:14px;line-height:1.55" class="sum-coach">' + (s.summary || '') + '</div><b style="font-size:13px">טיפים לאימון הבא</b>'
     + (s.tips || []).slice(0, 3).map((t, k) => '<div class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--sky);font-weight:800">' + (k + 1) + '.</span><span style="font-size:14px">' + t + '</span></div>').join('')
     + '<div class="tiny" style="color:var(--faint)">באפליקציה הסיכום מגיע מהמאמן החכם; בדמו טקסט לדוגמה</div></div>'
@@ -629,7 +628,15 @@ export const PAGES = [
   // 18 — the rest between sets (the shot: set 1 of 2 done, a yellow report → +15 s); 18d — the exercise done; 19 — the summary
   { id: '18', name: 'מנוחה בין סטים', flow: 'אימונים', bar: false, body: REST_VIEW({ set: 1, sets: 2, done: DEMO_TRAIN.exercises[0], clock: 52, extra: true, items: DEBRIEF({ aid: 'קביים', reps: 6 }) }) },
   { id: '18d', name: 'כל הסטים הושלמו', flow: 'אימונים', bar: false, body: DONE_VIEW({ exercise: DEMO_TRAIN.exercises[0], i: 0, n: 3, sets: [{ q: 'good' }, { q: 'perfect' }], items: DEBRIEF({ aid: 'קביים', reps: 8, lastSet: true }) }) },
-  { id: '19', name: 'סיכום האימון', flow: 'אימונים', bar: 'אימונים', scrollBar: true, tall: 1380, body: SUMMARY_VIEW({ minutes: 24,
+  { id: '19', name: 'סיכום האימון', flow: 'אימונים', bar: 'אימונים', scrollBar: true, scroll: true, body: SUMMARY_VIEW({ name: 'דני', minutes: 24,
+    exercises: [{ name: DEMO_TRAIN.exercises[0], repsTarget: 16, repsActual: 14, setsTarget: 2, setsDone: 2, acc: [82, 91], quality: 'good', lighter: true, problem: 'הקביים היו קרובים מדי לגוף', good: 'המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר', times: 2 },
+      { name: DEMO_TRAIN.exercises[1], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [88, 93], quality: 'perfect', good: 'הכדור נשאר קרוב, והקצב היה קבוע' },
+      { name: DEMO_TRAIN.exercises[2], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [79, 85], quality: 'good', problem: 'הקביים היו קרובים מדי לגוף', good: 'המגע היה עם פנים כף הרגל', times: 2 }],
+    pain: [{ level: 5, zone: 'גדם', exercise: DEMO_TRAIN.exercises[0] }],
+    summary: 'עבודה טובה היום: 3 מתוך 3 תרגילים הושלמו עד הסוף. שמנו לב לכאב ב"' + DEMO_TRAIN.exercises[0] + '" — המשכנו בעומס מותאם.',
+    tips: ['להתחיל כל סט בחזרה איטית ומבוקרת', 'לעבוד על: הקביים היו קרובים מדי לגוף', 'מנוחה מלאה בין הסטים'] }) },
+  // 19p — the same summary with an exercise card's details open as a floating popover (the shot)
+  { id: '19p', name: 'סיכום האימון — פרטי תרגיל', flow: 'אימונים', bar: 'אימונים', scrollBar: true, scroll: true, body: SUMMARY_VIEW({ name: 'דני', openIdx: 0, minutes: 24,
     exercises: [{ name: DEMO_TRAIN.exercises[0], repsTarget: 16, repsActual: 14, setsTarget: 2, setsDone: 2, acc: [82, 91], quality: 'good', lighter: true, problem: 'הקביים היו קרובים מדי לגוף', good: 'המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר', times: 2 },
       { name: DEMO_TRAIN.exercises[1], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [88, 93], quality: 'perfect', good: 'הכדור נשאר קרוב, והקצב היה קבוע' },
       { name: DEMO_TRAIN.exercises[2], repsTarget: 16, repsActual: 16, setsTarget: 2, setsDone: 2, acc: [79, 85], quality: 'good', problem: 'הקביים היו קרובים מדי לגוף', good: 'המגע היה עם פנים כף הרגל', times: 2 }],
@@ -646,7 +653,7 @@ export const PAGES = [
 
 // ---------- write + render ----------
 /** One screen's phone (shared by the shots and the interactive demo — demo.mjs). */
-export const renderPhone = (p) => `<div class="phone"${p.tall ? ` style="height:${p.tall}px"` : ''}><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? (p.scrollBar ? tabbarScroll(p.bar) : tabbar(p.bar)) : ''}</div>`;
+export const renderPhone = (p) => `<div class="phone"${p.tall ? ` style="height:${p.tall}px"` : ''}><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}${p.scroll ? ' scroll' : ''}">${p.body}</div>${p.bar ? (p.scrollBar ? tabbarScroll(p.bar) : tabbar(p.bar)) : ''}</div>`;
 const page = (p) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${p.id} · ${p.name}</title><link rel="stylesheet" href="../kit.css"></head>
 <body>${renderPhone(p)}</body></html>`;
 

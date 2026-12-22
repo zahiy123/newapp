@@ -61,7 +61,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 16 | "כואב לי" היה stub | באפליקציה: רמזור הכאב (painTrafficLight.js). 0–3: ממשיכים; 4–5: עומס מדורג (×0.8 ו+15 שניות, ובדיווח צהוב שני ×0.65 ו+30 שניות); 6–10: התרגיל נעצר, וגם **מצב בטוח** (עומס מינימלי, פעם אחת לתרגיל); אזורים PAIN_ZONES ("גדם" לקטוע); אפשר גם בקול ("כואב לי") | **ב-preview (22.12):** חלון 17 לפי אותם ספים ואזורים, והאימון מושהה בזמן שהוא פתוח. ⚠ לא בדמו: הרמה השנייה של הצהוב (×0.65), מצב בטוח, ודיווח בקול (הוסר לבקשתך ב-11.03; כפתורים בלבד). ההסתרה של ברך וקרסול בכיסא גלגלים **אינה** באפליקציה (שם zonesFor מסנן רק את "גדם"); שינוי ב-painTrafficLight.js, באישור |
 
 | 17 | מסך 18 היה "מנוחה בין תרגילים" עם הערות שמכוונות קדימה | באפליקציה המנוחה היא **בין סטים** (Training.jsx): הספירה (restSeconds, ועוד 15 או 30 אחרי כאב), "סט X/Y סט הושלם!", הניתוח מ-coachBrain/debrief.js ("הדבר המרכזי לתיקון" עם למה ואיך, "מה היה טוב", "בסט הבא — מטרה אחת"; בסט האחרון "על זה נעבוד בפעם הבאה"), "דלג על מנוחה"; ואחרי הסט האחרון "כל הסטים הושלמו!" עם סימן לכל סט ו"תרגיל הבא" / "סיים אימון" | **הוחזר לאפליקציה (22.12):** 18 = מנוחה בין סטים, ו-18d = כל הסטים הושלמו, באותו תוכן ובאותה לוגיקה, בעיצוב ה-preview. הטקסטים לדוגמה, אבל במבנה של האפליקציה. בדמו לכל תרגיל 2 סטים של 8 חזרות (התוכנית האמיתית קובעת). ⚠ לא בדמו: שורת הרגל של הסט הבא (בתרגילים עם החלפת צד) ו"המאמן מסיים את הניתוח" כשהניתוח מאחר |
-| 18 | — | סיכום האימון: WorkoutSummary.jsx. "ביצועים לפי תרגיל" (גרף Chart.js), "דוח האימון" (WorkoutReport, עם עמודות דיוק לכל סט), "פירוט תרגילים" (שורה לכל תרגיל), "סיכום המאמן", ואז "למסך ההתקדמות" ו"חזרה לתוכנית"; בלי סרגל ניווט | **ב-preview (סודר מחדש 22.12):** בלי הגרף ובלי העמודות. כרטיס **מתקפל** לכל תרגיל: סגור מוצגים תקציר וחריגים, הראשון פתוח, ופתוח מוצגים עם נתוני הדוח כטקסט (חזרות, סטים, דיוק, מגמה, עומס, כאב) והפרדה בין "מה היה טוב" לבין "מה לשפר". סיכום המאמן **מעל** כרטיסי התרגילים (באפליקציה הוא מתחת לפירוט). הסרגל התחתון במקום הכפתורים. ⚠ ביישום: אין באפליקציה "מה היה טוב" לכל תרגיל בסיכום (הוא קיים בניתוח המנוחה, debrief.js), כך שצריך לשמור אותו עם התרגיל; הסרגל בדף האימון דורש שינוי ב-Training.jsx / WorkoutSummary.jsx, באישור. לא בדמו: התאמת עומס, חציות של הגבול הקליני, שינויי רמת מורכבות, מצב בטוח |
+| 18 | — | סיכום האימון: WorkoutSummary.jsx. "אימון הושלם!" בלי שם; קלוריות תמיד ("⌚ דרוש חיבור לשעון" כשאין שעון); "ביצועים לפי תרגיל" (Chart.js); "דוח האימון"; "פירוט תרגילים"; סיכום המאמן; "למסך ההתקדמות" ו"חזרה לתוכנית"; בלי סרגל | **ב-preview (22.12):** "<שם>, אימון מושלם!"; קלוריות רק עם שעון; בלי גרפים; סיכום המאמן מעל; כרטיס קטן לכל תרגיל, ופרטיו בחלון צף מעל הכרטיס עם "מה היה טוב" ו"מה לשפר"; טלפון בגובה רגיל עם גלילה; הסרגל התחתון במקום הכפתורים. ⚠ ביישום: לחבר את השם (profile.name) ואת מצב השעון (חיבור לשעון עדיין לא קיים באפליקציה); לשמור "מה היה טוב" לכל תרגיל (היום רק בניתוח המנוחה); הסרגל בדף האימון דורש שינוי ב-Training.jsx / WorkoutSummary.jsx, באישור. לא בדמו: התאמת עומס, חציות של הגבול הקליני, שינויי רמת מורכבות, מצב בטוח |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -100,7 +100,9 @@ ${pages.map(p => `<button data-jump="${p.id}">${p.id} · ${p.name}</button>`).jo
 <h3 style="margin-top:14px">🧪 סימולציית סריקה</h3><div class="tiny">התוצאה מתעדכנת ב-06 (תוצאות), ב-06p (מה זיהתה הסריקה), ב-07 (הענפים) וב-08a</div>
 ${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}</button>`).join('')}
 <h3 style="margin-top:14px">🧑‍⚕️ הערות פיזיותרפיסט</h3><div class="tiny">מצב בדיקה: עם הערות, מסך ההערות (12p) נפתח לפני האימון; בלי, ישר לחימום</div>
-<button data-physio="1" class="cur">יש הערות מטפל ✓</button></div>
+<button data-physio="1" class="cur">יש הערות מטפל ✓</button>
+<h3 style="margin-top:14px">⌚ שעון</h3><div class="tiny">קלוריות בסיכום רק כשיש שעון מחובר</div>
+<button data-watch="1">אין שעון מחובר</button></div>
 ${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p.id === '07' ? { ...p, body: p.body + RS_MODAL([], LABEL) } : p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
@@ -295,15 +297,26 @@ function renderDone() {
     sets: e.sets.map(s => ({ q: s.acc >= 90 ? 'perfect' : s.acc >= 75 ? 'good' : 'needs' })), items: t.lastItems });
 }
 function nextExercise() { const t = state.tr; clearInterval(state.trT); t.i++; t.set = 1; t.rep = 0; t.target = 8; t.painHere = null; show('16'); }
-// 19's exercise cards open / close on a tap (an accordion; the first opens by default)
+// 19's exercise card → its details in a FLOATING POPOVER above it (one at a time; ✕ / a tap outside / Esc / the card again close it)
+function closePops() { $$('section[data-id="19"] .sum-ex').forEach(c => { c.classList.remove('open'); c.style.borderColor = ''; c.querySelector('.sum-pop').style.display = 'none'; const a = c.querySelector('.sum-arrow'); a.textContent = '▼'; a.style.background = 'var(--card2)'; a.style.color = 'var(--muted)'; c.querySelector('.sum-head').setAttribute('aria-expanded', 'false'); }); }
 sec('19').addEventListener('click', (e) => {
-  const h = e.target.closest('.sum-head'); if (!h) return; const c = h.closest('.sum-ex'); const open = !c.classList.contains('open');
-  c.classList.toggle('open', open); c.querySelector('.sum-body').style.display = open ? 'flex' : 'none';
-  c.querySelector('.sum-arrow').textContent = open ? '▲' : '▼'; h.setAttribute('aria-expanded', String(open));
+  if (e.target.closest('.sum-x')) return closePops();
+  if (e.target.closest('.sum-pop')) return;
+  const h = e.target.closest('.sum-head'); if (!h) return closePops();
+  const c = h.closest('.sum-ex'); const was = c.classList.contains('open'); closePops(); if (was) return;
+  c.classList.add('open'); c.style.borderColor = 'rgba(56,189,248,.6)'; c.querySelector('.sum-pop').style.display = 'block';
+  const a = c.querySelector('.sum-arrow'); a.textContent = '▲'; a.style.background = 'rgba(56,189,248,.18)'; a.style.color = 'var(--sky)'; h.setAttribute('aria-expanded', 'true');
+  const scr = sec('19').querySelector('.screen'); const pop = c.querySelector('.sum-pop'); const top = pop.getBoundingClientRect().top - scr.getBoundingClientRect().top;
+  if (top < 40) scr.scrollBy({ top: top - 50, behavior: 'smooth' });   // the popover always in view
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
+state.watch = false;
+$$('[data-watch]').forEach(b => b.addEventListener('click', () => { state.watch = !state.watch; b.classList.toggle('cur', state.watch); b.textContent = state.watch ? 'שעון מחובר ✓' : 'אין שעון מחובר'; toast(state.watch ? 'שעון מחובר — קלוריות בסיכום' : 'אין שעון — בלי קלוריות'); if (document.querySelector('section.cur')?.dataset.id === '19') renderSummary19(); }));
 function renderSummary19() {
   if (!state.session) return;
-  sec('19').querySelector('.screen').innerHTML = SUMMARY_VIEW(SUMMARY_DATA(state.session, state.painLog || []));
+  const data = SUMMARY_DATA(state.session, state.painLog || []);
+  const nm = (sec('04').querySelector('.input')?.textContent || '').trim().split(' ')[0];   // the first name from the details (04)
+  sec('19').querySelector('.screen').innerHTML = SUMMARY_VIEW({ ...data, name: nm || '', watch: state.watch, kcal: Math.round(data.minutes * 7 + data.exercises.reduce((a, e) => a + e.repsActual, 0) * 0.5) });
   sec('19').querySelector('.screen').scrollTop = 0;
 }
 for (const id of ['15', '16', '18', '18d']) sec(id).addEventListener('click', (e) => {
