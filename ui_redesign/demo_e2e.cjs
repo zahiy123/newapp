@@ -216,7 +216,7 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await waitCur('18'); await p.locator('section.cur .rest-skip').click(); await waitCur('18d');
   log.push('  ex 3 → 18d: "' + (await p.evaluate(() => document.querySelector('section.cur .done-next').textContent)) + '"');
   await p.locator('section.cur .done-next').click(); await waitCur('19');
-  const s19 = () => p.evaluate(() => { const s = document.querySelector('section.cur'); return s.querySelector('.sum-title').textContent + ' [' + s.querySelector('.sum-badge').textContent + '] | tiles: ' + [...s.querySelectorAll('.sum-stats .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' · ') + ' | "דרוש חיבור לשעון": ' + s.textContent.includes('דרוש חיבור לשעון'); });
+  const s19 = () => p.evaluate(() => { const s = document.querySelector('section.cur'); return s.querySelector('.sum-title').textContent + ' | badge: ' + !!s.querySelector('.sum-badge') + ' | tiles: ' + [...s.querySelectorAll('.sum-stats .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' · ') + ' | "דרוש חיבור לשעון": ' + s.textContent.includes('דרוש חיבור לשעון'); });
   log.push('  19: ' + (await s19()));
   log.push('    the phone: ' + (await p.evaluate(() => { const ph = document.querySelector('section.cur .phone'); const sc = ph.querySelector('.screen'); return Math.round(ph.getBoundingClientRect().height) + 'px (scrolls: ' + (sc.scrollHeight > sc.clientHeight) + ')'; })));
   log.push('    order: ' + (await p.evaluate(() => [...document.querySelector('section.cur .screen').children].map(x => x.matches('h2') ? x.textContent : x.classList.contains('sum-stats') ? '[tiles]' : x.classList.contains('sum-ex') ? '[ex]' : x.classList.contains('sum-coach-card') ? '[coach]' : x.classList.contains('sum-warm') ? '[warm-up pain]' : x.querySelector && x.querySelector('.sum-title') ? '[title]' : '').filter(Boolean).join(' → '))));
@@ -252,6 +252,16 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .ph-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → the warm-up figure: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-fig circle[r="34"]') ? 'seated (a wheel)' : 'standing')));
   await via('none', 'כדורגל', '(no limitation, football)');
   await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(100);
+  // 20 — the clinician page (the bar's "המטפל שלי")
+  await p.locator('[data-jump="09"]').click(); await p.locator('section.cur .tabscroll .track > div', { hasText: 'המטפל שלי' }).click(); await p.waitForTimeout(100); await step('home bar "המטפל שלי"');
+  log.push('  20: ' + (await p.evaluate(() => { const s = document.querySelector('section.cur'); return s.querySelector('h1').textContent + ' | ' + s.querySelector('.ct-who').innerText.split(String.fromCharCode(10)).join(' ') + ' | notes ' + s.querySelectorAll('.ct-notes .row .chip').length + ' | exercises ' + s.querySelectorAll('.ct-ex > .col').length + ' | actions: ' + [...s.querySelectorAll('.ct-actions b')].map(b => b.textContent).join(', ') + ' | "דמו" tags: ' + [...s.querySelectorAll('.chip')].filter(c => c.textContent === 'דמו').length + ' | bar on: ' + s.querySelector('.tabscroll .on').textContent; })));
+  const sheet = () => p.evaluate(() => { const s = document.querySelector('section.cur .ct-sheet'); return s.style.display === 'none' ? 'closed' : s.innerText.split(String.fromCharCode(10)).slice(0, 4).join(' | '); });
+  await p.locator('section.cur .ct-shared').click(); log.push('    מה המטפל רואה → ' + (await sheet()));
+  await p.locator('section.cur .ct-audit').click(); log.push('    מי צפה ומתי → ' + (await sheet()));
+  await p.locator('section.cur .ct-msg').click(); log.push('    שלח הודעה → "' + (await toast()) + '"');
+  await p.locator('section.cur .ct-unlink').click(); log.push('    ניתוק → ' + (await sheet())); await p.locator('section.cur .ct-unlink-yes').click(); log.push('    כן, לנתק → "' + (await toast()) + '" | ' + (await p.evaluate(() => document.querySelector('section.cur .card b').textContent)));
+  await p.locator('section.cur .ct-relink').click(); log.push('    המשך (קוד) → "' + (await toast()) + '"');
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'המטפל שלי' }).click(); log.push('    bar "המטפל שלי" again → "' + (await toast()) + '"');
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });
   console.log(log.join('\n')); console.log('errors', errors.length, errors.slice(0, 3));
