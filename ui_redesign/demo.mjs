@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST } from './build.mjs';
-import { trackOfChoice, isSportTrack, goalFlow, sportGoalQ, NON_SPORT } from './goalsFor.mjs';
+import { trackOfChoice, isSportTrack, goalFlow, aimPresets, speedLabel, rehabGoals, musclesFor, NON_SPORT, WHEELCHAIR_SPORTS } from './goalsFor.mjs';
 import { parseLimit } from './limitParse.mjs';
 import { sportsFor, LABEL } from './eligibility.mjs';
 
@@ -22,7 +22,7 @@ export const WIRES = [
   ['06', 'מאשר', 'go:06p'],
   ['06p', 'שמור', 'go:07'], ['06', 'דווח על טעות', 'modal:report'],
   ['07', 'המשך', 'goals:start'],
-  ['08c', 'המשך', 'go:08d'],
+  ['08c', 'המשך', 'goals:afterMuscles'], ['08r', 'המשך', 'goals:afterRehab'],
   ['08h', 'המשך לתוכנית האימונים שלי', 'go:09'],
   ['09', 'התחל אימון', 'go:10'], ['09', 'לתוכנית האימונים המלאה', 'stub:עמוד "אימונים" (11) עוד לא בנוי'],
   ['10', 'יאללה, בונים את האימון של היום', 'stub:מסכי האימון (12 עד 19) עוד לא בנויים'],
@@ -47,7 +47,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 
 | 10 | "דווח על טעות" היה stub | באפליקציה אין טופס דיווח על טעות בסריקה; יש רק "סריקה חוזרת" | **ב-preview:** חלון עם מה שהסריקה זיהתה כרגע, תיאור המגבלה **בטקסט חופשי** עם פיענוח מקומי ותצוגה של מה שהובן (ברור / לא ברור, ואז לבדיקה), עזר ניידות, איפוס, טקסט חופשי, "שמור והחל" / "סריקה חוזרת" / "ביטול", ושורת התייחסות ב-06. ⚠ ביישום: באפליקציה הממצאים מגיעים **רק** מהסריקה; תיקון ידני שמשנה אותם (והענפים שנגזרים מהם) דורש החלטה שלך ומקום לשמור את הדיווח. הפיענוח בדמו הוא רשימת מילים מקומית; ביישום אפשר מודל שפה, אבל עם אישור ובדיקה |
 
-| 11 | שאלון המטרות היה זהה לכל בחירה | המטרות נקבעות לפי המסלול (trackGoals.js): ענף: מהירות / כוח מתפרץ / טכניקה / זריזות (לענפים מותאמים: שיווי משקל וליבה, פלג גוף עליון); כושר: כוח / סיבולת / ניידות; שיקום: חיזוק ממוקד / יציבות / טווח תנועה; שיקום + ענף: מטרות השיקום + "שילוב כלי הענף בשיקום" | **ב-preview (22.12):** כושר כללי ושיקום בלבד: בלי שיפור טכניקה ובלי מטרה ענפית. ענף ממשי ושיקום עם ענף: שיפור טכניקה + שאלה ענפית חדשה (08s). ⚠ השאלון בדמו עדיין שש המטרות הכלליות; ביישום להשתמש ברשימות של trackGoals |
+| 11 | שאלון המטרות היה זהה לכל בחירה | המטרות נקבעות לפי המסלול (trackGoals.js): ענף: מהירות / כוח מתפרץ / טכניקה / זריזות; כושר: כוח / סיבולת / ניידות; שיקום: חיזוק ממוקד / יציבות / טווח תנועה; שיקום + ענף: מטרות השיקום + "שילוב כלי הענף בשיקום" | **ב-preview (22.12):** ענף ממשי: טכניקה + **כוח מתפרץ** (08x). שיקום עם ענף: טכניקה בענף + **מטרות השיקום** (08r) כולל "שילוב תנועות ה<ענף> בשיקום". שיקום בלבד: מטרות השיקום. כושר כללי: **"עלייה במסת שריר או חיטוב" ראשונה** (08m; מסת שריר: בלי שאלת ירידה במשקל; חיטוב: ירידה במשקל מסומנת), בלי טכניקה, והכוח הרגיל נשמר. ענפי כיסא גלגלים: **"מהירות עם הכיסא גלגלים"**. "כל הגוף" בשרירים מסמן את כל הקבוצות שהגוף יכול לאמן (כמו getAvailableMuscleGroups), עם שינוי ידני. **הוסר:** 08s ("מה ש<ענף> דורש") ורשימות המטרות לפי ענף מסוים. ⚠ ביישום: באפליקציה אין שאלה על מסת שריר / חיטוב, ואין "מהירות עם הכיסא" (שינוי ב-trackGoals.js, באישור) |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -57,10 +57,11 @@ export const BAR_STUBS = { 'אימונים': 'עמוד "אימונים" (11)', '
 export const OTHER_STUBS = [['06', 'דווח על טעות → "שלח"', 'חלון אמיתי: תיקון הבעיה מעדכן את הסימולציה המקומית (06 / 06p / 07 / 08a) ושורת התייחסות ב-06; שום דבר לא נשלח לשרת'], ['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
 
 // the goals questionnaire: yes / no → the next screen; strength yes → the muscles
-const WIZARD = { '08a': ['technique', '08s'], '08s': ['sportGoal', '08b'], '08b': ['strength', '08d'], '08d': ['aerobic', '08e'], '08e': ['weightLoss', '08f'], '08f': ['speed', '08g'], '08g': ['flexibility', '08h'] };
-const GOAL_HE = { technique: ['🎯', 'שיפור טכניקה'], sportGoal: ['🏅', 'מטרה ענפית'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
+const WIZARD = { '08a': ['technique'], '08x': ['power'], '08b': ['strength'], '08d': ['aerobic'], '08e': ['weightLoss'], '08f': ['speed'], '08g': ['flexibility'] };
+const GOAL_HE = { aim: ['🎚️', 'מסת שריר או חיטוב'], technique: ['🎯', 'שיפור טכניקה'], power: ['🚀', 'כוח מתפרץ'], rehab: ['🏥', 'מטרות השיקום'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
+const SCREEN_GOAL = { '08m': 'aim', '08a': 'technique', '08x': 'power', '08r': 'rehab', '08b': 'strength', '08d': 'aerobic', '08e': 'weightLoss', '08f': 'speed', '08g': 'flexibility' };
 
-const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08a', '08s', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '09', '10'];
+const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '09', '10'];
 const pages = ORDER.map(id => PAGES.find(p => p.id === id)).filter(Boolean);
 
 const css = readFileSync(join(here, 'kit.css'), 'utf8');
@@ -87,13 +88,14 @@ ${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}<
 ${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
-const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)};
-const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null, track: 'sport', rehabSport: null };
+const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)}; const SCREEN_GOAL = ${JSON.stringify(SCREEN_GOAL)};
+const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), aim: null, rehab: new Set(['חיזוק שרירים ממוקד', 'יציבות ושיווי משקל']), sim: 'dani', sport: null, track: 'sport', rehabSport: null };
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
 const SPORT_LIST = ${SPORT_LIST.toString()};
-const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const sportGoalQ = ${sportGoalQ.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
+const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
+const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
 let toastT = 0;
@@ -110,7 +112,7 @@ function show(id, push = true) {
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
-function act(a) { if (a === 'goals:start') return startGoals(); if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
+function act(a) { if (a === 'goals:start') return startGoals(); if (a === 'goals:afterMuscles') return show(nextOf('08b')); if (a === 'goals:afterRehab') { state.answers.rehab = state.rehab.size > 0; return show(nextOf('08r')); } if (a === 'modal:report') return openReport(); if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
 // wire the taps by their text (the screens are the mockups' own markup)
 for (const [id, text, a] of WIRES) {
   const s = sec(id); if (!s) continue;
@@ -126,22 +128,51 @@ $$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('c
 
 const same = $$('section[data-id="10"] .opt')[0]; if (same) same.addEventListener('click', () => { same.classList.toggle('on'); toast(same.classList.contains('on') ? 'הבחירות של הפעם הקודמת מולאו' : 'בחר מחדש'); });
 // the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
-const nextOf = (id) => { const f = goalFlow(state.track); const i = f.indexOf(id === '08c' ? '08b' : id); return f[i + 1] || '08h'; };
+const flowNow = () => goalFlow(state.track, state.aim);
+const nextOf = (id) => { const f = flowNow(); const i = f.indexOf(id === '08c' ? '08b' : id); return f[i + 1] || '08h'; };
+$$('section[data-id="08m"] [data-aim]').forEach(o => o.addEventListener('click', () => {
+  $$('section[data-id="08m"] [data-aim]').forEach(x => x.classList.toggle('on', x === o)); state.aim = o.dataset.aim; state.answers.aim = true;
+  delete state.answers.weightLoss; Object.assign(state.answers, aimPresets(state.aim)); show(nextOf('08m'));
+}));
+function syncRehab() {
+  const box = sec('08r').querySelector('.r8-list'); const sp = goalSport();
+  const list = rehabGoals(state.track, state.track === 'rehab_sport' && sp ? LABEL[sp][1] : null);
+  for (const t of [...state.rehab]) if (!list.includes(t)) state.rehab.delete(t);
+  box.innerHTML = list.map((t, i) => '<div class="g8-row ' + (state.rehab.has(t) ? 'on' : '') + '"><span class="ico">' + ['💪', '⚖️', '🔄', '🏅'][i] + '</span><span>' + t + '</span><span class="box">✓</span></div>').join('');
+  const n = state.rehab.size; sec('08r').querySelector('.wz-auto').textContent = n ? 'נבחרו ' + n + ' מטרות שיקום' : 'בחר לפחות מטרה אחת, או המשך';
+}
+sec('08r').querySelector('.r8-list').addEventListener('click', (e) => { const r = e.target.closest('.g8-row'); if (!r) return; const t = r.children[1].textContent.trim(); if (state.rehab.has(t)) state.rehab.delete(t); else state.rehab.add(t); syncRehab(); });
 for (const [id, [goal]] of Object.entries(WIZARD)) {
   const s = sec(id); if (!s) continue;
   s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : nextOf(id)); });
   s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(nextOf(id)); });
 }
 $$('.wz-back').forEach(b => { b.dataset.tap = 'back'; b.addEventListener('click', back); });
-function syncMuscles() { $$('section[data-id="08c"] .g8-row').forEach(r => r.classList.toggle('on', state.muscles.has(r.children[1].textContent.trim()))); countMuscles(); }
+function syncMuscles() {
+  const can = musclesFor(state.cur && state.cur.body); for (const t of [...state.muscles]) if (!can.includes(t)) state.muscles.delete(t);
+  $$('section[data-id="08c"] .g8-row').forEach(r => { const t = r.children[1].textContent.trim(); r.style.display = can.includes(t) ? '' : 'none'; r.classList.toggle('on', state.muscles.has(t)); });
+  countMuscles();
+}
 function countMuscles() { const n = state.muscles.size; const t = $$('section[data-id="08c"] .wz-auto')[0]; if (t) t.textContent = n ? 'נבחרו ' + n + ' קבוצות שרירים' : 'בחר לפחות קבוצה אחת'; }
-$$('section[data-id="08c"] .g8-row').forEach(r => r.addEventListener('click', () => { const t = r.children[1].textContent.trim(); state.muscles.has(t) ? state.muscles.delete(t) : state.muscles.add(t); syncMuscles(); }));
+$$('section[data-id="08c"] .g8-row').forEach(r => r.addEventListener('click', () => {
+  // "כל הגוף" marks every group this body can train; each can still be changed by hand (all marked again → "כל הגוף" on)
+  const t = r.children[1].textContent.trim(); const can = musclesFor(state.cur && state.cur.body); const parts = can.filter(x => x !== 'כל הגוף');
+  if (t === 'כל הגוף') { if (state.muscles.has(t)) state.muscles.clear(); else can.forEach(x => state.muscles.add(x)); }
+  else { if (state.muscles.has(t)) state.muscles.delete(t); else state.muscles.add(t); if (parts.every(x => state.muscles.has(x))) state.muscles.add('כל הגוף'); else state.muscles.delete('כל הגוף'); }
+  syncMuscles();
+}));
 function renderSummary() {
   const box = $$('section[data-id="08h"] .card')[0]; if (!box) return;
-  const flowGoals = goalFlow(state.track).map(id => WIZARD[id][0]);
-  const rows = Object.entries(GOAL_HE).filter(([k]) => flowGoals.includes(k)).map(([k, [e, t]]) => { const on = state.answers[k] === true; return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + (on ? '✓ כן' : (k in state.answers ? 'לא' : '—')) + '</span></div>'; }).join('');
-  const m = state.answers.strength ? '<div class="divider" style="margin:4px 0"></div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span>' + ([...state.muscles].map(x => '<span class="chip lime">' + x + '</span>').join('') || '<span class="tiny">לא נבחרו</span>') + '</div>' : '';
-  box.innerHTML = rows + m;
+  const ids = flowNow().slice(); if (state.track === 'fitness' && !ids.includes('08e') && 'weightLoss' in state.answers) ids.push('08e');
+  const AIM_HE = { mass: 'עלייה במסת שריר', tone: 'חיטוב', none: 'אף אחד מהם' };
+  const rows = Object.keys(GOAL_HE).filter(k => ids.some(id => SCREEN_GOAL[id] === k)).map(k => {
+    const e = GOAL_HE[k][0]; const t = k === 'speed' ? speedLabel(goalSport()) : GOAL_HE[k][1];
+    const v = k === 'aim' ? (AIM_HE[state.aim] || '—') : k === 'rehab' ? (state.rehab.size ? state.rehab.size + ' נבחרו' : 'לא') : state.answers[k] === true ? '✓ כן' : (k in state.answers ? 'לא' : '—');
+    const on = k === 'aim' ? (state.aim && state.aim !== 'none') : k === 'rehab' ? state.rehab.size > 0 : state.answers[k] === true;
+    return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + v + '</span></div>';
+  }).join('');
+  const chips = (label, set) => '<div class="divider" style="margin:4px 0"></div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">' + label + '</span>' + ([...set].map(x => '<span class="chip lime">' + x + '</span>').join('') || '<span class="tiny">לא נבחרו</span>') + '</div>';
+  box.innerHTML = rows + (state.answers.strength ? chips('שרירים לחיזוק:', state.muscles) : '') + (ids.includes('08r') && state.rehab.size ? chips('בשיקום:', state.rehab) : '');
 }
 // the scan: the bar fills, the timer counts down → the result
 let scanT = 0;
@@ -170,20 +201,26 @@ function applyScan(key, fix) {
 // the sport the goals talk about: the chosen sport, or (rehab with a sport) the sport picked for the rehab
 function goalSport() { return state.track === 'rehab_sport' ? state.rehabSport : state.sport; }
 function syncSportQuestion() {
-  const sp = goalSport(); if (!sp || !LABEL[sp]) return;
+  const sp = goalSport();
+  // speed: "speed with the wheelchair" in a wheelchair sport
+  const sq = sec('08f').querySelector('.wz-q'); if (sq) sq.textContent = 'האם אחת המטרות שלך היא ' + speedLabel(sp) + '?';
+  const sh = sec('08f').querySelector('.wz-hint'); if (sh) sh.textContent = WHEELCHAIR_SPORTS.includes(sp) ? 'האצות, עצירות וסיבובים עם הכיסא' : 'זריזות, תגובה ושינויי כיוון';
+  syncRehab();
+  if (!sp || !LABEL[sp]) return;
   const q = sec('08a').querySelector('.wz-q'); if (q) q.textContent = 'האם אתה רוצה שיפור טכניקה ב' + LABEL[sp][1] + '?';
-  const [sq, sh] = sportGoalQ(sp, LABEL[sp][1], state.track); const s8 = sec('08s'); s8.querySelector('.wz-q').textContent = sq; s8.querySelector('.wz-hint').textContent = sh;
+  const p = sec('08x').querySelector('.wz-q'); if (p) p.textContent = 'האם אתה רוצה לשפר כוח מתפרץ ב' + LABEL[sp][1] + '?';
 }
 function syncProgress(id) {
-  const f = goalFlow(state.track); const total = f.length;
+  const f = flowNow(); const total = f.length;
   const n = id === '08h' ? total : id === '08c' ? f.indexOf('08b') + 1 : f.indexOf(id) + 1; if (n < 1) return;
   const s = sec(id); const bar = s.querySelector('.wz-prog i'); if (bar) bar.style.width = Math.round(n / total * 100) + '%';
-  const meta = s.querySelectorAll('.wz-meta span')[1]; if (meta && !['08c', '08h'].includes(id)) meta.textContent = 'שאלה ' + n + ' מתוך ' + total;
+  const meta = s.querySelectorAll('.wz-meta span')[1]; if (meta && !['08c', '08h', '08r'].includes(id)) meta.textContent = 'שאלה ' + n + ' מתוך ' + total;
 }
 function startGoals() {
   if (state.track === 'rehab_sport' && !state.rehabSport) { toast('בחר באיזה ענף לשלב בשיקום'); sec('07').querySelector('.rs-pick').scrollIntoView({ block: 'center' }); return; }
-  const keep = goalFlow(state.track).map(id => WIZARD[id][0]); for (const k of Object.keys(state.answers)) if (!keep.includes(k)) delete state.answers[k];
-  syncSportQuestion(); show(goalFlow(state.track)[0]);
+  if (state.track !== 'fitness') state.aim = null;
+  const keep = goalFlow(state.track).map(id => SCREEN_GOAL[id]).concat(state.track === 'fitness' ? ['weightLoss'] : []); for (const k of Object.keys(state.answers)) if (!keep.includes(k)) delete state.answers[k];
+  syncSportQuestion(); show(flowNow()[0]);
 }
 sec('07').querySelector('.sport-list').addEventListener('click', (e) => {
   const rs = e.target.closest('[data-rs]');

@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { parseLimit } from './limitParse.mjs';
-import { goalFlow, sportGoalQ, NON_SPORT } from './goalsFor.mjs';
+import { AIMS, rehabGoals } from './goalsFor.mjs';
 import { sportsFor, LABEL, DEMO } from './eligibility.mjs';   // the sport page: only what the trainee CAN do (the app's own rules)
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -281,9 +281,10 @@ export const PAGES = [
   // The goals = the app's own six (sportLogic.js GOALS; he.json labels); a goal the body cannot train is skipped (not shown).
   ...[
     // (the sport he already chose on page 07 — the same source: the first sport he can do, selected there)
-    // a REAL sport or rehab WITH a sport → technique + the sport goal (08s); general fitness / rehab only → they are skipped (goalsFor.mjs)
+    // a REAL sport → technique + explosive power (08x); rehab WITH a sport → technique + the rehab goals (08r); general fitness →
+    // 'muscle mass or toning' first (08m); rehab only → the rehab goals; a wheelchair sport → 'speed with the wheelchair' (goalsFor.mjs)
     ['08a', 'technique', '🎯', `האם אתה רוצה שיפור טכניקה ב${LABEL[sportsFor(DEMO)[0]][1]}?`, 'דיוק, תזמון ותנועה נכונה בענף שלך', 1],
-    ['08s', 'sportGoal', '🏅', sportGoalQ(sportsFor(DEMO)[0], LABEL[sportsFor(DEMO)[0]][1], 'sport')[0], sportGoalQ(sportsFor(DEMO)[0], LABEL[sportsFor(DEMO)[0]][1], 'sport')[1], 2],
+    ['08x', 'power', '🚀', `האם אתה רוצה לשפר כוח מתפרץ ב${LABEL[sportsFor(DEMO)[0]][1]}?`, 'האצות, קפיצות ותנועות חזקות ומהירות', 2],
     ['08b', 'strength', '💪', 'האם אחת המטרות שלך היא כוח?', 'ב"כן" נבחר יחד אילו קבוצות שרירים לחזק', 3],
     ['08d', 'aerobic', '🫁', 'האם אחת המטרות שלך היא כושר אירובי?', 'סיבולת, נשימה ויכולת להחזיק לאורך זמן', 4],
     ['08e', 'weightLoss', '⚖️', 'האם אחת המטרות שלך היא ירידה במשקל?', 'אימונים שמעלים את ההוצאה האנרגטית', 5],
@@ -301,6 +302,32 @@ export const PAGES = [
     <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
     <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div>` })),
 
+  // 08m — GENERAL FITNESS ONLY, the first question: muscle mass or toning — it steers the next ones (mass → no weight-loss
+  // question; toning → weight loss is part of it); the regular strength question stays
+  { id: '08m', name: 'מטרות — מסת שריר או חיטוב', flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
+    ${steps(4)}
+    ${wizTop(1, 6)}
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🎚️</div>
+      <div class="wz-q">עלייה במסת שריר או חיטוב?</div>
+      <div class="wz-hint">התשובה מכוונת את השאלות הבאות</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="col wz-aims" style="gap:10px" dir="rtl">${AIMS.map(([k, e, t], i) => `<div class="opt ${i === 0 ? 'on' : ''}" data-aim="${k}" style="height:58px"><div class="ic">${e}</div><div><b>${t}</b></div></div>`).join('')}</div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div>` },
+
+  // 08r — REHAB goals (rehab only / rehab with a sport — the app's REHAB_GOALS; with a sport: + the sport's movements in rehab)
+  { id: '08r', name: 'מטרות — שיקום', flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
+    ${steps(4)}
+    ${wizTop(2, 7, 'מטרות השיקום')}
+    <div dir="rtl"><div class="wz-q" style="text-align:right;font-size:22px">מה חשוב לך בשיקום?</div><div class="sub">ניתן לבחור כמה</div></div>
+    <div class="g8-list r8-list" dir="rtl">
+      ${rehabGoals('rehab_sport', LABEL[sportsFor(DEMO)[0]][1]).map((t, i) => `<div class="g8-row ${i !== 2 ? 'on' : ''}"><span class="ico">${['💪', '⚖️', '🔄', '🏅'][i]}</span><span>${t}</span><span class="box">✓</span></div>`).join('')}
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך</div>
+    <div class="wz-auto">נבחרו 3 מטרות שיקום</div>` },
+
   { id: '08c', name: 'מטרות — קבוצות שרירים', flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
     ${steps(4)}
     ${wizTop(3, 7, 'כוח · בחירת שרירים')}
@@ -317,7 +344,7 @@ export const PAGES = [
     ${wizTop(7, 7, 'סיכום')}
     <div dir="rtl"><h1>המטרות שלך</h1><div class="sub">אפשר לחזור ולשנות כל תשובה</div></div>
     <div class="card col" style="gap:8px" dir="rtl">
-      ${[['🎯', 'שיפור טכניקה', 1], ['🏅', 'מטרה ענפית', 1], ['💪', 'כוח', 1], ['🫁', 'כושר אירובי', 0], ['⚖️', 'ירידה במשקל', 0], ['⚡', 'מהירות', 1], ['🤸', 'גמישות', 0]]
+      ${[['🎯', 'שיפור טכניקה', 1], ['🚀', 'כוח מתפרץ', 1], ['💪', 'כוח', 1], ['🫁', 'כושר אירובי', 0], ['⚖️', 'ירידה במשקל', 0], ['⚡', 'מהירות', 1], ['🤸', 'גמישות', 0]]
         .map(([e, t, on]) => `<div class="wz-sum ${on ? 'on' : ''}"><span class="e">${e}</span><span>${t}</span><span class="v">${on ? '✓ כן' : 'לא'}</span></div>`).join('')}
       <div class="divider" style="margin:4px 0"></div>
       <div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span><span class="chip lime">פלג גוף תחתון</span><span class="chip lime">ליבה</span></div>
