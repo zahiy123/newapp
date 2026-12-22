@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { parseLimit } from './limitParse.mjs';
 import { AIMS, rehabGoals } from './goalsFor.mjs';
 import { planFor } from './planFor.mjs';
+import { checkinFor } from './checkinFor.mjs';
 import { sportsFor, LABEL, DEMO } from './eligibility.mjs';   // the sport page: only what the trainee CAN do (the app's own rules)
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -179,6 +180,19 @@ export function PLAN_VIEW(plan) {
 }
 export const DEMO_PLAN_INPUT = { track: 'sport', sport: 'footballAmputee', sportName: 'כדורגל קטועים', goals: ['technique', 'power', 'strength', 'weightLoss', 'flexibility'],
   muscles: ['פלג גוף תחתון', 'ליבה'], aid: 'קביים', limitSummary: 'קטיעה ברגל שמאל מתחת לברך.', body: DEMO, days: 3, place: 'בית' };
+
+// ---------- page 10b — the check-in's step 2 "הכנה לאימון" (the app's DailyCheckIn step 2): where (from 10, changeable), the ball
+// (ball sports only — never rehab only / general fitness), the aids today (by the body — checkinFor.mjs), who coaches; "התחל אימון" ----------
+export function CK_VIEW(q, place = 'בית', ball = true, coach = 'מאמן') {
+  const seg = (opts, on, cls) => '<div class="seg ' + cls + '">' + opts.map(o => '<div class="' + (o === on ? 'on' : '') + '">' + o + '</div>').join('') + '</div>';
+  return '<div class="row between"><h1>הכנה לאימון</h1><span class="chip">2/2</span></div><div class="sub">האימון של היום נבנה בדיוק לפי התשובות האלה</div>'
+    + '<div class="card col" style="gap:10px"><b>📍 איפה מתאמנים היום?</b>' + seg(['בית', 'חצר', 'מגרש', 'חדר כושר'], place, 'ck-place') + '</div>'
+    + (q.ball ? '<div class="card col" style="gap:10px"><b>⚽ יש כדור זמין היום?</b>' + seg(['כן', 'לא'], ball ? 'כן' : 'לא', 'ck-ball') + '</div>' : '')
+    + (q.aids ? '<div class="card col" style="gap:10px"><b>🦯 עם איזה עזרים אנחנו היום?</b>' + seg(q.aids, q.pick, 'ck-aid')
+      + '<div class="tiny ck-note" style="color:var(--amber);' + (q.notes[q.pick] ? '' : 'display:none') + '">' + (q.notes[q.pick] || '') + '</div></div>' : '')
+    + '<div class="card col" style="gap:10px"><b>🎽 מי מאמן אותך?</b>' + seg(['מאמן', 'מאמנת', 'בלי דמות'], coach, 'ck-coach') + '</div>'
+    + '<div style="flex:1"></div><div class="cta ck-start">▶ התחל אימון</div><span class="link ck-back" style="text-align:center">→ חזרה</span>';
+}
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
@@ -401,11 +415,11 @@ export const PAGES = [
     <div class="row between"><h1>צ׳ק-אין להיום</h1><span class="chip">1/2</span></div>
     <div class="opt on" style="padding:11px 14px"><span>✓</span><b>כמו בפעם הקודמת</b><span class="tiny" style="margin-inline-start:auto">בית · כדור · קביים</span></div>
     <div class="card col" style="gap:10px"><b>איפה מתאמנים היום?</b><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
-    <div class="card col" style="gap:10px"><b>יש כדור זמין היום?</b><div class="seg"><div class="on">כן</div><div>לא</div></div></div>
-    <div class="card col" style="gap:10px"><b>איך אתה מתאמן היום?</b><div class="seg"><div class="on">קביים</div><div>פרוטזה</div></div></div>
-    <div class="card col" style="gap:10px"><b>מי מאמן אותך היום?</b><div class="seg"><div class="on">מאמן</div><div>מאמנת</div><div>בלי דמות</div></div></div>
     <div style="flex:1"></div>
-    <div class="cta">יאללה, בונים את האימון של היום</div>` },
+    <div class="cta">יאללה לאימון של היום</div>` },
+
+  // 10b — the check-in's step 2 (the shot: the owner's body — amputee football on crutches)
+  { id: '10b', name: 'הכנה לאימון', flow: 'אימונים', bar: false, body: CK_VIEW(checkinFor({ track: 'sport', sport: 'footballAmputee', body: DEMO, aid: 'קביים' })) },
 ];
 
 { const r7 = PAGES.find(p => p.id === '07r'); const seven = PAGES.find(p => p.id === '07'); r7.body = seven.body.replace(SPORT_LIST(sportsFor(DEMO), 'קביים', sportsFor(DEMO)[0], LABEL), SPORT_LIST(sportsFor(DEMO), 'קביים', 'rehab_sport', LABEL)) + RS_MODAL(sportsFor(DEMO), LABEL, true, 'footballAmputee'); }

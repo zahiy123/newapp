@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW } from './build.mjs';
+import { checkinFor } from './checkinFor.mjs';
 import { planFor } from './planFor.mjs';
 import { trackOfChoice, isSportTrack, goalFlow, aimPresets, speedLabel, rehabGoals, musclesFor, NON_SPORT, WHEELCHAIR_SPORTS } from './goalsFor.mjs';
 import { parseLimit } from './limitParse.mjs';
@@ -26,7 +27,7 @@ export const WIRES = [
   ['08c', 'המשך', 'goals:afterMuscles'], ['08r', 'המשך', 'goals:afterRehab'],
   ['08h', 'המשך לתוכנית האימונים שלי', 'go:11'],
   ['09', 'התחל אימון', 'go:10'], ['09', 'לתוכנית האימונים המלאה', 'go:11'],
-  ['10', 'יאללה, בונים את האימון של היום', 'stub:מסכי האימון (12 עד 19) עוד לא בנויים'],
+  ['10', 'יאללה לאימון של היום', 'go:10b'],
 ];
 // THE GAPS vs the real app (client/ at HEAD — ProfileGate.jsx, Profile.jsx, ScanFindings.jsx, AnatomicScan.jsx, OnboardingProgress.jsx)
 export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפליקציה האמיתית (client/)
@@ -52,6 +53,8 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 
 | 12 | "המשך לתוכנית האימונים שלי" (08h) הוביל לבית | באפליקציה התוכנית מוצגת בדף הבית (Dashboard.jsx, "/"), עם שבועות וימים. היא נבנית בשרת (Claude, claude.js) ומהקטלוג (planBuilder / equipmentFit), לפי הפרופיל, הסריקה והציוד. אין דף "אימונים" נפרד בסרגל | **ב-preview (22.12):** דף 11 "תוכנית האימונים שלי": סימולציה מקומית (planFor.mjs) לפי הענף / המסלול (07), המטרות (08), עזר הניידות והמגבלה מהסריקה (כולל תיקון ידני או פיענוח, "עודכן לפי הדיווח שלך"), הימים והמקום (06p). כרטיס ליום, ו"התחל אימון" ביום של היום. סרגל הבית בתחתית עם "אימונים" פעיל. ⚠ ביישום: התרגילים יגיעו מהשרת ומהקטלוג, לא מרשימת הדמו; דף "אימונים" נפרד דורש route חדש, באישור |
 
+| 13 | צ'ק-אין במסך אחד (10) עם כל השאלות | באפליקציה החיה (HEAD): מסך אחד (מאמן, סגנון דיבור, מקום, כדור, "איך אתה מתאמן היום") ו"יאללה, בונים את האימון של היום". בגרסה המקומית שלך (לא הועלתה): שני שלבים. שלב 1: מאמן, סגנון, מקום, "המשך"; שלב 2: ציוד, כדור, קביים / פרוטזה, "התחל אימון". הכדור נשאל בענפי כדור **וגם בשיקום + ענף**; העזרים רק לקטוע רגל שלא בכיסא (קביים / פרוטזה) | **ב-preview (22.12):** 10 = "כמו בפעם הקודמת" + איפה מתאמנים + **"יאללה לאימון של היום"**. 10b "הכנה לאימון" (2/2): איפה מתאמנים (מ-10, לשינוי), כדור (רק בענף כדור, **לא בשיקום בלבד ולא בכושר כללי**), **"עם איזה עזרים אנחנו היום?"** לפי הגוף (קטוע רגל: קביים / פרוטזה עם הערת הקביים של האפליקציה; כיסא: יומיומי / ספורט; קטוע יד: עם / בלי פרוטזת יד; בלי מגבלה: לא נשאל), "מי מאמן אותך?" ו"התחל אימון". ⚠ לא בדמו: סגנון הדיבור של המאמן ובחירת הציוד מהשלבים של האפליקציה. כיסא יומיומי / ספורט ופרוטזת יד אינם באפליקציה (שינוי ב-dailyCheckIn.js, באישור) |
+
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
 
@@ -64,7 +67,7 @@ const WIZARD = { '08a': ['technique'], '08x': ['power'], '08b': ['strength'], '0
 const GOAL_HE = { aim: ['🎚️', 'מסת שריר או חיטוב'], technique: ['🎯', 'שיפור טכניקה'], power: ['🚀', 'כוח מתפרץ'], rehab: ['🏥', 'מטרות השיקום'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
 const SCREEN_GOAL = { '08m': 'aim', '08a': 'technique', '08x': 'power', '08r': 'rehab', '08b': 'strength', '08d': 'aerobic', '08e': 'weightLoss', '08f': 'speed', '08g': 'flexibility' };
 
-const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10'];
+const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10', '10b'];
 const pages = ORDER.map(id => PAGES.find(p => p.id === id)).filter(Boolean);
 
 const css = readFileSync(join(here, 'kit.css'), 'utf8');
@@ -96,7 +99,7 @@ const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחת�
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
-const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
+const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
 const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
 const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -113,6 +116,7 @@ function show(id, push = true) {
   syncProgress(id);
   if (id === '08h') renderSummary();
   if (id === '11') renderPlan();
+  if (id === '10b') renderCheckin();
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
@@ -233,6 +237,24 @@ function renderPlan() {
   sec('11').querySelector('.screen').innerHTML = PLAN_VIEW(plan);
 }
 sec('11').addEventListener('click', (e) => { if (e.target.closest('.plan-start')) show('10'); });
+// 10 → 10b: the check-in's step 2, built for THIS trainee (the place from 10; the ball / the aids by the track + the body + the aid)
+function renderCheckin() {
+  const v = state.cur || {}; const q = checkinFor({ track: state.track, sport: goalSport(), body: v.body || {}, aid: v.aid || null });
+  const place = sec('10').querySelector('.seg > .on')?.textContent.trim() || 'בית';
+  state.checkin = { q }; sec('10b').querySelector('.screen').innerHTML = CK_VIEW(q, place);
+}
+sec('10b').addEventListener('click', (e) => {
+  const o = e.target.closest('.seg > div');
+  if (o) { $$(':scope > div', o.parentNode).forEach(x => x.classList.toggle('on', x === o));
+    if (o.parentNode.classList.contains('ck-aid')) { const n = sec('10b').querySelector('.ck-note'); const t = state.checkin.q.notes[o.textContent.trim()]; n.textContent = t || ''; n.style.display = t ? '' : 'none'; }
+    return; }
+  if (e.target.closest('.ck-back')) return back();
+  if (e.target.closest('.ck-start')) {
+    const val = (c) => sec('10b').querySelector('.' + c + ' > .on')?.textContent.trim();
+    state.today = { place: val('ck-place'), ball: val('ck-ball') || null, aid: val('ck-aid') || null, coach: val('ck-coach') };
+    toast('מתחילים: ' + [state.today.place, state.today.ball ? 'כדור: ' + state.today.ball : null, state.today.aid, state.today.coach].filter(Boolean).join(' · ') + ' — מסכי האימון (12 עד 19) עוד לא בנויים');
+  }
+});
 function syncProgress(id) {
   const f = flowNow(); const total = f.length;
   const n = id === '08h' ? total : id === '08c' ? f.indexOf('08b') + 1 : f.indexOf(id) + 1; if (n < 1) return;

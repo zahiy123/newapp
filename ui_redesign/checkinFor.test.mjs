@@ -1,0 +1,14 @@
+import { checkinFor } from './checkinFor.mjs';
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const L = (a, b, c, d) => ({ limbs: { left_leg: { canTrain: a }, right_leg: { canTrain: b }, left_arm: { canTrain: c }, right_arm: { canTrain: d } } });
+const dani = L(false, true, true, true);
+const a = checkinFor({ track: 'sport', sport: 'footballAmputee', body: dani, aid: 'קביים' });
+ok(a.ball && a.aids.join() === 'קביים,פרוטזה' && a.pick === 'קביים', 'amputee football on crutches: the ball + crutches / prosthesis');
+ok(!checkinFor({ track: 'fitness', sport: 'fitness', body: dani, aid: 'קביים' }).ball, 'general fitness: no ball question');
+ok(!checkinFor({ track: 'rehab_only', sport: 'rehab', body: dani }).ball, 'rehab only: no ball question');
+ok(checkinFor({ track: 'rehab_sport', sport: 'footballAmputee', body: dani }).ball, 'rehab with a ball sport: the ball asked');
+const c = checkinFor({ track: 'sport', sport: 'basketballWheelchair', body: { ...L(false, false, true, true), wheelchair: true }, aid: 'כיסא גלגלים' });
+ok(c.aids.join() === 'כיסא יומיומי,כיסא ספורט' && c.pick === 'כיסא ספורט', 'a wheelchair: everyday / sports chair');
+ok(checkinFor({ track: 'sport', sport: 'football', body: L(true, true, true, false) }).aids.join() === 'עם פרוטזת יד,בלי פרוטזה', 'an arm amputee: the arm prosthesis');
+ok(checkinFor({ track: 'sport', sport: 'football', body: L(true, true, true, true) }).aids === null, 'no limitation: the aids not asked');
+ok(checkinFor({ track: 'sport', sport: 'footballAmputee', body: dani, aid: 'פרוטזה' }).pick === 'פרוטזה', 'a prosthesis fix → prosthesis preselected');
