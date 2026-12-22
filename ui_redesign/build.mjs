@@ -182,9 +182,10 @@ export const PAGES = [
 
   // 06p — the REAL profile step after the scan (client ProfileGate step 3 → Profile.jsx, in its order): the five details
   // (editable again) · "מה זיהתה הסריקה" (ScanFindings — read-only, from the scan; + the mobility aid; "משהו לא נכון? סריקה
-  // חוזרת") · skill level · training days · location · equipment · "שמור" → the sport. + "הערות נוספות" — NEW in the preview
-  // (the app has no notes field — a gap, see demo/GAPS.md).
-  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 1130, body: `
+  // חוזרת") · skill level · training days · location · equipment · "שמור" → the sport. + NOTES right under the findings
+  // ("הערות על ממצאי הסריקה או בעיות נוספות" — NEW in the preview; the app has no notes field — a gap, demo/GAPS.md;
+  // not a pain report: pain in training stays the pain window, "כואב לי").
+  { id: '06p', name: 'סיום פרופיל', flow: 'פרופיל', bar: false, tall: 1235, body: `
     ${steps(2)}
     <h1>פרופיל אישי</h1>
     <div class="card col" style="gap:10px">
@@ -202,12 +203,16 @@ export const PAGES = [
       <div class="tiny sf-aid">${SCAN_SIMS.dani.aid ? `עזר ניידות: ${SCAN_SIMS.dani.aid}` : ''}</div>
       <span class="link" style="font-size:13px">משהו לא נכון? סריקה חוזרת</span>
     </div>
+    <div class="card col" style="gap:8px" dir="rtl">
+      <div class="field"><label style="font-size:13px;color:var(--text);font-weight:700">הערות על ממצאי הסריקה או בעיות נוספות <span class="tiny" style="font-weight:400">(לא חובה)</span></label>
+        <div class="input notes" style="height:76px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: פציעה ישנה בכתף שמאל, או משהו שהסריקה לא זיהתה</div></div>
+      <div class="tiny">🚦 זה לא מחליף את חלון הכאב: כאב בזמן אימון מדווחים בכפתור "כואב לי"</div>
+    </div>
     <div class="card col" style="gap:12px">
       <div class="field"><label>רמה בספורט</label><div class="seg"><div>מתחיל</div><div class="on">בינוני</div><div>מתקדם/מקצועי</div></div></div>
       <div class="field"><label>כמה ימי אימון בשבוע?</label><div class="seg"><div>2</div><div class="on">3</div><div>4</div><div>5</div><div>6</div></div></div>
       <div class="field"><label>מקום אימון</label><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
       <div class="field"><label>ציוד זמין</label><div class="row eq" style="flex-wrap:wrap;gap:6px"><span class="chip lime">משקל גוף בלבד</span><span class="chip">משקולות</span><span class="chip lime">גומיות התנגדות</span></div></div>
-      <div class="field"><label>הערות נוספות <span class="tiny">(לא חובה)</span></label><div class="input notes" style="height:76px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: כאב קל בכתף שמאל אחרי אימונים ארוכים</div></div>
     </div>
     <div class="cta">שמור</div>` },
 
