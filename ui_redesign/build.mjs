@@ -284,6 +284,26 @@ export function PAIN_VIEW(zones, p) {
     + '<div class="tiny pm-err" style="color:var(--amber);display:none">בחר כמה כואב לפני השמירה</div>'
     + '<div class="grid2"><div class="cta pm-save" style="height:48px;font-size:16px">שמור</div><div class="btn pm-cancel">ביטול</div></div>');
 }
+// ---------- 18 — THE REST between exercises (the app's rest: a countdown — 60 s, +15 s after a yellow pain report; what was done;
+// the rest's analysis in the app's three kinds ✅ good / 🔧 fix / 🎯 focus — in the app from the AI coach, here a demo text;
+// the next exercise; "דלג על המנוחה ▶"; "כואב לי" / "הפסקה" stay). When the countdown ends the next exercise starts by itself ----------
+export function REST_VIEW(t) {
+  const crutches = t.aid === 'קביים'; const chair = String(t.aid || '').includes('כיסא');
+  const items = [
+    ['✅', 'מה היה טוב', t.pain === 'red' ? 'עצרת בזמן ודיווחת — בדיוק ככה.' : 'שמרת על גב ישר ועל קצב קבוע ברוב החזרות.', '163,230,53'],
+    ['🔧', 'מה לתקן', crutches ? 'הקביים ברוחב הכתפיים, לא צמודים לגוף.' : chair ? 'הבלמים נעולים לפני כל תנועה מהכיסא.' : 'נחיתה רכה יותר, עם ברכיים מעט כפופות.', '245,158,11'],
+    ['🎯', 'בתרגיל הבא', t.next ? 'מתחילים לאט, ומגבירים רק כשהתנועה נקייה.' : 'נשימה עמוקה — סיימנו את התרגילים.', '56,189,248'],
+  ];
+  return '<div class="row between"><span class="chip sky">😮‍💨 מנוחה</span><span class="chip">' + (t.pain === 'red' ? '🚦 התרגיל נעצר' : '✓ ' + (t.reps || 8) + ' מתוך ' + (t.target || 8)) + '</span></div>'
+    + '<div class="tr-title" style="font-size:21px;font-weight:800">מנוחה לפני התרגיל הבא</div>'
+    + '<div class="card col" style="align-items:center;gap:6px;padding:14px"><div class="rest-clock" style="width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:800;border:4px solid var(--sky);box-shadow:0 0 24px rgba(56,189,248,.25)">' + (t.clock || '1:00') + '</div>'
+    + '<div class="tiny">סיימת: <b>' + (t.done || '') + '</b>' + (t.extra ? ' · <span style="color:var(--amber)">עוד 15 שניות אחרי הדיווח על כאב</span>' : '') + '</div></div>'
+    + '<div class="card col rest-debrief" style="gap:8px;padding:12px 14px">' + items.map(([e, h, txt, c]) => '<div><div style="font-size:13px;font-weight:700;color:rgb(' + c + ')">' + e + ' ' + h + '</div><div style="font-size:14px;line-height:1.45">' + txt + '</div></div>').join('')
+    + '<div class="tiny" style="color:var(--faint)">ניתוח המנוחה — באפליקציה מהמאמן החכם; בדמו טקסט לדוגמה</div></div>'
+    + '<div class="card row tr-nextup" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:20px">' + (t.next ? '⏭' : '🏁') + '</span><div class="col" style="gap:2px"><span class="tiny">' + (t.next ? 'התרגיל הבא' : 'אחרי זה') + '</span><b style="font-size:15px">' + (t.next || 'סיום האימון וסיכום') + '</b>' + (t.next ? '<span class="tiny">8 חזרות · לפי הצללית</span>' : '') + '</div></div>'
+    + '<div style="flex:1"></div><div class="cta rest-skip">דלג על המנוחה ▶</div>'
+    + '<div class="grid2"><div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div><div class="btn tr-pause">⏸ הפסקה</div></div>';
+}
 export const DEMO_TRAIN = { exercises: ['מסירות לקיר על קביים', 'שליטה בכדור ברגל המתפקדת', 'בעיטה לשער מעמידה על הקביים'], aid: 'קביים', coach: 'מאמן' };
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
@@ -516,6 +536,8 @@ export const PAGES = [
   // 17 — the pain window open over the exercise (the shot: 5 of 10, the residual limb), and its feedback (17f)
   { id: '17', name: 'כואב לי', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW(painZones({ body: DEMO, aid: 'קביים' }), { level: 5, zone: 'stump' }) },
   { id: '17f', name: 'כואב לי — משוב', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW([], { level: 5, out: painOutcome(5, { target: 8, zone: 'גדם' }) }) },
+  // 18 — the rest between exercises (the shot: after the first exercise, a yellow pain report → +15 s)
+  { id: '18', name: 'מנוחה', flow: 'אימונים', bar: false, body: REST_VIEW({ done: DEMO_TRAIN.exercises[0], next: DEMO_TRAIN.exercises[1], reps: 6, target: 6, clock: '0:52', extra: true, aid: 'קביים' }) },
   // the Ghost toggle's other states (shots only): small (a thumbnail in the camera corner) and large
   { id: '16s', name: 'אימון — צללית קטנה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'small' }) },
   { id: '16l', name: 'אימון — צללית גדולה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'big' }) },
