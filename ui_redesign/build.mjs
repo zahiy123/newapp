@@ -19,7 +19,20 @@ const ICON = {
   'אימונים': '<svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>',
   'המטפל שלי': '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg>',
   'התקדמות': '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg>',
+  'סטטיסטיקות': '<svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/></svg>',
 };
+// (owner 2026-12-22, the home page) the bottom bar SCROLLS sideways (overflow-x + snap) — five items, statistics added;
+// the next item peeks at the far (left) edge with a soft fade, so it is clear there is more; RTL, no mirrored letters
+const tabbarScroll = (on) => `<style>
+  .tabscroll { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+  .tabscroll .track { direction: rtl; display: flex; gap: 2px; height: 100%; align-items: center; padding: 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+  .tabscroll .track::-webkit-scrollbar { display: none; }
+  .tabscroll .track > div { flex: 0 0 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 4px; border-radius: 14px; white-space: nowrap; }
+  .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+</style><div class="tabscroll"><div class="track">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות', 'סטטיסטיקות']
+  .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div></div>`;
 const tabbar = (on) => `<div class="tabbar">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות']
   .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div>`;
 const steps = (now) => `<div class="steps">${['פרטים', 'סריקה', 'פרופיל', 'ספורט', 'מטרות'].map((t, i) => `<div class="${i < now ? 'done' : i === now ? 'now' : ''}">${t}</div>`).join('')}</div>`;
@@ -209,8 +222,8 @@ export const PAGES = [
     <div style="flex:1"></div>
     <div class="cta">המשך לתוכנית האימונים שלי</div>` },
 
-  { id: '09', name: 'בית', flow: 'בית', bar: 'בית', body: `
-    <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>
+  { id: '09', name: 'בית', flow: 'בית', bar: 'בית', scrollBar: true, body: `
+    <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>
       <div class="row"><span class="chip amber">🔥 4 שבועות ברצף</span><div class="bell">🔔</div></div></div>
     <h2><span class="spark">✦</span> הסיכום שלך</h2>
     <div class="card col" style="gap:12px">
@@ -218,7 +231,6 @@ export const PAGES = [
         <div class="col" style="align-items:center;gap:8px"><div class="ring" style="--p:75"><div><b>11</b><span>אימונים</span></div></div><span class="chip lime">3 השבוע · יעד: 4</span></div>
         <div class="col" style="align-items:center;gap:8px"><div class="ring sky" style="--p:25"><div><b>2.5</b><span>שעות</span></div></div><span class="chip sky">יעד חודשי: 10 שעות</span></div>
       </div>
-      <div class="opt" style="padding:10px 12px;border-color:rgba(163,230,53,.4)"><span>⚡</span><span style="font-size:13px"><b>דיוק תנועה: <span style="color:var(--lime)">+14%</span></b> <span class="tiny">(עוד 2 אימונים למדד מלא)</span></span></div>
     </div>
     <h2><span style="color:var(--amber)">➤</span> האימון הבא שלך</h2>
     <div class="card hero col" style="gap:10px">
@@ -243,7 +255,7 @@ export const PAGES = [
 
 // ---------- write + render ----------
 const page = (p) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${p.id} · ${p.name}</title><link rel="stylesheet" href="../kit.css"></head>
-<body><div class="phone"><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? tabbar(p.bar) : ''}</div></body></html>`;
+<body><div class="phone"><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? (p.scrollBar ? tabbarScroll(p.bar) : tabbar(p.bar)) : ''}</div></body></html>`;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const only = process.argv[2];
