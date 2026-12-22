@@ -21,23 +21,28 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .seg >> text=נקבה').click(); log.push(`  gender → ${await p.evaluate(() => document.querySelector('section.cur .seg > .on').textContent)}`);
   await tap('הבא – התחל סריקה'); await step('next → scan');
   await p.waitForFunction(() => document.querySelector('section.cur')?.dataset.id === '06', null, { timeout: 8000 }); await step('the scan runs by itself');
-  // "דווח על טעות": what the scan found now, fix my problem (limit + aid / reset), a free text, save & apply / rescan / cancel
+  // "דווח על טעות": the scan's findings now; the limitation in my own words → the local reading + its preview; aid; reset; note
   const rmShown = () => p.evaluate(() => getComputedStyle(document.querySelector('section.cur .rm-back')).display !== 'none');
-  const q = (sel) => p.evaluate((x) => document.querySelector(x)?.textContent.trim(), sel);
-  await tap('דווח על טעות'); log.push(`  "דווח על טעות" → open: ${await rmShown()} | now: ${await q('section.cur .rm-sum')} / ${await q('section.cur .rm-pos')} / aid ${await q('section.cur .rm-aid')}`);
-  await p.locator('section.cur .rm-send').click(); log.push(`  nothing changed + empty → "${await q('section.cur .rm-err')}" (open: ${await rmShown()})`);
-  await p.locator('section.cur [data-aid="פרוטזה"]').click();
-  await p.locator('section.cur .rm-reset').click(); log.push(`  aid → פרוטזה, then reset → aid chip: ${await q('section.cur .rm-aids .chip.lime')}`);
-  await p.locator('section.cur [data-aid="פרוטזה"]').click();
-  await p.locator('section.cur .rm-back textarea').fill('אני הולך עם פרוטזה, לא עם קביים');
+  const q = (sel) => p.evaluate((x) => document.querySelector(x)?.innerText.split(String.fromCharCode(10)).join(' / ').trim(), sel);
+  const sports = () => p.evaluate(() => [...document.querySelectorAll('section[data-id="07"] .opt b')].map(b => b.textContent).join(', '));
+  const lim = (t) => p.locator('section.cur .rm-lim-in').fill(t);
+  await tap('דווח על טעות'); log.push(`  "דווח על טעות" → open: ${await rmShown()} | now: ${await q('section.cur .rm-sum')} | ${await q('section.cur .rm-parse')}`);
+  await p.locator('section.cur .rm-send').click(); log.push(`  nothing written / changed → "${await q('section.cur .rm-err')}" (open: ${await rmShown()})`);
+  for (const t of ['קטיעה ברגל', 'רגל שמאל', 'כואב לי', 'חולשה בשתי הרגליים', 'קטוע יד ימין מתחת למרפק']) { await lim(t); log.push(`  type "${t}" → ${await q('section.cur .rm-parse')}`); }
+  await lim('אני קטוע ברגל ימין מעל הברך'); await p.locator('section.cur [data-aid="פרוטזה"]').click();
+  await p.locator('section.cur .rm-back textarea:not(.rm-lim-in)').fill('הסריקה בלבלה בין הרגליים');
   await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
-  log.push(`  "שמור והחל" → closed: ${!(await rmShown())} | toast: "${await toast()}"`);
+  log.push(`  "שמור והחל" (right leg above knee + prosthesis) → closed: ${!(await rmShown())} | toast: "${await toast()}"`);
   log.push(`  06 ack: ${await q('section.cur .rm-ack-txt')}`);
-  log.push(`  06 now: posture "${await q('section.cur .scan-posture')}" · aid "${await q('section.cur .scan-aid')}" | 06p: ${await q('section[data-id="06p"] .sf-sum')} / ${await q('section[data-id="06p"] .sf-aid')}`);
-  await tap('דווח על טעות'); await p.locator('section.cur [data-lim="chair"]').click(); await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
-  log.push(`  fix → מגבלה בשתי הרגליים (aid auto: כיסא גלגלים) → 07: ${await p.evaluate(() => [...document.querySelectorAll('section[data-id="07"] .opt b')].map(b => b.textContent).join(', '))}`);
-  await tap('דווח על טעות'); await p.locator('section.cur .rm-reset').click(); await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
-  log.push(`  reset + apply → 06p: ${await q('section[data-id="06p"] .sf-sum')} / ${await q('section[data-id="06p"] .sf-aid')} | ack: ${await q('section.cur .rm-ack-txt')}`);
+  log.push(`  06 rows: ${await p.evaluate(() => [...document.querySelectorAll('section.cur .scan-rows .row')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(' | '))} · posture "${await q('section.cur .scan-posture')}"`);
+  log.push(`  06p: ${await q('section[data-id="06p"] .sf-sum')} / ${await q('section[data-id="06p"] .sf-aid')} | 07: ${await sports()} | 08a: ${await q('section[data-id="08a"] .wz-q')}`);
+  await tap('דווח על טעות'); await lim('קטוע יד ימין מתחת למרפק'); await p.locator('section.cur [data-aid="ללא"]').click(); await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
+  log.push(`  "קטוע יד ימין מתחת למרפק" + no aid → 06p: ${await q('section[data-id="06p"] .sf-sum')} | 07: ${await sports()}`);
+  await tap('דווח על טעות'); await lim('יש לי בעיה ברגל'); await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
+  log.push(`  unclear "יש לי בעיה ברגל" → toast "${await toast()}" | 06p unchanged: ${await q('section[data-id="06p"] .sf-sum')} | ack: ${await q('section.cur .rm-ack-txt')}`);
+  await tap('דווח על טעות'); await p.locator('section.cur .rm-reset').click(); log.push(`  reset → ${await q('section.cur .rm-parse')} · aid ${await q('section.cur .rm-aids .chip.lime')}`);
+  await p.locator('section.cur .rm-send').click(); await p.waitForTimeout(150);
+  log.push(`  reset + apply → 06p: ${await q('section[data-id="06p"] .sf-sum')} / ${await q('section[data-id="06p"] .sf-aid')} | 07: ${await sports()}`);
   await tap('דווח על טעות'); await p.locator('section.cur .rm-cancel').click(); log.push(`  open + "ביטול" → closed: ${!(await rmShown())} (still ${await cur()})`);
   await tap('דווח על טעות'); await p.locator('section.cur .rm-rescan').click(); log.push(`  "סריקה חוזרת" → ${await cur()}`);
   await p.waitForFunction(() => document.querySelector('section.cur')?.dataset.id === '06', null, { timeout: 15000 }); log.push(`  the scan ran again → ${await cur()}`);

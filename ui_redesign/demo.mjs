@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW } from './build.mjs';
+import { parseLimit } from './limitParse.mjs';
 import { sportsFor, LABEL } from './eligibility.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 8 | 06: "מאשר" הוביל לבחירת ענף | אחרי הסריקה בא שלב הפרופיל, ורק אחריו הענף | **תוקן:** "מאשר" מוביל ל-06p, ו"שמור" ב-06p מוביל ל-07 |
 | 9 | 06p הציג שוב את חמשת הפרטים, כמו האפליקציה | Profile.jsx (שלב 3) מציג שוב שם, מגדר, גיל, גובה ומשקל לעריכה. אותו מסך משמש גם ל"עריכת פרופיל" (/profile) | **בחירה של זהי (22.12):** ב-06p אין את חמשת הפרטים, כדי שלא יופיעו פעמיים. ביישום: להסתיר אותם רק בזרימת ההרשמה ולהשאיר אותם בעריכת הפרופיל, באישור |
 
-| 10 | "דווח על טעות" היה stub | באפליקציה אין טופס דיווח על טעות בסריקה; יש רק "סריקה חוזרת" | **ב-preview:** חלון עם מה שהסריקה זיהתה כרגע, תיקון ידני (סוג מגבלה ועזר ניידות, או איפוס), טקסט חופשי, "שמור והחל" / "סריקה חוזרת" / "ביטול", ושורת התייחסות ב-06. ⚠ ביישום: באפליקציה הממצאים מגיעים **רק** מהסריקה; תיקון ידני שמשנה אותם (והענפים שנגזרים מהם) דורש החלטה שלך ומקום לשמור את הדיווח |
+| 10 | "דווח על טעות" היה stub | באפליקציה אין טופס דיווח על טעות בסריקה; יש רק "סריקה חוזרת" | **ב-preview:** חלון עם מה שהסריקה זיהתה כרגע, תיאור המגבלה **בטקסט חופשי** עם פיענוח מקומי ותצוגה של מה שהובן (ברור / לא ברור, ואז לבדיקה), עזר ניידות, איפוס, טקסט חופשי, "שמור והחל" / "סריקה חוזרת" / "ביטול", ושורת התייחסות ב-06. ⚠ ביישום: באפליקציה הממצאים מגיעים **רק** מהסריקה; תיקון ידני שמשנה אותם (והענפים שנגזרים מהם) דורש החלטה שלך ומקום לשמור את הדיווח. הפיענוח בדמו הוא רשימת מילים מקומית; ביישום אפשר מודל שפה, אבל עם אישור ובדיקה |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -87,6 +88,7 @@ const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_S
 const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']), sim: 'dani', sport: null };
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
+const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
 let toastT = 0;
@@ -146,7 +148,7 @@ document.querySelector('[data-reset]').addEventListener('click', () => { state.s
 // THE SCAN SIMULATION — one outcome feeds the scan's result (06), the profile's "מה זיהתה הסריקה" (06p), the sports (07)
 // and question 1 (08a), the same chain as the app (the scan → ScanFindings → the sport filter → the goals)
 function applyScan(key, fix) {
-  const base = SCAN_SIMS[key]; state.sim = key; state.fix = fix || null;
+  const base = typeof key === 'object' ? key : SCAN_SIMS[key]; state.sim = typeof key === 'object' ? 'custom' : key; state.base = base; state.fix = fix || null;
   const aid = fix ? (fix.aid === 'ללא' ? null : fix.aid) : base.aid;
   const v = { ...base, aid, posture: fix ? POSTURE_OF[fix.aid] : base.posture, body: fix ? { ...base.body, wheelchair: fix.aid === 'כיסא גלגלים' } : base.body };
   state.cur = v;
@@ -166,40 +168,51 @@ $$('.eq .chip', sec('06p')).forEach(c => { c.style.cursor = 'pointer'; c.addEven
 const notes = sec('06p').querySelector('.notes');
 if (notes) { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = notes.textContent; ta.style.cssText = 'height:76px;padding-top:10px;resize:none;font:inherit;width:100%'; notes.replaceWith(ta); }
 state.scanned = 'dani'; applyScan('dani');
-// "דווח על טעות" (06): the window — what the scan found NOW, "תקן את הבעיה שלי" (limitation + aid, or reset), a free text,
-// "שמור והחל" (updates the LOCAL simulation 06 / 06p / 07 / 08a + an acknowledgement line on 06), "סריקה חוזרת" (→ 05), "ביטול"
+// "דווח על טעות" (06): the window — what the scan found NOW; the limitation in the trainee's OWN WORDS, read locally (parseLimit)
+// with a live preview of what was understood (clear / unclear → for review); the mobility aid; reset; a free note;
+// "שמור והחל" (updates 06 / 06p / 07 / 08a + an acknowledgement on 06 — demo only), "סריקה חוזרת" (→ 05), "ביטול"
 state.reports = [];
 const rm = sec('06').querySelector('.rm-back');
-const rmBox = rm.querySelector('.rm-text'); const rmTa = document.createElement('textarea'); rmTa.className = 'input'; rmTa.placeholder = rmBox.textContent;
-rmTa.style.cssText = 'height:70px;padding-top:10px;resize:none;font:inherit;width:100%'; rmBox.replaceWith(rmTa);
-const pick = { lim: null, aid: null };
-function showPick() {
-  $$('[data-lim]', rm).forEach(c => c.classList.toggle('lime', c.dataset.lim === pick.lim));
-  $$('[data-aid]', rm).forEach(c => c.classList.toggle('lime', c.dataset.aid === pick.aid));
-}
+const mkTa = (box, h) => { const ta = document.createElement('textarea'); ta.className = 'input'; ta.placeholder = box.textContent; ta.style.cssText = 'height:' + h + 'px;padding-top:10px;resize:none;font:inherit;width:100%'; box.replaceWith(ta); return ta; };
+const rmTa = mkTa(rm.querySelector('.rm-text'), 70);
+const limTa = mkTa(rm.querySelector('.rm-limtext'), 46); limTa.classList.add('rm-lim-in');
+const pick = { aid: null, reset: false };
+const parsed = () => parseLimit(limTa.value);
+function showParse() { rm.querySelector('.rm-parse').innerHTML = PARSE_VIEW(parsed(), state.base.summary); }
+function showPick() { $$('[data-aid]', rm).forEach(c => c.classList.toggle('lime', c.dataset.aid === pick.aid)); }
 function openReport() {
   const v = state.cur; rm.querySelector('.rm-sum').textContent = v.summary; rm.querySelector('.rm-pos').textContent = v.posture; rm.querySelector('.rm-aid').textContent = v.aid || 'ללא';
-  pick.lim = state.sim; pick.aid = v.aid || 'ללא'; showPick();
-  rmTa.value = ''; rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => rmTa.focus(), 50);
+  pick.aid = v.aid || 'ללא'; pick.reset = false; showPick(); limTa.value = ''; rmTa.value = ''; showParse();
+  rm.querySelector('.rm-err').style.display = 'none'; rm.style.display = 'flex'; setTimeout(() => limTa.focus(), 50);
 }
 function closeReport() { rm.style.display = 'none'; }
-$$('[data-lim]', rm).forEach(c => c.addEventListener('click', () => { pick.lim = c.dataset.lim; if (pick.lim === 'chair') pick.aid = 'כיסא גלגלים'; showPick(); }));
-$$('[data-aid]', rm).forEach(c => c.addEventListener('click', () => { pick.aid = c.dataset.aid; showPick(); }));
-rm.querySelector('.rm-reset').addEventListener('click', () => { const s = SCAN_SIMS[state.scanned]; pick.lim = state.scanned; pick.aid = s.aid || 'ללא'; showPick(); toast('אופס לתוצאת הסריקה'); });
+limTa.addEventListener('input', () => { pick.reset = false; showParse(); });
+$$('[data-aid]', rm).forEach(c => c.addEventListener('click', () => { pick.aid = c.dataset.aid; pick.reset = false; showPick(); }));
+rm.querySelector('.rm-reset').addEventListener('click', () => { const s = SCAN_SIMS[state.scanned]; pick.aid = s.aid || 'ללא'; pick.reset = true; limTa.value = ''; showPick();
+  rm.querySelector('.rm-parse').innerHTML = PARSE_VIEW({ status: 'empty' }, s.summary); toast('אופס לתוצאת הסריקה'); });
 rm.querySelector('.rm-cancel').addEventListener('click', closeReport); rm.querySelector('.rm-x').addEventListener('click', closeReport);
 rm.querySelector('.rm-rescan').addEventListener('click', () => { closeReport(); show('05'); });
 rm.addEventListener('click', (e) => { if (e.target === rm) closeReport(); });
 rm.querySelector('.rm-send').addEventListener('click', () => {
-  const t = rmTa.value.trim(); const v = state.cur;
-  const changed = pick.lim !== state.sim || pick.aid !== (v.aid || 'ללא');
-  if (!t && !changed) { rm.querySelector('.rm-err').style.display = 'block'; return; }
-  const scan = SCAN_SIMS[state.scanned]; const isScan = pick.lim === state.scanned && pick.aid === (scan.aid || 'ללא');
-  applyScan(pick.lim, isScan ? null : { aid: pick.aid });
-  const lim = SCAN_SIMS[pick.lim].summary.replace(/\.$/, '');
-  const ack = (isScan ? 'חזרנו לתוצאת הסריקה' : 'עדכנו: ' + lim + ' · עזר ניידות: ' + pick.aid) + (t ? ' · ההערה שלך: "' + t + '"' : '') + ' — הפרופיל, הענפים והשאלה הראשונה עודכנו בהתאם.';
-  state.reports.push({ text: t, limit: pick.lim, aid: pick.aid, at: Date.now() }); closeReport();
+  const t = rmTa.value.trim(); const r = parsed(); const v = state.cur;
+  const aidChanged = pick.aid !== (v.aid || 'ללא');
+  if (!pick.reset && !t && r.status === 'empty' && !aidChanged) { rm.querySelector('.rm-err').style.display = 'block'; return; }
+  const scan = SCAN_SIMS[state.scanned];
+  let ack;
+  if (pick.reset) { applyScan(state.scanned); ack = 'חזרנו לתוצאת הסריקה'; }
+  else {
+    const base = r.status === 'ok' ? { ...scan, summary: r.summary, rows: r.rows, body: r.body } : state.base;
+    const fixAid = aidChanged || r.status === 'ok';
+    applyScan(base === scan ? state.scanned : base, fixAid ? { aid: pick.aid } : (state.fix || null));
+    ack = r.status === 'ok' ? 'המערכת הבינה: ' + r.summary.replace(/[.]$/, '') + ' · עזר ניידות: ' + pick.aid
+      : r.status === 'unclear' ? 'המגבלה שתיארת ("' + limTa.value.trim() + '") נשלחה לבדיקה — ' + r.reason + ' הממצאים לא שונו' + (aidChanged ? '; עזר הניידות עודכן: ' + pick.aid : '')
+      : 'עזר הניידות עודכן: ' + pick.aid;
+  }
+  if (t) ack += ' · ההערה שלך: "' + t + '"';
+  ack += r.status === 'unclear' && !pick.reset ? '.' : ' — הפרופיל, הענפים והשאלה הראשונה עודכנו בהתאם.';
+  state.reports.push({ limitText: limTa.value.trim(), understood: r, text: t, aid: pick.aid, at: Date.now() }); closeReport();
   const box = sec('06').querySelector('.rm-ack'); box.querySelector('.rm-ack-txt').textContent = ack; box.style.display = 'flex';
-  toast('הדיווח נקלט — הסימולציה עודכנה (בדמו בלבד)');
+  toast(r.status === 'unclear' && !pick.reset ? 'הדיווח נקלט — המגבלה נשלחה לבדיקה (בדמו בלבד)' : 'הדיווח נקלט — הסימולציה עודכנה (בדמו בלבד)');
 });
 window.__demo = state;
 show((location.hash || '#01').slice(1), false);

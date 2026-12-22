@@ -6,6 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
+import { parseLimit } from './limitParse.mjs';
 import { sportsFor, LABEL, DEMO } from './eligibility.mjs';   // the sport page: only what the trainee CAN do (the app's own rules)
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -107,7 +108,13 @@ export const SCAN_SIMS = {
 export const FIX_LIMITS = [['dani', 'קטיעת רגל מתחת לברך'], ['arm', 'קטיעת יד'], ['chair', 'מגבלה בשתי הרגליים'], ['none', 'ללא מגבלה']];
 export const FIX_AIDS = ['ללא', 'קביים', 'פרוטזה', 'כיסא גלגלים'];
 export const POSTURE_OF = { 'ללא': 'זיהיתי שאתה עומד עם כל הגוף גלוי', 'קביים': 'זיהיתי שאתה נעזר בקביים', 'פרוטזה': 'זיהיתי שאתה עומד עם פרוטזה', 'כיסא גלגלים': 'זיהיתי שאתה יושב בכיסא גלגלים' };
-export const REPORT_MODAL = (open = false, sim = 'dani') => { const v = SCAN_SIMS[sim]; const aid = v.aid || 'ללא';
+// what the system understood from the trainee's words (the demo's local reading — limitParse.mjs); one view for the shot + the demo
+export const PARSE_VIEW = (r, current) => r.status === 'ok'
+  ? `<div style="padding:8px 10px;border-radius:12px;background:rgba(163,230,53,.08);border:1px solid rgba(163,230,53,.4)"><div style="font-size:13px;font-weight:700;color:var(--lime)">✓ המערכת הבינה: ${r.summary}</div><div class="tiny" style="margin-top:3px">${r.parts.join(' · ')}</div></div>`
+  : r.status === 'unclear'
+  ? `<div style="padding:8px 10px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.45)"><div style="font-size:13px;font-weight:700;color:var(--amber)">⚠ לא ברור — יישלח לבדיקה</div><div class="tiny" style="margin-top:3px">${r.reason} · הממצאים לא ישתנו עד הבדיקה</div></div>`
+  : `<div class="tiny" style="color:var(--faint)">השאר ריק כדי לא לשנות (כרגע: ${current})</div>`;
+export const REPORT_MODAL = (open = false, sim = 'dani', ex = null) => { const v = SCAN_SIMS[sim]; const aid = v.aid || 'ללא';
   const chip = (attr, val, txt, on) => `<span class="chip ${on ? 'lime' : ''}" ${attr}="${val}" style="cursor:pointer;justify-content:center">${txt}</span>`;
   return `<div class="rm-back" style="position:absolute;inset:0;background:rgba(5,8,15,.72);backdrop-filter:blur(3px);display:${open ? 'flex' : 'none'};align-items:center;justify-content:center;padding:14px;z-index:20" dir="rtl">
   <div class="card col rm-card" style="gap:10px;width:100%;max-height:100%;overflow:auto;background:var(--bg2);border-color:rgba(245,158,11,.45);box-shadow:0 0 30px rgba(245,158,11,.15)">
@@ -119,13 +126,14 @@ export const REPORT_MODAL = (open = false, sim = 'dani') => { const v = SCAN_SIM
       <div class="tiny">🦯 עזר ניידות: <span class="rm-aid">${aid}</span></div>
     </div>
     <div class="row between"><b style="font-size:14px">תקן את הבעיה שלי</b><span class="link rm-reset" style="font-size:12px;cursor:pointer">↺ איפוס לתוצאת הסריקה</span></div>
-    <div class="tiny" style="color:var(--muted)">סוג מגבלה</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" class="rm-lims">${FIX_LIMITS.map(([k, t]) => chip('data-lim', k, t, k === sim)).join('')}</div>
+    <div class="tiny" style="color:var(--muted)">המגבלה שלי — במילים שלך</div>
+    <div class="input rm-limtext" style="height:46px;${ex ? '' : 'color:var(--faint)'}">${ex ? ex.text : 'למשל: קטיעה ברגל שמאל מתחת לברך'}</div>
+    <div class="rm-parse">${ex ? PARSE_VIEW(ex.parsed, v.summary) : PARSE_VIEW({ status: 'empty' }, v.summary)}</div>
     <div class="tiny" style="color:var(--muted)">עזר ניידות</div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" class="rm-aids">${FIX_AIDS.map(a => chip('data-aid', a, a, a === aid)).join('')}</div>
     <div class="tiny" style="color:var(--muted)">מה לא נכון בדיוק? (במילים שלך)</div>
     <div class="input rm-text" style="height:70px;align-items:flex-start;padding-top:10px;color:var(--faint)">למשל: הסריקה זיהתה קביים, אבל אני משתמש בפרוטזה</div>
-    <div class="tiny rm-err" style="color:var(--amber);display:none">בחר תיקון או כתוב מה הטעות לפני השמירה</div>
+    <div class="tiny rm-err" style="color:var(--amber);display:none">תאר את המגבלה, שנה עזר או כתוב מה הטעות לפני השמירה</div>
     <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px"><div class="cta rm-send" style="height:46px;font-size:15px">שמור והחל</div><div class="btn rm-rescan" style="font-size:13px">סריקה חוזרת</div><div class="btn rm-cancel" style="font-size:13px">ביטול</div></div>
   </div>
 </div>`; };
@@ -331,7 +339,7 @@ export const PAGES = [
     <div class="cta">יאללה, בונים את האימון של היום</div>` },
 ];
 
-{ const r = PAGES.find(p => p.id === '06r'); const six = PAGES.find(p => p.id === '06'); r.body = six.body + REPORT_MODAL(true); }
+{ const r = PAGES.find(p => p.id === '06r'); const six = PAGES.find(p => p.id === '06'); const text = 'אני קטוע ברגל ימין מעל הברך'; r.body = six.body + REPORT_MODAL(true, 'dani', { text, parsed: parseLimit(text) }); }
 
 // ---------- write + render ----------
 /** One screen's phone (shared by the shots and the interactive demo — demo.mjs). */
