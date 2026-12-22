@@ -254,8 +254,10 @@ export const PAGES = [
 ];
 
 // ---------- write + render ----------
+/** One screen's phone (shared by the shots and the interactive demo — demo.mjs). */
+export const renderPhone = (p) => `<div class="phone"><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? (p.scrollBar ? tabbarScroll(p.bar) : tabbar(p.bar)) : ''}</div>`;
 const page = (p) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${p.id} · ${p.name}</title><link rel="stylesheet" href="../kit.css"></head>
-<body><div class="phone"><div class="notch"></div><div class="screen ${p.bar ? '' : 'nobar'}">${p.body}</div>${p.bar ? (p.scrollBar ? tabbarScroll(p.bar) : tabbar(p.bar)) : ''}</div></body></html>`;
+<body>${renderPhone(p)}</body></html>`;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const only = process.argv[2];

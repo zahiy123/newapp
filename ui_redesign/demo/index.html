@@ -1,0 +1,567 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>דמו אינטראקטיבי · 01 עד 10</title><style>/* ============================================================
+   THE UI REDESIGN — the design kit (owner 2026-12-21; the reference: Desktop\UI_preview\Gemini_Generated_Image_lf5mhxlf5mhxlf5m)
+   "Dark Kinetic Studio": charcoal-navy, glass cards with a hairline border, glowing rings, lime = progress / done / ready,
+   sky = time / info, amber = streak / alerts, one sharp gradient CTA, a floating bottom bar.
+   PREVIEW ONLY — plain CSS, outside client/ (Tailwind never sees it; the live build cannot change).
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap');
+:root {
+  --bg: #0b111e; --bg2: #111827; --card: rgba(255,255,255,.045); --card2: rgba(255,255,255,.07); --line: rgba(255,255,255,.09);
+  --text: #eef2f7; --muted: #9aa4b2; --faint: #6b7380;
+  --lime: #a3e635; --lime-glow: rgba(163,230,53,.45); --sky: #38bdf8; --sky-glow: rgba(56,189,248,.45);
+  --amber: #f59e0b; --amber-glow: rgba(245,158,11,.4); --red: #f87171; --violet: #a78bfa;
+  --cta: linear-gradient(270deg, #38bdf8 0%, #a3e635 55%, #f59e0b 100%);
+  --r: 22px; --r-sm: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #2b3038; font-family: 'Heebo', 'Segoe UI', Arial, sans-serif; color: var(--text); }
+body { display: flex; justify-content: center; align-items: flex-start; padding: 24px; min-height: 100vh; }
+/* the phone */
+.phone { width: 390px; height: 844px; border-radius: 46px; background: radial-gradient(120% 60% at 50% 0%, #16213a 0%, var(--bg) 55%); border: 10px solid #0a0c10;
+  box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.06); position: relative; overflow: hidden; direction: rtl; }
+.notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #05070a; box-shadow: 0 0 0 2px #151a22; z-index: 5; }
+.screen { position: absolute; inset: 0; padding: 44px 18px 96px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+.screen.nobar { padding-bottom: 24px; }
+/* type */
+h1 { font-size: 24px; font-weight: 800; line-height: 1.2; } h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.sub { color: var(--muted); font-size: 13px; line-height: 1.5; } .tiny { color: var(--faint); font-size: 11px; }
+.spark { color: var(--lime); }
+/* surfaces */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; backdrop-filter: blur(8px); }
+.card.hero { border: 1.5px solid transparent; background: linear-gradient(var(--bg2), var(--bg2)) padding-box, linear-gradient(135deg, #38bdf8, #a3e635 50%, #f59e0b) border-box;
+  box-shadow: 0 0 28px rgba(163,230,53,.12), 0 0 40px rgba(56,189,248,.08); }
+.row { display: flex; align-items: center; gap: 10px; } .between { justify-content: space-between; } .col { display: flex; flex-direction: column; gap: 10px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* chips / pills */
+.chip { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); }
+.chip.amber { border-color: rgba(245,158,11,.5); box-shadow: 0 0 12px var(--amber-glow); } .chip.lime { border-color: rgba(163,230,53,.5); color: #d9f99d; }
+.chip.sky { border-color: rgba(56,189,248,.5); color: #bae6fd; } .chip.red { border-color: rgba(248,113,113,.5); color: #fecaca; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); display: inline-block; }
+/* buttons */
+.cta { display: flex; justify-content: center; align-items: center; gap: 10px; height: 54px; border-radius: 16px; background: var(--cta); color: #0b111e; font-weight: 800; font-size: 18px;
+  box-shadow: 0 0 22px rgba(163,230,53,.35), 0 8px 24px rgba(56,189,248,.18); border: 0; width: 100%; }
+.btn { display: flex; justify-content: center; align-items: center; gap: 8px; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-weight: 700; font-size: 15px; width: 100%; }
+.btn.lime { border-color: rgba(163,230,53,.55); color: #d9f99d; box-shadow: 0 0 14px rgba(163,230,53,.18); }
+.link { color: var(--lime); font-size: 14px; font-weight: 700; } .link.amber { color: var(--amber); }
+/* inputs */
+.field { display: flex; flex-direction: column; gap: 6px; } .field label { font-size: 12px; color: var(--muted); }
+.input { height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); padding: 0 14px; display: flex; align-items: center; font-size: 15px; }
+.input.focus { border-color: rgba(56,189,248,.6); box-shadow: 0 0 0 3px rgba(56,189,248,.12); }
+.seg { display: flex; gap: 6px; } .seg > div { flex: 1; text-align: center; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 14px; }
+.seg > .on { border-color: rgba(163,230,53,.6); background: rgba(163,230,53,.1); color: #ecfccb; font-weight: 700; box-shadow: 0 0 12px rgba(163,230,53,.15); }
+.opt { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+.opt.on { border-color: rgba(163,230,53,.6); background: rgba(163,230,53,.08); box-shadow: 0 0 14px rgba(163,230,53,.12); }
+.opt.off { opacity: .4; } .opt .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--card2); font-size: 20px; flex: none; }
+/* rings */
+.ring { --p: 70; --c: var(--lime); --g: var(--lime-glow); width: 128px; height: 128px; border-radius: 50%; position: relative; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.07) 0); filter: drop-shadow(0 0 10px var(--g)); }
+.ring::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--bg2); }
+.ring > div { position: relative; text-align: center; } .ring b { font-size: 34px; font-weight: 800; color: var(--c); display: block; line-height: 1; } .ring span { font-size: 13px; color: var(--text); }
+.ring.sky { --c: var(--sky); --g: var(--sky-glow); }
+/* progress bars + the onboarding steps */
+.bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; } .bar > i { display: block; height: 100%; background: linear-gradient(270deg, var(--sky), var(--lime)); border-radius: 99px; }
+.steps { display: flex; gap: 6px; } .steps > div { flex: 1; text-align: center; font-size: 11px; color: var(--faint); }
+.steps > div::before { content: ''; display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); margin-bottom: 6px; }
+.steps > .done { color: var(--muted); } .steps > .done::before { background: var(--lime); }
+.steps > .now { color: var(--text); font-weight: 700; } .steps > .now::before { background: linear-gradient(270deg, var(--sky), var(--lime)); box-shadow: 0 0 8px var(--lime-glow); }
+/* the top bar + the bottom bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #334155, #1e293b); border: 2px solid rgba(163,230,53,.6); display: grid; place-items: center; font-weight: 800; }
+.bell { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; position: relative; background: var(--card); }
+.bell::after { content: ''; position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.tabbar { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line);
+  display: flex; justify-content: space-around; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.tabbar > div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 12px; border-radius: 14px; }
+.tabbar > div .i { width: 22px; height: 22px; display: block; } .tabbar > div .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .tabbar > .on { color: var(--sky); background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+/* the camera stage (scan / training) */
+.cam { border-radius: var(--r); background: radial-gradient(80% 60% at 50% 40%, #1f2a3f, #0c111b); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.cam .hud { position: absolute; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; }
+.ghost { position: absolute; left: 50%; transform: translateX(-50%); }
+.note { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: flex-start; } .note b { color: var(--text); }
+.divider { height: 1px; background: var(--line); }
+.label-page { position: fixed; top: 10px; right: 14px; font-size: 12px; color: #c7ccd4; direction: rtl; }
+
+  body { gap: 28px; align-items: flex-start; }
+  .demo-side { width: 230px; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 6px; direction: rtl; }
+  .demo-side h3 { font-size: 15px; margin-bottom: 4px; } .demo-side .tiny { margin-bottom: 8px; }
+  .demo-side button { text-align: right; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .demo-side button.cur { color: #0b111e; background: var(--lime); font-weight: 700; }
+  section[data-id] { display: none; } section[data-id].cur { display: block; }
+  [data-tap] { cursor: pointer; } [data-tap]:active { transform: scale(.98); }
+  .seg > div, .opt, .g8-row, .wz-yes, .wz-no { cursor: pointer; }
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(30px); opacity: 0; transition: .25s; background: #1f2937; border: 1px solid var(--amber); color: var(--text);
+    padding: 10px 16px; border-radius: 14px; font-size: 14px; direction: rtl; box-shadow: 0 0 20px var(--amber-glow); z-index: 99; max-width: 90vw; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .phone .screen { overflow-y: auto; scrollbar-width: none; } .phone .screen::-webkit-scrollbar { display: none; }
+</style></head><body>
+<div class="demo-side"><h3>דמו מקומי · מסכים 01 עד 10</h3><div class="tiny">נתוני דמה בלבד · שום דבר לא נשמר · לחיצה על "דמו" = עדיין לא מחובר</div>
+<button data-jump="01">01 · כניסה — בחירה</button><button data-jump="02">02 · כניסת מתאמן</button><button data-jump="03">03 · הרשמה</button><button data-jump="04">04 · פרופיל אישי (פרטים)</button><button data-jump="05">05 · סריקה אנטומית</button><button data-jump="06">06 · תוצאות הסריקה</button><button data-jump="07">07 · בחירת ענף</button><button data-jump="08a">08a · מטרות — שאלה 1</button><button data-jump="08b">08b · מטרות — שאלה 2</button><button data-jump="08c">08c · מטרות — קבוצות שרירים</button><button data-jump="08d">08d · מטרות — שאלה 3</button><button data-jump="08e">08e · מטרות — שאלה 4</button><button data-jump="08f">08f · מטרות — שאלה 5</button><button data-jump="08g">08g · מטרות — שאלה 6</button><button data-jump="08h">08h · מטרות — סיכום</button><button data-jump="09">09 · בית</button><button data-jump="10">10 · צ׳ק-אין להיום</button>
+<button data-reset="1" style="margin-top:8px">↺ התחל מחדש</button></div>
+<section data-id="01"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div style="height:40px"></div>
+    <div class="col" style="align-items:center;gap:14px;text-align:center">
+      <div style="width:84px;height:84px;border-radius:26px;background:var(--cta);display:grid;place-items:center;font-size:40px;box-shadow:0 0 34px rgba(163,230,53,.35)">🦾</div>
+      <h1>מאמן אישי AI</h1>
+      <div class="sub">אימון, שיקום וספורט מותאם — עם מאמן שרואה אותך דרך המצלמה</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="card hero col" style="gap:12px">
+      <div class="cta" dir="rtl"><span aria-hidden="true">🏋️</span><span>כניסה כמתאמן</span></div>
+      <div class="btn" dir="rtl"><span aria-hidden="true">🧑‍⚕️</span><span>כניסה כפיזיותרפיסט / מטפל</span></div>
+    </div>
+    <div class="row" dir="rtl" style="gap:10px"><div class="divider" style="flex:1"></div><span class="tiny">או</span><div class="divider" style="flex:1"></div></div>
+    <div class="btn" dir="rtl" style="font-weight:800">אין לך חשבון? הרשמה</div>
+    <div class="tiny" style="text-align:center">המידע הרפואי שלך נשאר אצלך ואצל המטפל שלך בלבד</div></div></div></section>
+<section data-id="02"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="row between"><span class="link" style="color:var(--muted)">→ חזרה</span><span class="chip">מתאמן</span></div>
+    <h1>התחברות</h1><div class="sub">טוב לראות אותך שוב</div>
+    <div class="card col" style="gap:14px">
+      <div class="field"><label>אימייל</label><div class="input focus">dani@example.com</div></div>
+      <div class="field"><label>סיסמה</label><div class="input">••••••••</div></div>
+      <span class="link" style="font-size:13px">שכחתי סיסמה</span>
+      <div class="cta">התחבר</div>
+    </div>
+    <div class="sub" style="text-align:center">אין לך חשבון? <span class="link">הירשם</span></div></div></div></section>
+<section data-id="03"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="row between"><span class="link" style="color:var(--muted)">→ חזרה</span><span class="chip">מתאמן</span></div>
+    <h1>הרשמה</h1><div class="sub">דקה אחת — ואחר כך סריקה קצרה שבונה את האימון שלך</div>
+    <div class="card col" style="gap:12px">
+      <div class="field"><label>שם מלא</label><div class="input">דני כהן</div></div>
+      <div class="field"><label>אימייל</label><div class="input">dani@example.com</div></div>
+      <div class="field"><label>סיסמה</label><div class="input">••••••••</div></div>
+      <div class="field"><label>אימות סיסמה</label><div class="input focus">••••••••</div></div>
+      <div class="cta">הרשם</div>
+    </div>
+    <div class="sub" style="text-align:center">כבר יש חשבון? <span class="link">התחבר</span></div></div></div></section>
+<section data-id="04"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="now">פרטים</div><div class="">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <h1>!ברוכים הבאים</h1><div class="sub">ספרו לנו קצת על עצמכם כדי להתחיל</div>
+    <div class="card col" style="gap:12px">
+      <div class="grid2">
+        <div class="field"><label>גיל</label><div class="input">34</div></div>
+        <div class="field"><label>מגדר</label><div class="seg"><div class="on">זכר</div><div>נקבה</div><div>אחר</div></div></div>
+        <div class="field"><label>גובה (ס"מ)</label><div class="input">178</div></div>
+        <div class="field"><label>משקל (ק"ג)</label><div class="input">74</div></div>
+      </div>
+      <div class="field"><label>מוגבלות</label><div class="seg"><div>ללא</div><div class="on">קטוע רגל אחת</div><div>אחר</div></div></div>
+      <div class="grid2">
+        <div class="field"><label>צד הקטיעה</label><div class="seg"><div class="on">שמאל</div><div>ימין</div></div></div>
+        <div class="field"><label>רמת הקטיעה</label><div class="seg"><div>מעל</div><div class="on">מתחת לברך</div></div></div>
+      </div>
+      <div class="field"><label>אמצעי תנועה בספורט</label><div class="seg"><div class="on">קביים</div><div>פרוטזה</div><div>ללא</div></div></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">הבא – התחל סריקה</div></div></div></section>
+<section data-id="05"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="now">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <div class="row between"><h2>סריקה אנטומית</h2><span class="chip lime"><span class="dot"></span>מודד עכשיו</span></div>
+    <div class="cam" style="height:420px">
+      
+<svg class="ghost" style="top:42px" width="202" height="319" viewBox="0 0 120 190" fill="none" stroke="#a3e635" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 6px #a3e635)">
+  <circle cx="60" cy="18" r="11"/><path d="M60 29 V95 M60 42 L34 70 L28 100 M60 42 L86 70 L92 100 M60 95 L74 140 L76 182 M60 95 L48 132"/>
+  <path d="M28 100 L22 184 M92 100 L98 184" stroke="#9aa4b2" stroke-width="2.4"/>
+  <g fill="#a3e635" stroke="none"><circle cx="60" cy="42" r="3.6"/><circle cx="34" cy="70" r="3.6"/><circle cx="86" cy="70" r="3.6"/><circle cx="28" cy="100" r="3.6"/><circle cx="92" cy="100" r="3.6"/><circle cx="60" cy="95" r="3.6"/><circle cx="74" cy="140" r="3.6"/><circle cx="76" cy="182" r="3.6"/><circle cx="48" cy="132" r="3.6"/></g>
+</svg>
+      <div class="hud" style="top:10px"><span class="chip sky">00:38</span><span class="chip">ניתוח תנועה</span></div>
+    </div>
+    <div class="card" style="padding:10px 14px;text-align:center;border-color:rgba(163,230,53,.35)"><b>מודד עכשיו — בצע את התנועה</b><div class="tiny">הרם את היד הימנית לאט עד הסוף</div></div>
+    <div class="col" style="gap:6px"><div class="row between"><span class="sub">התקדמות הסריקה</span><span class="sub">64%</span></div><div class="bar"><i style="width:64%"></i></div></div>
+    <div class="btn">ביטול</div></div></div></section>
+<section data-id="06"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="now">סריקה</div><div class="">פרופיל</div><div class="">ספורט</div><div class="">מטרות</div></div>
+    <div class="row between"><h2>✨ אבחון אנטומי</h2><span class="chip lime">הסריקה הושלמה!</span></div>
+    <div class="card col" style="gap:10px">
+      <div class="note">🦯 <span>עזרים שזוהו: <b>קביים</b></span></div>
+      <div class="note">📐 <span>זיהיתי שאתה נעזר בקביים</span></div>
+      <div class="divider"></div>
+      <div class="row between"><span>רגל שמאל</span><span class="chip amber">קטיעה מתחת לברך</span></div><div class="row between"><span>רגל ימין</span><span class="chip lime">בריא · טווח תנועה מלא</span></div><div class="row between"><span>יד שמאל</span><span class="chip lime">בריא</span></div><div class="row between"><span>יד ימין</span><span class="chip lime">בריא</span></div>
+    </div>
+    <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
+    <div class="card col" style="gap:10px"><b>האם האבחנה מדויקת?</b><div class="grid2"><div class="btn lime">מאשר</div><div class="btn">דווח על טעות</div></div></div></div></div></section>
+<section data-id="07"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="now">ספורט</div><div class="">מטרות</div></div>
+    <h1>בחירת ענף ספורט</h1><div class="sub">בחר את ענף הספורט שלך</div>
+    <div class="card" style="padding:10px 14px"><div class="note">🔎 <span>הסריקה הקינטית זיהתה את המצב הפיזי שלך. מוצגים רק ענפים שמתאימים לך.</span></div></div>
+    <div class="col" style="gap:9px">
+      <div class="opt on"><div class="ic">⚽</div><div><b>כדורגל קטועים</b><div class="tiny">על קביים · הרגל המתפקדת</div></div></div><div class="opt "><div class="ic">🏀</div><div><b>כדורסל כיסאות גלגלים</b></div></div><div class="opt "><div class="ic">🎾</div><div><b>טניס כיסאות גלגלים</b></div></div><div class="opt "><div class="ic">💪</div><div><b>כושר כללי</b></div></div><div class="opt "><div class="ic">🏥</div><div><b>שיקום ושיפור תפקוד</b></div></div>
+    </div>
+    <div style="flex:1"></div><div class="cta">המשך</div></div></div></section>
+<section data-id="08a"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 1 מתוך 6</span></div><div class="wz-prog"><i style="width:17%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🎯</div>
+      <div class="wz-q">האם אתה רוצה שיפור טכניקה בכדורגל קטועים?</div>
+      <div class="wz-hint">דיוק, תזמון ותנועה נכונה בענף שלך</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08b"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 2 מתוך 6</span></div><div class="wz-prog"><i style="width:33%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">💪</div>
+      <div class="wz-q">האם אחת המטרות שלך היא כוח?</div>
+      <div class="wz-hint">ב"כן" נבחר יחד אילו קבוצות שרירים לחזק</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08c"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>כוח · בחירת שרירים</span></div><div class="wz-prog"><i style="width:33%"></i></div></div>
+    <div dir="rtl"><div class="wz-q" style="text-align:right;font-size:22px">אילו שרירים תרצה לחזק?</div><div class="sub">ניתן לבחור כמה</div></div>
+    <div class="g8-list" dir="rtl">
+      <div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M7 9.5l5-1.5 5 1.5M12 14l-3 7M12 14l3 7"/></svg></span><span>כל הגוף</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 4h6l5 3.5-2.5 3-1.5-1V20H8V9.5l-1.5 1L4 7.5z"/></svg></span><span>פלג גוף עליון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 4h12l1.5 9-4 1-1.5-5h-4l-1.5 5-4-1zM12 4v5"/></svg></span><span>פלג גוף תחתון</span><span class="box">✓</span></div><div class="g8-row on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="3"/><path d="M12 4v16M7 9.5h10M7 14.5h10"/></svg></span><span>ליבה</span><span class="box">✓</span></div><div class="g8-row "><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M5 8v8M19 8v8M8 9.5v5M16 9.5v5M8 12h8"/></svg></span><span>כתפיים וידיים</span><span class="box">✓</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך</div>
+    <div class="wz-auto">נבחרו 2 קבוצות שרירים</div></div></div></section>
+<section data-id="08d"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 3 מתוך 6</span></div><div class="wz-prog"><i style="width:50%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🫁</div>
+      <div class="wz-q">האם אחת המטרות שלך היא כושר אירובי?</div>
+      <div class="wz-hint">סיבולת, נשימה ויכולת להחזיק לאורך זמן</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08e"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 4 מתוך 6</span></div><div class="wz-prog"><i style="width:67%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">⚖️</div>
+      <div class="wz-q">האם אחת המטרות שלך היא ירידה במשקל?</div>
+      <div class="wz-hint">אימונים שמעלים את ההוצאה האנרגטית</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08f"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 5 מתוך 6</span></div><div class="wz-prog"><i style="width:83%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">⚡</div>
+      <div class="wz-q">האם אחת המטרות שלך היא מהירות?</div>
+      <div class="wz-hint">זריזות, תגובה ושינויי כיוון</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08g"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>שאלה 6 מתוך 6</span></div><div class="wz-prog"><i style="width:100%"></i></div></div>
+    <div class="wz-card" dir="rtl">
+      <div class="wz-icon">🤸</div>
+      <div class="wz-q">האם אחת המטרות שלך היא גמישות?</div>
+      <div class="wz-hint">טווחי תנועה וגמישות במפרקים</div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="wz-yn" dir="rtl"><div class="wz-yes">כן</div><div class="wz-no">לא</div></div>
+    <div class="wz-auto">הבחירה עוברת אוטומטית לשאלה הבאה</div></div></div></section>
+<section data-id="08h"><div class="phone"><div class="notch"></div><div class="screen nobar"><style>
+  .wz-top { display: flex; flex-direction: column; gap: 8px; }
+  .wz-back { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .wz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
+  .wz-prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wz-prog > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(270deg, var(--sky), var(--lime)); }
+  .wz-card { margin-top: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 20px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+  .wz-icon { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 50% 40%, rgba(163,230,53,.2), rgba(56,189,248,.06)); border: 1px solid rgba(163,230,53,.35); box-shadow: 0 0 30px rgba(163,230,53,.15); }
+  .wz-q { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .wz-hint { font-size: 14px; color: var(--muted); }
+  .wz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wz-yn > div { height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .wz-yes { background: var(--cta); color: #0b111e; box-shadow: 0 0 22px rgba(163,230,53,.3); }
+  .wz-no { background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+  .wz-auto { text-align: center; font-size: 12px; color: var(--faint); }
+  .wz-sum { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 15px; }
+  .wz-sum .e { font-size: 18px; } .wz-sum .v { margin-inline-start: auto; font-size: 13px; }
+  .wz-sum.on { color: var(--text); background: rgba(163,230,53,.07); border: 1px solid rgba(163,230,53,.35); } .wz-sum.on .v { color: var(--lime); font-weight: 800; }
+  .g8-list { display: flex; flex-direction: column; gap: 8px; }
+  .g8-row { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 16px; }
+  .g8-row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); color: var(--muted); flex: none; }
+  .g8-row .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .g8-row .box { margin-inline-start: auto; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.22); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: transparent; }
+  .g8-row.on { border-color: rgba(163,230,53,.55); background: rgba(163,230,53,.07); } .g8-row.on .ico { color: var(--lime); background: rgba(163,230,53,.12); }
+  .g8-row.on .box { background: var(--lime); border-color: var(--lime); color: #0b111e; box-shadow: 0 0 10px var(--lime-glow); }
+</style>
+    <div class="steps"><div class="done">פרטים</div><div class="done">סריקה</div><div class="done">פרופיל</div><div class="done">ספורט</div><div class="now">מטרות</div></div>
+    <div class="wz-top" dir="rtl"><div class="wz-meta"><span class="wz-back">→ חזור</span><span>סיכום</span></div><div class="wz-prog"><i style="width:100%"></i></div></div>
+    <div dir="rtl"><h1>המטרות שלך</h1><div class="sub">אפשר לחזור ולשנות כל תשובה</div></div>
+    <div class="card col" style="gap:8px" dir="rtl">
+      <div class="wz-sum on"><span class="e">🎯</span><span>שיפור טכניקה</span><span class="v">✓ כן</span></div><div class="wz-sum on"><span class="e">💪</span><span>כוח</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🫁</span><span>כושר אירובי</span><span class="v">לא</span></div><div class="wz-sum "><span class="e">⚖️</span><span>ירידה במשקל</span><span class="v">לא</span></div><div class="wz-sum on"><span class="e">⚡</span><span>מהירות</span><span class="v">✓ כן</span></div><div class="wz-sum "><span class="e">🤸</span><span>גמישות</span><span class="v">לא</span></div>
+      <div class="divider" style="margin:4px 0"></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span><span class="chip lime">פלג גוף תחתון</span><span class="chip lime">ליבה</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="cta">המשך לתוכנית האימונים שלי</div></div></div></section>
+<section data-id="09"><div class="phone"><div class="notch"></div><div class="screen ">
+    <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>
+      <div class="row"><span class="chip amber">🔥 4 שבועות ברצף</span><div class="bell">🔔</div></div></div>
+    <h2><span class="spark">✦</span> הסיכום שלך</h2>
+    <div class="card col" style="gap:12px">
+      <div class="row" style="justify-content:space-around">
+        <div class="col" style="align-items:center;gap:8px"><div class="ring" style="--p:75"><div><b>11</b><span>אימונים</span></div></div><span class="chip lime">3 השבוע · יעד: 4</span></div>
+        <div class="col" style="align-items:center;gap:8px"><div class="ring sky" style="--p:25"><div><b>2.5</b><span>שעות</span></div></div><span class="chip sky">יעד חודשי: 10 שעות</span></div>
+      </div>
+    </div>
+    <h2><span style="color:var(--amber)">➤</span> האימון הבא שלך</h2>
+    <div class="card hero col" style="gap:10px">
+      <div class="row"><span class="chip">⏱ 25 דק׳</span><span class="chip lime">מותאם לפיזיותרפיה</span></div>
+      <div style="font-size:21px;font-weight:800">שיווי משקל וליבה</div>
+      <div class="sub">5 תרגילים · דגש על יציבות על הרגל המתפקדת</div>
+      <div class="tiny">• רוטציות גו · גשר ישבן · שכיבות סמיכה · פלאנק · מסירה בכדור לקיר</div>
+      <div class="cta">▶ התחל אימון</div>
+      <span class="link" style="text-align:center">לתוכנית האימונים המלאה ←</span>
+    </div></div><style>
+  .tabscroll { position: absolute; bottom: 14px; left: 14px; right: 14px; height: 66px; border-radius: 22px; background: rgba(17,24,39,.92); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+  .tabscroll .track { direction: rtl; display: flex; gap: 2px; height: 100%; align-items: center; padding: 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+  .tabscroll .track::-webkit-scrollbar { display: none; }
+  .tabscroll .track > div { flex: 0 0 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 4px; border-radius: 14px; white-space: nowrap; }
+  .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
+</style><div class="tabscroll"><div class="track"><div class="on"><span class="i"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>בית</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg></span>אימונים</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg></span>המטפל שלי</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg></span>התקדמות</div><div class=""><span class="i"><svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/></svg></span>סטטיסטיקות</div></div></div></div></section>
+<section data-id="10"><div class="phone"><div class="notch"></div><div class="screen nobar">
+    <div class="row between"><h1>צ׳ק-אין להיום</h1><span class="chip">1/2</span></div>
+    <div class="opt on" style="padding:11px 14px"><span>✓</span><b>כמו בפעם הקודמת</b><span class="tiny" style="margin-inline-start:auto">בית · כדור · קביים</span></div>
+    <div class="card col" style="gap:10px"><b>איפה מתאמנים היום?</b><div class="seg"><div class="on">בית</div><div>חצר</div><div>מגרש</div><div>חדר כושר</div></div></div>
+    <div class="card col" style="gap:10px"><b>יש כדור זמין היום?</b><div class="seg"><div class="on">כן</div><div>לא</div></div></div>
+    <div class="card col" style="gap:10px"><b>איך אתה מתאמן היום?</b><div class="seg"><div class="on">קביים</div><div>פרוטזה</div></div></div>
+    <div class="card col" style="gap:10px"><b>מי מאמן אותך היום?</b><div class="seg"><div class="on">מאמן</div><div>מאמנת</div><div>בלי דמות</div></div></div>
+    <div style="flex:1"></div>
+    <div class="cta">יאללה, בונים את האימון של היום</div></div></div></section>
+<div class="toast" id="toast"></div>
+<script>
+const WIRES = [["01","כניסה כמתאמן","go:02"],["01","כניסה כפיזיותרפיסט","stub:פורטל המטפלים עוד לא בנוי ב-preview"],["01","אין לך חשבון? הרשמה","go:03"],["02","חזרה","back"],["02","התחבר","go:09"],["02","שכחתי סיסמה","stub:מסך איפוס סיסמה (03ב) עוד לא בנוי"],["02","הירשם","go:03"],["03","חזרה","back"],["03","הרשם","go:04"],["03","התחבר","go:02"],["04","הבא – התחל סריקה","go:05"],["05","ביטול","back"],["06","מאשר","go:07"],["06","דווח על טעות","stub:דיווח על טעות בסריקה — עוד לא בנוי"],["07","המשך","go:08a"],["08c","המשך","go:08d"],["08h","המשך לתוכנית האימונים שלי","go:09"],["09","התחל אימון","go:10"],["09","לתוכנית האימונים המלאה","stub:עמוד \"אימונים\" (11) עוד לא בנוי"],["10","יאללה, בונים את האימון של היום","stub:מסכי האימון (12 עד 19) עוד לא בנויים"]]; const BAR_STUBS = {"אימונים":"עמוד \"אימונים\" (11)","המטפל שלי":"עמוד \"המטפל שלי\" (20)","התקדמות":"עמוד \"ההתקדמות שלי\" (25)","סטטיסטיקות":"עמוד \"סטטיסטיקות\" (26)"}; const WIZARD = {"08a":["technique","08b"],"08b":["strength","08d"],"08d":["aerobic","08e"],"08e":["weightLoss","08f"],"08f":["speed","08g"],"08g":["flexibility","08h"]}; const GOAL_HE = {"technique":["🎯","שיפור טכניקה"],"strength":["💪","כוח"],"aerobic":["🫁","כושר אירובי"],"weightLoss":["⚖️","ירידה במשקל"],"speed":["⚡","מהירות"],"flexibility":["🤸","גמישות"]};
+const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחתון', 'ליבה']) };
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const sec = (id) => document.querySelector('section[data-id="' + id + '"]');
+let toastT = 0;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = 'דמו: ' + msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function show(id, push = true) {
+  const cur = document.querySelector('section.cur');
+  if (cur && push && cur.dataset.id !== id) state.stack.push(cur.dataset.id);
+  $$('section[data-id]').forEach(s => s.classList.toggle('cur', s.dataset.id === id));
+  $$('[data-jump]').forEach(b => b.classList.toggle('cur', b.dataset.jump === id));
+  history.replaceState(null, '', '#' + id);
+  if (id === '05') runScan();
+  if (id === '08h') renderSummary();
+  if (id === '08c') syncMuscles();
+}
+function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
+function act(a) { if (a === 'back') return back(); if (a.startsWith('go:')) return show(a.slice(3)); if (a.startsWith('stub:')) return toast(a.slice(5)); }
+// wire the taps by their text (the screens are the mockups' own markup)
+for (const [id, text, a] of WIRES) {
+  const s = sec(id); if (!s) continue;
+  const el = $$('.cta, .btn, .link, span, div', s).filter(e => e.children.length <= 2 && e.textContent.trim().includes(text)).sort((x, y) => x.textContent.length - y.textContent.length)[0];
+  if (el) { el.dataset.tap = a; el.addEventListener('click', (e) => { e.stopPropagation(); act(a); }); }
+}
+// the bottom bar (scrolls on the home page) + the header's bell / avatar
+$$('.tabbar > div, .tabscroll .track > div').forEach(d => { const t = d.textContent.trim(); d.dataset.tap = 'bar'; d.addEventListener('click', () => (t === 'בית' ? toast('אתה כבר בבית') : toast((BAR_STUBS[t] || t) + ' עוד לא בנוי'))); });
+$$('.avatar').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click', () => toast('העיגול עם האות — ממתין להחלטה שלך (פרופיל / תפריט)')); });
+$$('.bell').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click', () => toast('התראות — עוד לא בנוי')); });
+// choices: a segment = one of its group; a sport card = one; the check-in's "like last time"
+$$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('click', () => { $$(':scope > div', g).forEach(x => x.classList.remove('on')); o.classList.add('on'); })));
+const sports = $$('section[data-id="07"] .opt'); sports.forEach(o => o.addEventListener('click', () => { sports.forEach(x => x.classList.remove('on')); o.classList.add('on'); }));
+const same = $$('section[data-id="10"] .opt')[0]; if (same) same.addEventListener('click', () => { same.classList.toggle('on'); toast(same.classList.contains('on') ? 'הבחירות של הפעם הקודמת מולאו' : 'בחר מחדש'); });
+// the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
+for (const [id, [goal, next]] of Object.entries(WIZARD)) {
+  const s = sec(id); if (!s) continue;
+  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : next); });
+  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(next); });
+}
+$$('.wz-back').forEach(b => { b.dataset.tap = 'back'; b.addEventListener('click', back); });
+function syncMuscles() { $$('section[data-id="08c"] .g8-row').forEach(r => r.classList.toggle('on', state.muscles.has(r.children[1].textContent.trim()))); countMuscles(); }
+function countMuscles() { const n = state.muscles.size; const t = $$('section[data-id="08c"] .wz-auto')[0]; if (t) t.textContent = n ? 'נבחרו ' + n + ' קבוצות שרירים' : 'בחר לפחות קבוצה אחת'; }
+$$('section[data-id="08c"] .g8-row').forEach(r => r.addEventListener('click', () => { const t = r.children[1].textContent.trim(); state.muscles.has(t) ? state.muscles.delete(t) : state.muscles.add(t); syncMuscles(); }));
+function renderSummary() {
+  const box = $$('section[data-id="08h"] .card')[0]; if (!box) return;
+  const rows = Object.entries(GOAL_HE).map(([k, [e, t]]) => { const on = state.answers[k] === true; return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + (on ? '✓ כן' : (k in state.answers ? 'לא' : '—')) + '</span></div>'; }).join('');
+  const m = state.answers.strength ? '<div class="divider" style="margin:4px 0"></div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="tiny">שרירים לחיזוק:</span>' + ([...state.muscles].map(x => '<span class="chip lime">' + x + '</span>').join('') || '<span class="tiny">לא נבחרו</span>') + '</div>' : '';
+  box.innerHTML = rows + m;
+}
+// the scan: the bar fills, the timer counts down → the result
+let scanT = 0;
+function runScan() {
+  clearInterval(scanT); const s = sec('05'); const bar = s.querySelector('.bar > i'); const pct = $$('.sub', s).find(e => /%$/.test(e.textContent.trim())); const clock = $$('.chip.sky', s)[0];
+  let p = 0; scanT = setInterval(() => { p += 4; bar.style.width = Math.min(100, p) + '%'; if (pct) pct.textContent = Math.min(100, p) + '%'; if (clock) clock.textContent = '00:' + String(Math.max(0, 60 - Math.round(p * 0.6))).padStart(2, '0');
+    if (!document.querySelector('section[data-id="05"].cur')) { clearInterval(scanT); return; }
+    if (p >= 100) { clearInterval(scanT); setTimeout(() => show('06'), 400); } }, 160);
+}
+$$('[data-jump]').forEach(b => b.addEventListener('click', () => show(b.dataset.jump)));
+document.querySelector('[data-reset]').addEventListener('click', () => { state.stack = []; state.answers = {}; state.muscles = new Set(['פלג גוף תחתון', 'ליבה']); show('01', false); });
+window.__demo = state;
+show((location.hash || '#01').slice(1), false);
+</script></body></html>
