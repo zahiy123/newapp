@@ -395,11 +395,10 @@ export function SUMMARY_DATA(sess, painLog) {
 export const DEMO_TRAIN = { exercises: ['מסירות לקיר על קביים', 'שליטה בכדור ברגל המתפקדת', 'בעיטה לשער מעמידה על הקביים'], aid: 'קביים', coach: 'מאמן' };
 
 // ---------- 20 — "המטפל שלי" (the app's MyCare.jsx — read, never changed: the linked clinician's name + "רואה את הנתונים שלך מאז",
-// what the clinician can see, "מי צפה בנתונים שלי ומתי", "ניתוק מהמטפל"; the clinician's exercises + notes come from clinicianPlan.js).
+// what the clinician can see; (owner 2026-12-22) trimmed: no audit log, no unlink, no clinician-exercises block — they are in the plan).
 // What has NO source in the app today is tagged "דמו": the profession line, a general list of active guidelines (the app keeps a
 // note per exercise only), "עודכן לפני…", and sending a message ----------
 export const CARE_SHARED = ['ההתקדמות שלך: דיוק בכל תרגיל ומה תוקן', 'טווחי התנועה', 'היסטוריית הכאב (כולל מצב בטוח)', 'דוחות האימונים והתאמות העומס', 'מחברת המאמן'];
-export const CARE_AUDIT = [['20.12 בשעה 18:40', 'מיכל: צפתה בנתונים שלך'], ['18.12 בשעה 09:15', 'מיכל: ראתה אותך ברשימת המטופלים'], ['14.12 בשעה 10:30', 'התחברת למטפל']];
 export function CARE_VIEW(c) {
   const demo = '<span class="chip" style="align-self:flex-start;font-size:10px;padding:1px 7px;border-color:rgba(148,163,184,.4);color:var(--faint)">דמו</span>';
   const act = (cls, ic, t, sub, isDemo) => '<div class="card col ' + cls + '" style="gap:4px;padding:12px;cursor:pointer"><span style="font-size:20px">' + ic + '</span><b style="font-size:14px">' + t + '</b><span class="tiny">' + sub + '</span>' + (isDemo ? demo : '') + '</div>';
@@ -408,23 +407,18 @@ export function CARE_VIEW(c) {
     + '<div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,189,248,.15);color:var(--sky);flex:none">' + c.name[0] + '</div>'
     + '<div class="col" style="gap:3px;flex:1;min-width:0"><b style="font-size:17px">' + c.name + '</b><span class="tiny">פיזיותרפיסטית · שיקום ספורט ' + demo + '</span></div><span class="chip lime">מחובר ✓</span></div>'
     + '<div class="tiny">רואה את הנתונים שלך מאז ' + c.since + '</div></div>'
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="ct-actions">'
-    + act('ct-shared', '👁', 'מה המטפל רואה', 'רשימת הנתונים המשותפים', false)
-    + act('ct-audit', '🕑', 'מי צפה ומתי', 'כל צפייה נרשמת', false)
-    + act('ct-msg', '✉️', 'שלח הודעה', 'שאלה או עדכון למטפל', true)
-    + act('ct-unlink', '🔗', 'ניתוק מהמטפל', 'הגישה נחסמת מיד', false)
-    + '</div>'
     + '<div class="card col ct-notes" style="gap:9px"><div class="row between"><b style="font-size:15px">📌 הנחיות פעילות</b><span class="tiny">עודכן לפני יומיים ' + demo + '</span></div>'
     + c.notes.map((n, i) => '<div class="row" style="gap:10px;align-items:flex-start"><span class="chip ' + (i === 0 ? 'amber' : '') + '" style="flex:none">' + (i + 1) + '</span><span style="font-size:14px;line-height:1.45">' + n + '</span></div>').join('')
     + '<div class="tiny" style="color:var(--faint)">באפליקציה ההערות של המטפל צמודות לכל תרגיל; רשימה כללית — דמו</div></div>'
-    + '<div class="card col ct-ex" style="gap:8px"><b style="font-size:15px">🩺 תרגילים מהמטפל</b>'
-    + c.exercises.map(e => '<div class="col" style="gap:2px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><div class="row between"><b style="font-size:14px">' + e[0] + '</b><span class="tiny">' + e[1] + '</span></div><span class="tiny">💬 ' + e[2] + '</span></div>').join('')
-    + '<div class="tiny" style="color:var(--faint)">מתוכנית הטיפול של המטפל — משתלבים באימונים שלך</div></div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="ct-actions">'
+    + act('ct-shared', '👁', 'מה המטפל רואה', 'רשימת הנתונים המשותפים', false)
+    + act('ct-msg', '✉️', 'שלח הודעה', 'שאלה או עדכון למטפל', true)
+    + '</div>'
     + '<div class="tiny" style="color:var(--faint)">"דמו" = אין לזה מקור באפליקציה היום</div>'
     + '<div class="ct-sheet card col" style="display:none;gap:8px;border-color:rgba(56,189,248,.45)"></div>'
     + '<div style="height:84px;flex:none"></div>';
 }
-export const DEMO_CARE = { name: 'מיכל לוי', since: '14.12 בשעה 10:30', exercises: [['הרמות ברך בישיבה', '3 × 10', 'לאט, בלי לנעול את הברך'], ['גשר ישבן על רגל אחת', '3 × 8', 'אגן ישר, בלי סיבוב']] };
+export const DEMO_CARE = { name: 'מיכל לוי', since: '14.12 בשעה 10:30' };
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
