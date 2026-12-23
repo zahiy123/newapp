@@ -25,6 +25,8 @@ const ICON = {
   'המטפל שלי': '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5v3M10.5 16h3"/></svg>',
   'התקדמות': '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></svg>',
   'סטטיסטיקות': '<svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/></svg>',
+  'קהילה': '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M12 20c0-3.3 1.8-6 4-6s6 2.7 6 6"/></svg>',
+  'מצב משחק': '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>',
 };
 // (owner 2026-12-22, the home page) the bottom bar SCROLLS sideways (overflow-x + snap) — five items, statistics added;
 // the next item peeks at the far (left) edge with a soft fade, so it is clear there is more; RTL, no mirrored letters
@@ -36,7 +38,7 @@ const tabbarScroll = (on) => `<style>
   .tabscroll .track > div { flex: 0 0 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--faint); padding: 6px 4px; border-radius: 14px; white-space: nowrap; }
   .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
-</style><div class="tabscroll"><div class="track">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות', 'סטטיסטיקות']
+</style><div class="tabscroll"><div class="track">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות', 'סטטיסטיקות', 'קהילה', 'מצב משחק']
   .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div></div><script>document.querySelectorAll('.tabscroll .on').forEach(el => { if (el.offsetParent) el.scrollIntoView({ inline: 'nearest', block: 'nearest' }); });</script>`;
 const tabbar = (on) => `<div class="tabbar">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות']
   .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div>`;
@@ -192,6 +194,7 @@ export function CK_VIEW(q, place = 'בית', ball = true, coach = 'מאמן', la
     + (q.ball ? '<div class="card col" style="gap:10px"><b>⚽ יש כדור זמין היום?</b>' + seg(['כן', 'לא'], ball ? 'כן' : 'לא', 'ck-ball') + '</div>' : '')
     + (q.aids ? '<div class="card col" style="gap:10px"><b>🦯 עם איזה עזרים אנחנו היום?</b>' + seg(q.aids, q.pick, 'ck-aid')
       + '<div class="tiny ck-note" style="color:var(--amber);' + (q.notes[q.pick] ? '' : 'display:none') + '">' + (q.notes[q.pick] || '') + '</div></div>' : '')
+    + '<div class="card col" style="gap:10px"><b>🗣️ איך המאמן ידבר היום?</b><div class="seg ck-style">' + [['אנרגטי', 'דוחף וחד'], ['מאוזן', 'תומך ודורש'], ['רגוע', 'סבלני ושקט']].map(([t, h], i) => '<div class="' + (i === 1 ? 'on' : '') + '" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:auto;min-height:58px;padding:8px 4px"><b style="font-size:14px">' + t + '</b><span class="tiny" style="font-size:11px">' + h + '</span></div>').join('') + '</div></div>'
     + '<div class="card col" style="gap:10px"><b>🎽 מי מאמן אותך?</b>' + seg(['מאמן', 'מאמנת', 'בלי דמות'], coach, 'ck-coach') + '</div>'
     + '<div style="flex:1"></div><div class="cta ck-start">▶ התחל אימון</div><span class="link ck-back" style="text-align:center">→ חזרה</span>';
 }
@@ -517,6 +520,110 @@ export const DEMO_STATS = { streak: 4,
   bests: [['48', 'הכי הרבה חזרות באימון', '18.12'], ['27 דק׳', 'האימון הארוך ביותר', '18.12'], ['93%', 'הדיוק הגבוה ביותר', '16.12'], ['4 ימים', 'הרצף הארוך ביותר', '20.12']],
   games: [{ date: '05.12', a: 2, b: 1, goals: 3, fouls: 2, min: 18 }, { date: '12.12', a: 1, b: 1, goals: 2, fouls: 4, min: 20 }, { date: '19.12', a: 3, b: 2, goals: 5, fouls: 1, min: 22 }] };
 
+// ---------- (owner 2026-12-23) the remaining pages, in the preview's minimal look ----------
+export const pTop = (t, sub) => '<div class="col" style="gap:4px"><h1 style="margin:0">' + t + '</h1>' + (sub ? '<span class="tiny">' + sub + '</span>' : '') + '</div>';
+export const pRow = (k, v) => '<div class="row between" style="font-size:14px;gap:10px"><span style="color:var(--muted);flex:none">' + k + '</span><span style="text-align:left">' + v + '</span></div>';
+export const pDemo = '<span class="chip" style="align-self:flex-start;font-size:10px;padding:1px 7px;border-color:rgba(148,163,184,.4);color:var(--faint)">דמו</span>';
+/** A stub page for a bar item that is not built (community / game mode — frozen). */
+export function STUB_VIEW(title, icon, text) {
+  return pTop(icon + ' ' + title) + '<div class="card col" style="align-items:center;gap:10px;padding:28px 16px;text-align:center"><span style="font-size:44px">' + icon + '</span><b style="font-size:16px">' + text + '</b><span class="tiny">❄ מוקפא כרגע · עמוד דמה בלבד</span></div><div style="height:84px;flex:none"></div>';
+}
+/** pf — the trainee's profile (the avatar): everything set for the trainee + edit + log out. */
+export function PROFILE_VIEW(p) {
+  const card = (t, rows) => '<div class="card col" style="gap:7px"><b style="font-size:14px">' + t + '</b>' + rows + '</div>';
+  return '<div class="row" style="gap:12px;align-items:center"><div class="avatar" style="width:56px;height:56px;font-size:22px">' + p.name[0] + '</div><div class="col" style="gap:2px"><h1 style="margin:0;font-size:24px">' + p.name + '</h1><span class="tiny">' + p.email + '</span></div></div>'
+    + card('👤 פרטים', pRow('מגדר', p.gender) + pRow('גיל', p.age) + pRow('גובה', p.height + ' ס"מ') + pRow('משקל', p.weight + ' ק"ג'))
+    + card('🔎 מה זיהתה הסריקה', '<span style="font-size:14px">' + p.scan + '</span>' + (p.aid ? '<span class="tiny">עזר ניידות: ' + p.aid + '</span>' : ''))
+    + card('🏅 ענף ומטרות', pRow('מסלול', p.track) + pRow('מטרות', p.goals))
+    + card('📅 אימונים', pRow('רמה', p.level) + pRow('ימים בשבוע', p.days) + pRow('מקום', p.place) + pRow('ציוד', p.equipment))
+    + card('🧑‍⚕️ מטפל', pRow('מחובר ל', p.clinician))
+    + '<div class="cta pf-edit">✏️ עריכת פרופיל</div><div class="btn pf-logout" style="border-color:rgba(239,68,68,.5);color:#f87171">התנתקות</div>'
+    + '<div style="height:84px;flex:none"></div>';
+}
+export const DEMO_PROFILE = { name: 'דני כהן', email: 'dani@example.com', gender: 'זכר', age: 34, height: 178, weight: 74, scan: 'קטיעה ברגל שמאל מתחת לברך.', aid: 'קביים',
+  track: 'כדורגל קטועים', goals: 'טכניקה · כוח מתפרץ · כוח · ירידה במשקל · גמישות', level: 'בינוני', days: 3, place: 'בית', equipment: 'משקל גוף בלבד · גומיות התנגדות', clinician: 'מיכל לוי' };
+/** 02r — the password reset (03ב): the email → "שלחנו…"; three sends → a short block (as the app). */
+export function RESET_VIEW(s) {
+  return pTop('🔑 איפוס סיסמה', 'נשלח אליך קישור לבחירת סיסמה חדשה')
+    + (s === 'sent' ? '<div class="card col rs-sent" style="gap:8px;border-color:rgba(163,230,53,.45)"><b style="font-size:15px">📧 שלחנו לך קישור</b><span style="font-size:14px;line-height:1.5">בדוק את תיבת הדואר (וגם את הספאם). הקישור בתוקף לשעה.</span></div><div class="btn rs-again">לא קיבלתי — שלח שוב</div>'
+      : s === 'blocked' ? '<div class="card col rs-blocked" style="gap:8px;border-color:rgba(245,158,11,.5)"><b style="font-size:15px;color:var(--amber)">⏳ יותר מדי ניסיונות</b><span style="font-size:14px">נסה שוב בעוד 15 דקות.</span></div>'
+      : '<div class="field"><label>אימייל</label><input class="input rs-email" type="email" dir="ltr" placeholder="name@example.com" style="text-align:right;font:inherit"></div><div class="tiny rs-err" style="color:var(--amber);display:none">כתוב אימייל תקין</div><div class="cta rs-send">שלח אימייל איפוס</div>')
+    + '<span class="link rs-back" style="text-align:center">→ חזרה להתחברות</span>';
+}
+/** th — the clinician's entry (03ג): log in, or ask for a clinician account → "pending approval" → "בדוק שוב" (as the app). */
+export function THERAPIST_VIEW(s) {
+  const tabs = '<div class="seg th-tabs"><div class="' + (s !== 'request' && s !== 'pending' ? 'on' : '') + '" data-th="login">כניסה</div><div class="' + (s === 'request' || s === 'pending' ? 'on' : '') + '" data-th="request">בקשת חשבון מטפל</div></div>';
+  if (s === 'pending') return pTop('🩺 פורטל המטפלים') + tabs + '<div class="card col th-pending" style="gap:8px;border-color:rgba(245,158,11,.5)"><b style="font-size:16px">⏳ הבקשה שלך ממתינה לאישור</b><span style="font-size:14px;line-height:1.5">מנהל המערכת יאשר את החשבון כחשבון מטפל. אחרי האישור לחץ "בדוק שוב".</span><div class="cta th-check">בדוק שוב</div></div><span class="tiny">דמו: הבדיקה השנייה מאשרת</span>';
+  if (s === 'request') return pTop('🩺 פורטל המטפלים') + tabs + '<div class="card col" style="gap:10px"><b style="font-size:15px">בקשה לפתיחת חשבון מטפל</b><div class="field"><label>שם מלא</label><input class="input th-name" style="font:inherit" placeholder="מיכל לוי"></div><div class="field"><label>אימייל</label><input class="input" dir="ltr" style="text-align:right;font:inherit" placeholder="name@clinic.co.il"></div><div class="field"><label>מספר רישיון (לא חובה)</label><input class="input" dir="ltr" style="text-align:right;font:inherit"></div><div class="tiny th-err" style="color:var(--amber);display:none">כתוב שם מלא</div><div class="cta th-send">שלח בקשה</div></div>';
+  return pTop('🩺 פורטל המטפלים', 'כניסה לפיזיותרפיסטים') + tabs + '<div class="card col" style="gap:10px"><div class="field"><label>אימייל</label><input class="input" dir="ltr" style="text-align:right;font:inherit" placeholder="name@clinic.co.il"></div><div class="field"><label>סיסמה</label><input class="input" type="password" dir="ltr" style="text-align:right;font:inherit"></div><div class="cta th-login">כניסה לפורטל</div></div><span class="link th-trainee" style="text-align:center">אני מתאמן — לאפליקציית האימון</span>';
+}
+/** 12 — today's workout before the start: the exercises, sets × reps, the time. */
+export function TODAY_VIEW(d, sets = 2) {
+  return pTop('📋 האימון של היום', d.title + ' · ' + d.minutes + ' דק׳')
+    + '<div class="card col td-list" style="gap:0;padding:4px 14px">' + d.exercises.map((e, i) => '<div class="row between" style="padding:11px 0;' + (i ? 'border-top:1px solid var(--line);' : '') + 'gap:10px"><div class="row" style="gap:10px;min-width:0"><span class="chip" style="flex:none">' + (i + 1) + '</span><span style="font-size:14px">' + (e.startsWith('חימום') ? 'חימום' : e) + '</span></div><span class="tiny" style="flex:none">' + (e.startsWith('חימום') ? '5 דק׳' : sets + ' סטים · 8 חזרות') + '</span></div>').join('') + '</div>'
+    + '<div class="tiny">⏱ כולל מנוחות · אפשר לעצור בכל רגע ב"🚦 כואב לי"</div>'
+    + '<div style="flex:1"></div><div class="cta td-start">▶ מתחילים</div><span class="link td-back" style="text-align:center">→ חזרה</span>';
+}
+/** 13 — the equipment + space check (after the physio's notes, before the warm-up). */
+export function CHECK_VIEW(items, ready) {
+  return pTop('📷 בדיקת ציוד ומרחב', 'כמה שניות — כדי שהמאמן יראה אותך טוב')
+    + '<div class="cam" style="height:250px;display:grid;place-items:center"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span></div><div style="width:120px;height:200px;border:2px dashed rgba(163,230,53,.7);border-radius:18px;display:grid;place-items:center;color:var(--lime);font-size:12px">כל הגוף בתוך המסגרת</div></div>'
+    + '<div class="card col ec-list" style="gap:8px">' + items.map(([t, ok]) => '<div class="row" style="gap:10px;font-size:14px"><span class="ec-i" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;' + (ok ? 'background:var(--lime);color:#0b111e' : 'border:2px solid rgba(255,255,255,.25)') + '">' + (ok ? '✓' : '') + '</span><span>' + t + '</span></div>').join('') + '</div>'
+    + '<div class="tiny">📱 הטלפון בגובה המותניים, כ-2.5 מטר ממך, במצב לאורך</div>'
+    + '<div style="flex:1"></div><div class="cta ec-next" style="' + (ready ? '' : 'opacity:.45;pointer-events:none') + '">' + (ready ? 'הכול מוכן — המשך' : 'בודק…') + '</div>';
+}
+/** 14 — the briefing over the camera with the Ghost, right after 13 (the app's "מטרת האימון של היום"). */
+export function BRIEF_VIEW(d, aid) {
+  const crutches = aid === 'קביים'; const chair = String(aid || '').includes('כיסא');
+  const body = chair ? '<circle cx="60" cy="30" r="12"/><path d="M60 42v55M60 55l-22 28M60 55l22 28M60 97h30v40"/><circle cx="58" cy="140" r="34"/>'
+    : '<circle cx="60" cy="30" r="12"/><path d="M60 42v63M60 55l-22 33M60 55l22 33"/>' + (crutches ? '<path d="M60 105l-10 50v36M38 88l-8 104M82 88l8 104"/>' : '<path d="M60 105l-12 50v36M60 105l12 50v36"/>');
+  return '<div class="cam" style="height:430px;display:grid;place-items:center"><div class="hud" style="top:10px"><span class="chip" style="background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)">● מצלמה</span><span class="chip">👻 צללית</span></div>'
+    + '<div style="position:absolute;top:56px;left:16px;right:16px;padding:12px 14px;border-radius:16px;background:rgba(16,185,129,.9);color:#fff;text-align:center"><div style="font-size:12px;font-weight:600;opacity:.9">מטרת האימון של היום</div><div style="font-size:19px;font-weight:800">🎯 ' + d.title + '</div></div>'
+    + '<svg viewBox="0 0 120 200" style="height:220px;margin-top:80px;fill:none;stroke:#a3e635;stroke-width:4;stroke-dasharray:7 6;stroke-linecap:round;stroke-linejoin:round;opacity:.85">' + body + '</svg></div>'
+    + '<div class="card col" style="gap:4px"><span class="tiny">התרגיל הראשון</span><b style="font-size:15px">' + (d.exercises.find(e => !e.startsWith('חימום')) || '') + '</b><span class="tiny">הצללית מראה את התנועה הנכונה — עמוד כך שתראה אותה מעליך</span></div>'
+    + '<div style="flex:1"></div><div class="cta br-start">מוכן — מתחילים בחימום</div>';
+}
+/** 21 — the clinician portal: invite a patient (a code) + "המטופלים שלי"; a tap opens 22. */
+export function PORTAL_VIEW(c) {
+  return '<div class="row between"><b style="font-size:15px">🩺 פורטל המטפלים</b><span class="row" style="gap:12px"><span class="tiny">' + c.name + '</span><span class="link pt-out" style="font-size:13px">יציאה</span></span></div>'
+    + '<div class="card col pt-invite" style="gap:8px"><b style="font-size:15px">הזמנת מטופל</b>' + (c.code ? '<div class="row between" style="padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.08);border:1px dashed rgba(56,189,248,.6)"><b class="pt-code" style="font-size:22px;letter-spacing:3px;direction:ltr">' + c.code + '</b><span class="tiny">בתוקף 7 ימים</span></div><span class="tiny">המטופל מכניס את הקוד ב"המטפל שלי" ומאשר שיתוף.</span>' : '<span class="tiny">צור קוד ושלח אותו למטופל</span>') + '<div class="cta pt-newcode" style="height:44px;font-size:15px">' + (c.code ? 'צור קוד חדש' : 'צור קוד הזמנה') + '</div></div>'
+    + '<h2 style="margin:4px 0 0">המטופלים שלי</h2>' + c.patients.map((p, i) => '<div class="card row between pt-patient" data-p="' + i + '" style="cursor:pointer;gap:10px"><div class="col" style="gap:3px;min-width:0"><b style="font-size:15px">' + p.name + '</b><span class="tiny">אימון אחרון ' + p.last + ' · ' + p.week + ' השבוע</span>' + (p.flag ? '<span class="tiny" style="color:var(--amber)">' + p.flag + '</span>' : '') + '</div><span style="color:var(--muted);flex:none">←</span></div>').join('')
+    + '<span class="tiny" style="color:var(--faint)">נתוני דמו</span>';
+}
+/** 22 — a patient: tabs — range of motion, pain history, workout reports, the coach's notebook, and (23) plan, limits + notes. */
+export function PATIENT_VIEW(p, tab = 'rom') {
+  const T = [['rom', 'טווחי תנועה'], ['pain', 'כאב'], ['reports', 'דוחות'], ['notebook', 'יומן המאמן'], ['plan', 'תוכנית ומגבלות']];
+  const tabs = '<div class="row pv-tabs" style="gap:6px;flex-wrap:wrap;flex:none">' + T.map(([k, t]) => '<span class="chip' + (k === tab ? ' lime' : '') + '" data-pv="' + k + '" style="cursor:pointer;flex:none">' + t + '</span>').join('') + '</div>';
+  let inner = '';
+  if (tab === 'rom') inner = '<div class="card col" style="gap:12px">' + p.rom.map(r => '<div class="col" style="gap:4px"><div class="row between"><b style="font-size:14px">' + r[0] + '</b><span style="font-weight:800">' + r[2] + '°</span></div><div style="height:7px;border-radius:6px;background:rgba(255,255,255,.08)"><div style="height:100%;width:' + Math.round(r[2] / r[3] * 100) + '%;border-radius:6px;background:linear-gradient(270deg,#38bdf8,#a3e635)"></div></div><span class="tiny">בסריקה ' + r[1] + '° · ייחוס ' + r[3] + '°</span></div>').join('') + '</div>';
+  if (tab === 'pain') inner = '<div class="card col" style="gap:8px">' + p.pain.map(x => '<div class="row" style="gap:10px;font-size:13px;align-items:center"><span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + (x[0] <= 3 ? '#a3e635' : x[0] <= 5 ? '#f59e0b' : '#ef4444') + '"></span><b>' + x[0] + ' מתוך 10</b><span>' + x[1] + '</span><span class="tiny" style="flex:1;min-width:0">' + x[2] + '</span><span class="tiny">' + x[3] + '</span></div>').join('') + '</div>';
+  if (tab === 'reports') inner = p.reports.map(r => '<div class="card col" style="gap:5px"><div class="row between"><b style="font-size:14px">' + r[0] + '</b><span class="tiny">' + r[1] + '</span></div><span class="tiny">' + r[2] + '</span></div>').join('');
+  if (tab === 'notebook') inner = '<div class="card col" style="gap:9px">' + p.notebook.map(n => '<div class="col" style="gap:2px"><span class="tiny">' + n[0] + '</span><span style="font-size:14px;line-height:1.5">' + n[1] + '</span></div>').join('') + '</div>';
+  if (tab === 'plan') inner = '<div class="card col pv-plan" style="gap:8px"><div class="row between"><b style="font-size:15px">🗂 תוכנית האימונים</b><div class="seg pv-mode" style="width:auto"><div class="on">משולב</div><div>ידני</div><div>אוטומטי</div></div></div>'
+      + p.plan.map((e, i) => '<div class="col pv-ex" data-i="' + i + '" style="gap:6px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><div class="row between"><b style="font-size:14px">' + e.name + '</b><span class="link pv-rm" style="font-size:12px;color:#f87171;cursor:pointer">הסר</span></div>'
+        + '<div class="row" style="gap:8px">' + [['סטים', 'sets'], ['חזרות', 'reps'], ['מנוחה (שנ׳)', 'rest']].map(([t, k]) => '<div class="col" style="flex:1;gap:2px;align-items:center"><span class="tiny">' + t + '</span><div class="row" style="gap:6px;align-items:center"><span class="pv-step" data-k="' + k + '" data-d="-1" style="cursor:pointer;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--card2)">−</span><b class="pv-v" style="min-width:24px;text-align:center">' + e[k] + '</b><span class="pv-step" data-k="' + k + '" data-d="1" style="cursor:pointer;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--card2)">+</span></div></div>').join('') + '</div>'
+        + '<input class="input pv-note" style="height:38px;font:inherit;font-size:13px" placeholder="הערה למטופל על התרגיל (לא חובה)" value="' + (e.note || '').replace(/"/g, '&quot;') + '"></div>').join('')
+      + '<div class="btn pv-add">+ הוסף תרגיל מהקטלוג</div></div>'
+      + '<div class="card col pv-limits" style="gap:8px"><b style="font-size:15px">⛔ מגבלות קליניות</b><span class="tiny">טווח מקסימלי למפרק (מעלות) או חסימה מלאה</span>'
+      + p.limits.map(l => '<div class="row between" style="font-size:14px"><span>' + l[0] + '</span><span class="chip ' + (l[1] === 'חסום' ? 'amber' : '') + '">' + l[1] + '</span></div>').join('')
+      + '<span class="tiny">תנועות אסורות</span><div class="row" style="gap:6px;flex-wrap:wrap">' + p.forbidden.map(f => '<span class="chip amber">' + f + '</span>').join('') + '</div></div>'
+      + '<div class="card col" style="gap:8px"><b style="font-size:15px">📝 הערה למטופל</b><textarea class="input pv-gnote" dir="rtl" rows="3" style="height:auto;min-height:72px;padding:10px 14px;resize:none;font:inherit;width:100%" placeholder="יופיע לו ב&quot;המטפל שלי&quot; ובהערות לפני האימון">' + (p.gnote || '') + '</textarea></div>'
+      + '<div class="cta pv-save">שמירה — ייכנס לתוקף באימון הבא</div>';
+  return '<div class="row between"><span class="link pv-back" style="font-size:14px">→ חזרה לרשימה</span><span class="link pt-out" style="font-size:13px">יציאה</span></div>'
+    + '<div class="col" style="gap:2px"><h1 style="margin:0;font-size:24px">' + p.name + '</h1><span class="tiny">גיל ' + p.age + ' · ' + p.cond + '</span></div>' + tabs + inner + '<span class="tiny" style="color:var(--faint)">נתוני דמו</span>';
+}
+export const DEMO_PORTAL = { name: 'מיכל לוי', patients: [
+  { name: 'דני כהן', age: 34, cond: 'קטיעה ברגל שמאל מתחת לברך · כדורגל קטועים', last: '20.12', week: 3, flag: '🚦 דיווח כאב 5 מתוך 10 · גדם',
+    rom: [['ברך ימין', 95, 112, 130], ['ירך שמאל', 8, 14, 20], ['כתף ימין', 150, 165, 170]],
+    pain: [[5, 'גדם', 'מסירות לקיר על קביים', '20.12'], [2, 'גב', 'בחימום', '18.12']],
+    reports: [['20.12 · 3 תרגילים', 'דיוק 87%', 'עומס מופחת בתרגיל אחד אחרי כאב'], ['18.12 · 3 תרגילים', 'דיוק 84%', 'אימון מלא'], ['16.12 · 3 תרגילים', 'דיוק 81%', 'אימון מלא']],
+    notebook: [['20.12', 'המיקוד הבא: קביים ברוחב הכתפיים. לשאול: האם הגדם רגיש אחרי בעיטות?'], ['18.12', 'שיפור בשליטה בכדור; הגב נשאר זקוף.']],
+    plan: [{ name: 'מסירות לקיר על קביים', sets: 2, reps: 8, rest: 60, note: 'קביים ברוחב הכתפיים' }, { name: 'הרמות ברך בישיבה', sets: 3, reps: 10, rest: 45 }, { name: 'גשר ישבן על רגל אחת', sets: 3, reps: 8, rest: 45 }],
+    limits: [['ברך ימין', 'עד 110°'], ['ירך שמאל', 'ללא'], ['גדם — עמידה', 'חסום']], forbidden: ['קפיצות', 'עמידה על הגדם'], gnote: '' },
+  { name: 'נועה ברק', age: 27, cond: 'שיקום אחרי ניתוח ברך · כושר כללי', last: '19.12', week: 2,
+    rom: [['ברך שמאל', 60, 95, 135]], pain: [[3, 'ברך', 'סקוואט', '19.12']], reports: [['19.12 · 2 תרגילים', 'דיוק 79%', 'אימון מלא']], notebook: [['19.12', 'טווח הכיפוף משתפר.']],
+    plan: [{ name: 'כיפוף ברך בישיבה', sets: 3, reps: 12, rest: 40 }], limits: [['ברך שמאל', 'עד 100°']], forbidden: ['ריצה'], gnote: '' }] };
+
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
   { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
@@ -596,6 +703,7 @@ export const PAGES = [
       <div class="divider"></div>
       <div class="col scan-rows" style="gap:10px">${SCAN_SIMS.dani.rows.map(([l, s, c]) => `<div class="row between"><span>${l}</span><span class="chip ${c}">${s}</span></div>`).join('')}</div>
     </div>
+    <div class="card col pz-card" style="gap:8px;border-color:rgba(56,189,248,.4)"><b style="font-size:14px">📐 האם זה נכון?</b><span class="tiny">זיהיתי שאתה <span class="pz-now">נעזר בקביים</span>. אם לא — בחר:</span><div class="seg pz-seg"><div>עמידה</div><div>כיסא גלגלים</div><div class="on">קביים</div></div></div>
     <div class="card" style="border-color:rgba(163,230,53,.35)"><div class="note">✓ <span><b>ניתוח תנועה מאשר את האבחנה</b><br>הנתונים נשמרים בפרופיל שלך ומשמשים לבניית האימון</span></div></div>
     <div class="card col" style="gap:8px" dir="rtl">
       <div class="field"><label style="font-size:13px;color:var(--text);font-weight:700">פציעה או מגבלה נוספת <span class="tiny" style="font-weight:400">(לא חובה)</span></label>
@@ -717,6 +825,20 @@ export const PAGES = [
   // 20 — the clinician page (the bar's "המטפל שלי")
   { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS }) },
   { id: '20m', name: 'המטפל שלי — הודעה למטפל', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS, msgOpen: true }) },
+
+  // (owner 2026-12-23) profile (the avatar), the community / game-mode stubs, the reset, the clinician entry, 12 / 13 / 14, the portal
+  { id: 'pf', name: 'הפרופיל שלי', flow: 'בית', bar: 'פרופיל', scrollBar: true, scroll: true, body: PROFILE_VIEW(DEMO_PROFILE) },
+  { id: 'cm', name: 'קהילה (stub)', flow: 'קהילה', bar: 'קהילה', scrollBar: true, body: STUB_VIEW('קהילה', '👥', 'הקהילה תגיע בהמשך') },
+  { id: 'gm', name: 'מצב משחק (stub)', flow: 'מצב משחק', bar: 'מצב משחק', scrollBar: true, body: STUB_VIEW('מצב משחק', '⚽', 'מצב משחק תגיע בהמשך') },
+  { id: '02r', name: 'איפוס סיסמה', flow: 'הרשמה וכניסה', bar: false, body: RESET_VIEW('form') },
+  { id: 'th', name: 'כניסת מטפל', flow: 'הרשמה וכניסה', bar: false, body: THERAPIST_VIEW('login') },
+  { id: 'thp', name: 'כניסת מטפל — בקשה ממתינה', flow: 'הרשמה וכניסה', bar: false, body: THERAPIST_VIEW('pending') },
+  { id: '12', name: 'האימון של היום', flow: 'אימונים', bar: false, body: TODAY_VIEW(planFor(DEMO_PLAN_INPUT).week[0]) },
+  { id: '13', name: 'בדיקת ציוד ומרחב', flow: 'אימונים', bar: false, body: CHECK_VIEW([['מצלמה פועלת', 1], ['כל הגוף בתוך המסגרת', 1], ['מרחב פנוי של כ-2 על 2 מטר', 1], ['כדור בהישג יד', 0], ['קביים מוכנים', 0]], false) },
+  { id: '14', name: 'תדריך', flow: 'אימונים', bar: false, body: BRIEF_VIEW(planFor(DEMO_PLAN_INPUT).week[0], 'קביים') },
+  { id: '21', name: 'פורטל המטפלים', flow: 'פורטל המטפל', bar: false, scroll: true, body: PORTAL_VIEW({ ...DEMO_PORTAL, code: 'K7Q-4M2' }) },
+  { id: '22', name: 'מטופל', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'rom') },
+  { id: '23', name: 'מטופל — תוכנית ומגבלות', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'plan') },
 
   // 26 — the statistics page (the bar's "סטטיסטיקות"); 26g — its game-mode tab (a shot)
   { id: '26', name: 'סטטיסטיקות', flow: 'סטטיסטיקות', bar: 'סטטיסטיקות', scrollBar: true, scroll: true, body: STATS_VIEW(DEMO_STATS) },

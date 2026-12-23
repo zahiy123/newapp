@@ -10,8 +10,10 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   const tap = async (text) => { await p.locator('section.cur [data-tap]', { hasText: text }).first().click(); await p.waitForTimeout(150); };
   const toast = () => p.evaluate(() => document.getElementById('toast').textContent);
   const log = []; const step = async (what) => log.push(`${what} → ${await cur()}`);
+  const waitId = (id) => p.waitForFunction((x) => document.querySelector('section.cur')?.dataset.id === x, id, { timeout: 15000 });
+  const thru = async () => { await waitId('13'); await p.waitForFunction(() => getComputedStyle(document.querySelector('section.cur .ec-next')).pointerEvents !== 'none', null, { timeout: 10000 }); await p.locator('section.cur .ec-next').click(); await waitId('14'); await p.locator('section.cur .br-start').click(); await waitId('15'); };
   await step('open');
-  await tap('כניסה כפיזיותרפיסט'); log.push(`  physio → stub: "${await toast()}" (still ${await cur()})`);
+  await tap('כניסה כפיזיותרפיסט'); log.push('  physio → ' + (await cur())); await p.locator('[data-jump="01"]').click(); await p.waitForTimeout(80);
   await tap('אין לך חשבון? הרשמה'); await step('sign-up button');
   await tap('חזרה'); await step('back');
   await tap('כניסה כמתאמן'); await step('trainee entry');
@@ -151,7 +153,7 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   const bar = await p.evaluate(() => { const t = document.querySelector('section.cur .tabscroll .track'); const before = t.scrollLeft; t.scrollBy({ left: -500, behavior: 'instant' }); return { scrollable: t.scrollWidth > t.clientWidth, moved: t.scrollLeft !== before }; });
   log.push(`  home bottom bar: scrollable ${bar.scrollable}, scrolled ${bar.moved}`);
   await p.locator('section.cur .tabscroll .track > div', { hasText: 'סטטיסטיקות' }).click(); await p.waitForTimeout(100); log.push('  bar "סטטיסטיקות" (scrolled into view) → ' + (await cur())); await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100);
-  await p.locator('section.cur .avatar').click(); log.push(`  avatar → stub: "${await toast()}"`);
+  await p.locator('section.cur .avatar').click(); log.push('  avatar → ' + (await cur())); await p.locator('[data-jump="09"]').click(); await p.waitForTimeout(80);
   await tap('התחל אימון'); await step('home "התחל אימון" (straight to the prep screen)');
   const ck = () => p.evaluate(() => [...document.querySelectorAll('section[data-id="10b"] .card')].map(c => c.querySelector('b').textContent + ' [' + [...c.querySelectorAll('.seg > div')].map(x => (x.classList.contains('on') ? '✓' : '') + x.textContent).join('/') + ']').join(' | '));
   log.push('  10b: "' + (await p.evaluate(() => document.querySelector('section.cur .ck-same').innerText.split(String.fromCharCode(10)).join(' '))) + '" | ' + (await ck()));
@@ -159,11 +161,21 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .ck-place > div', { hasText: 'מגרש' }).click();
   await p.locator('section.cur .ck-aid > div', { hasText: 'קביים' }).click(); log.push('  crutches note: "' + (await p.evaluate(() => document.querySelector('section.cur .ck-note').textContent)) + '"');
   await p.locator('section.cur .ck-coach > div', { hasText: 'מאמנת' }).click();
-  await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('"▶ התחל אימון" (the physio has notes)');
+  log.push('  10b coach style: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .ck-style > div')].map(x => (x.classList.contains('on') ? '✓' : '') + x.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))));
+  await p.locator('section.cur .ck-style > div', { hasText: 'רגוע' }).click();
+  await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('"▶ התחל אימון" (→ today\'s list)');
+  log.push('  12: ' + (await p.evaluate(() => document.querySelector('section.cur h1').textContent + ' | ' + document.querySelector('section.cur .tiny').textContent + ' | ' + [...document.querySelectorAll('section.cur .td-list > .row')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))));
+  await p.locator('section.cur .td-start').click(); await p.waitForTimeout(150); await step('12 "▶ מתחילים" (the physio has notes)');
   log.push('  12p: ' + (await p.evaluate(() => document.querySelector('section.cur h1').textContent + ' | ' + [...document.querySelectorAll('section.cur .ph-notes .row')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))));
   await p.waitForTimeout(1200); log.push('  waits on the notes (no auto-start): still ' + (await cur()));
   await p.locator('section.cur .ph-back').click(); await p.waitForTimeout(100); await step('"→ חזרה להכנה"');
-  await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(100); await p.locator('section.cur .ph-start').click(); await p.waitForTimeout(150); await step('12p "▶ התחל אימון" (→ the training)');
+  await p.locator('section.cur .ck-start').click(); await waitId('12'); await p.locator('section.cur .td-start').click(); await waitId('12p'); await p.locator('section.cur .ph-start').click(); await waitId('13');
+  log.push('  13 (right after the notes): ' + (await p.evaluate(() => document.querySelector('section.cur .ec-next').textContent)));
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('section.cur .ec-next')).pointerEvents !== 'none', null, { timeout: 10000 });
+  log.push('    checked: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .ec-list > .row')].map(r => (r.querySelector('.ec-i').textContent ? '✓' : '·') + r.innerText.trim()).join(' / '))) + ' → "' + (await p.evaluate(() => document.querySelector('section.cur .ec-next').textContent)) + '"');
+  await p.locator('section.cur .ec-next').click(); await waitId('14');
+  log.push('  14 (right after 13): ' + (await p.evaluate(() => document.querySelector('section.cur .cam').innerText.split(String.fromCharCode(10)).filter(Boolean).join(' · ') + ' | ghost ' + !!document.querySelector('section.cur .cam svg') + ' | ' + document.querySelector('section.cur .screen > .card').innerText.split(String.fromCharCode(10)).join(' · '))));
+  await p.locator('section.cur .br-start').click(); await waitId('15'); await step('14 "מוכן — מתחילים בחימום"');
   const order = () => p.evaluate(() => [...document.querySelector('section.cur .screen').children].map(x => x.classList.contains('cam') ? '[camera]' : x.classList.contains('tr-nextup') ? '[next]' : x.querySelector && x.querySelector('.tr-say') ? '[caption]' : x.classList.contains('tr-title') ? '[title]' : x.classList.contains('row') ? '[top]' : '').filter(Boolean).join(' '));
   log.push('  15 warm-up: ' + (await order()) + ' | top: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .screen > .row .chip')].map(c => c.textContent).join(' · '))) + ' | "' + (await p.evaluate(() => document.querySelector('section.cur .tr-title').textContent)) + '" | caption: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-say').parentNode.innerText.split(String.fromCharCode(10)).slice(0, 2).join(' — '))) + ' | camera chips: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .cam .chip')].map(c => c.textContent).join(','))) + ' | next: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-nextup').innerText.split(String.fromCharCode(10)).join(' '))) + ' | coach switch on screen: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .chip')].some(c => c.textContent.includes('🎽')))));
   const ghostNow = () => p.evaluate(() => { const g = document.querySelector('section.cur .tr-gh'); const box = document.querySelector('section.cur .tr-ghost-box'); return document.querySelector('section.cur .tr-ghost').textContent + ' → ' + (!g ? 'not drawn' : box ? 'thumbnail ' + Math.round(g.getBoundingClientRect().height) + 'px' : 'overlay ' + Math.round(g.getBoundingClientRect().height) + 'px'); });
@@ -234,7 +246,7 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('[data-jump="19"]').click(); await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100); await step('summary bar "בית"');
   // no physio notes (the demo's switch) → straight to the warm-up, as before
   await p.locator('[data-physio]').click(); log.push('  switch → "' + (await toast()) + '"');
-  await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(80); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); await step('no notes: "▶ התחל אימון"');
+  await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(80); await p.locator('section.cur .ck-start').click(); await waitId('12'); await p.locator('section.cur .td-start').click(); await p.waitForTimeout(150); await step('no notes: 12 "▶ מתחילים" (→ straight to the check)');
   await p.locator('[data-physio]').click();
   // a wheelchair trainee's notes
     // the entries: the plan's "התחל אימון" (11) → 10b; "כמו בפעם הקודמת" now fills the last check-in
@@ -248,8 +260,8 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   };
   await via(null, 'כושר כללי', '(general fitness)'); await via(null, 'שיקום ושיפור תפקוד', '(rehab only)');
   await via('chair', 'כדורסל כיסאות גלגלים', '(wheelchair basketball)');
-  await p.locator('[data-jump="10b"]').click(); await p.locator('section.cur .ck-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → 12p notes: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .ph-notes .row span:last-child')].map(x => x.textContent).join(' / '))));
-  await p.locator('section.cur .ph-start').click(); await p.waitForTimeout(150); log.push('  wheelchair → the warm-up figure: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-fig circle[r="34"]') ? 'seated (a wheel)' : 'standing')));
+  await p.locator('[data-jump="10b"]').click(); await p.locator('section.cur .ck-start').click(); await waitId('12'); await p.locator('section.cur .td-start').click(); await waitId('12p'); log.push('  wheelchair → 12p notes: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .ph-notes .row span:last-child')].map(x => x.textContent).join(' / '))));
+  await p.locator('section.cur .ph-start').click(); await thru(); log.push('  wheelchair → the warm-up figure: ' + (await p.evaluate(() => document.querySelector('section.cur .tr-fig circle[r="34"]') ? 'seated (a wheel)' : 'standing')));
   await via('none', 'כדורגל', '(no limitation, football)');
   await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="10b"]').click(); await p.waitForTimeout(100);
   // 20 — the clinician page (the bar's "המטפל שלי")
@@ -290,6 +302,53 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('[data-watch]').click(); await p.waitForTimeout(100); log.push('    watch on → ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .st-tiles .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' · ')))); await p.locator('[data-watch]').click();
   await p.locator('section.cur [data-st="game"]').click(); log.push('  26 game mode: ' + (await st()) + ' | ' + (await p.evaluate(() => document.querySelector('section.cur .tiny').textContent)));
   await p.locator('section.cur [data-st="train"]').click(); log.push('    back to training: ' + (await p.evaluate(() => document.querySelector('section.cur .st-tabs .on').textContent)));
+  // ===== (owner 2026-12-23) the new pages =====
+  // the bar: community + game-mode stubs
+  await p.locator('[data-jump="09"]').click(); await p.locator('section.cur .tabscroll .track > div', { hasText: 'קהילה' }).click(); await p.waitForTimeout(120); log.push('  bar "קהילה" → ' + (await cur()) + ': ' + (await p.evaluate(() => document.querySelector('section.cur .card').innerText.split(String.fromCharCode(10)).join(' · '))));
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'מצב משחק' }).click(); await p.waitForTimeout(120); log.push('  bar "מצב משחק" → ' + (await cur()) + ' | on: ' + (await p.evaluate(() => document.querySelector('section.cur .tabscroll .on').textContent)));
+  // the avatar → the profile; edit → 06p → "שמור" → back; log out
+  await p.locator('[data-jump="09"]').click(); await p.locator('section.cur .avatar').click(); await p.waitForTimeout(120);
+  log.push('  pf: ' + (await p.evaluate(() => document.querySelector('section.cur h1').textContent + ' | ' + [...document.querySelectorAll('section.cur .screen > .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' // '))).slice(0, 420));
+  await p.locator('section.cur .pf-edit').click(); await p.waitForTimeout(100); await step('pf "עריכת פרופיל"');
+  await p.locator('section.cur .screen').evaluate(s => s.scrollTo(0, 9999)); await tap('שמור'); await p.waitForTimeout(100); await step('06p "שמור" (editing)'); log.push('    "' + (await toast()) + '"');
+  await p.locator('section.cur .pf-logout').click(); await p.waitForTimeout(100); await step('"התנתקות"');
+  // the bell: a badge + the list (the clinician's notes + the community)
+  await p.locator('[data-jump="09"]').click(); await p.waitForTimeout(100); log.push('  bell badge: ' + (await p.evaluate(() => document.querySelector('section.cur .nt-n')?.textContent || 'none')));
+  await p.locator('section.cur .bell').click(); log.push('    open → ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .nt-item')].map(x => x.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))) + ' | badge after: ' + (await p.evaluate(() => document.querySelector('section.cur .nt-n')?.textContent || 'none')));
+  await p.locator('section.cur .nt-item').first().click(); await p.waitForTimeout(100); await step('    the clinician\'s note');
+  // 02r — the password reset (a bad email; sent; again; blocked after 3)
+  await p.locator('[data-jump="02"]').click(); await tap('שכחתי סיסמה'); await p.waitForTimeout(100); await step('02 "שכחתי סיסמה"');
+  await p.locator('section.cur .rs-email').fill('dani'); await p.locator('section.cur .rs-send').click(); log.push('    bad email → "' + (await p.evaluate(() => document.querySelector('section.cur .rs-err').textContent)) + '"');
+  await p.locator('section.cur .rs-email').fill('dani@example.com'); await p.locator('section.cur .rs-send').click(); log.push('    sent → ' + (await p.evaluate(() => document.querySelector('section.cur .rs-sent').innerText.split(String.fromCharCode(10)).join(' · '))));
+  await p.locator('section.cur .rs-again').click(); await p.locator('section.cur .rs-email').fill('dani@example.com'); await p.locator('section.cur .rs-send').click(); await p.waitForTimeout(80);
+  log.push('    after 3 sends → ' + (await p.evaluate(() => document.querySelector('section.cur .rs-blocked')?.innerText.split(String.fromCharCode(10)).join(' · ') || 'not blocked')));
+  await p.locator('section.cur .rs-back').click(); await step('    "חזרה להתחברות"');
+  // th — the clinician's entry: a request → pending → check again (twice) → the portal
+  await p.locator('[data-jump="th"]').click(); await p.locator('section.cur [data-th="request"]').click(); await p.locator('section.cur .th-send').click(); log.push('  th request without a name → "' + (await p.evaluate(() => document.querySelector('section.cur .th-err').textContent)) + '"');
+  await p.locator('section.cur .th-name').fill('מיכל לוי'); await p.locator('section.cur .th-send').click(); log.push('    sent → ' + (await p.evaluate(() => document.querySelector('section.cur .th-pending b').textContent)));
+  await p.locator('section.cur .th-check').click(); log.push('    בדוק שוב → "' + (await toast()) + '"'); await p.locator('section.cur .th-check').click(); await p.waitForTimeout(100); await step('    בדוק שוב (approved)');
+  // 21 / 22 / 23 — the portal
+  log.push('  21: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .pt-patient')].map(x => x.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))));
+  await p.locator('section.cur .pt-newcode').click(); log.push('    code → ' + (await p.evaluate(() => document.querySelector('section.cur .pt-code').textContent)));
+  await p.locator('section.cur .pt-patient').first().click(); await p.waitForTimeout(100);
+  for (const t of ['rom', 'pain', 'reports', 'notebook']) { await p.locator('section.cur [data-pv="' + t + '"]').click(); log.push('  22 ' + t + ': ' + (await p.evaluate(() => { const c = document.querySelector('section.cur .pv-tabs').nextElementSibling; return c.innerText.split(String.fromCharCode(10)).slice(0, 4).join(' · '); }))); }
+  await p.locator('section.cur [data-pv="plan"]').click();
+  const planNow = () => p.evaluate(() => [...document.querySelectorAll('section.cur .pv-ex')].map(x => x.querySelector('b').textContent + ' ' + [...x.querySelectorAll('.pv-v')].map(v => v.textContent).join('/')).join(' | '));
+  log.push('  23 plan: ' + (await planNow()) + ' | limits: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .pv-limits .row')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(', '))));
+  await p.locator('section.cur .pv-ex').first().locator('.pv-step[data-k="sets"][data-d="1"]').click(); await p.locator('section.cur .pv-add').click(); await p.locator('section.cur .pv-ex').nth(1).locator('.pv-rm').click();
+  log.push('    sets +1, add, remove → ' + (await planNow()));
+  await p.locator('section.cur .pv-gnote').fill('השבוע בלי קפיצות.'); await p.locator('section.cur .pv-save').click(); log.push('    save → "' + (await toast()) + '"');
+  await p.locator('section.cur .pv-back').click(); await step('    "חזרה לרשימה"');
+  // 06ב — the posture confirm inside 06; 11 — building + the plan's end → a new plan
+  await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="06"]').click(); log.push('  06 "האם זה נכון?": ' + (await p.evaluate(() => document.querySelector('section.cur .pz-card').innerText.split(String.fromCharCode(10)).join(' · '))));
+  await p.locator('section.cur .pz-seg > div', { hasText: 'כיסא גלגלים' }).click(); log.push('    → כיסא גלגלים: "' + (await toast()) + '" | 06 aid: ' + (await p.evaluate(() => document.querySelector('section.cur .scan-aid').textContent)));
+  await p.locator('[data-sim="dani"]').click();
+  await p.locator('[data-jump="08h"]').click(); await tap('המשך לתוכנית האימונים שלי'); await p.waitForTimeout(100); log.push('  08h → 11: ' + (await p.evaluate(() => document.querySelector('section.cur .pl-building')?.innerText.split(String.fromCharCode(10)).join(' · ') || 'no building state')));
+  await p.waitForFunction(() => !!document.querySelector('section.cur .plan-day'), null, { timeout: 5000 }); log.push('    then the plan: ' + (await p.evaluate(() => document.querySelectorAll('section.cur .plan-day').length)) + ' days');
+  await p.locator('[data-plandone]').click(); await p.waitForTimeout(100); log.push('    the plan finished → ' + (await p.evaluate(() => document.querySelector('section.cur .pl-done').innerText.split(String.fromCharCode(10)).join(' · '))));
+  await p.locator('section.cur .pl-new').click(); await p.waitForFunction(() => !!document.querySelector('section.cur .plan-day'), null, { timeout: 5000 }); log.push('    "צור תוכנית חדשה" → ' + (await p.evaluate(() => document.querySelector('section.cur .sub').textContent)));
+  log.push('  STUBS left: ' + (await p.evaluate(() => [...document.querySelectorAll('[data-tap^="stub:"]')].map(x => x.textContent.trim().slice(0, 30)).join(' / '))));
+
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });
   console.log(log.join('\n')); console.log('errors', errors.length, errors.slice(0, 3));
