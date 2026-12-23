@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES, PAIN_VIEW, REST_VIEW, DEBRIEF, DEBRIEF_CARD, DONE_VIEW, SUMMARY_VIEW, SUMMARY_DATA, CARE_VIEW, CARE_SHARED, DEMO_CARE } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES, PAIN_VIEW, REST_VIEW, DEBRIEF, DEBRIEF_CARD, DONE_VIEW, SUMMARY_VIEW, SUMMARY_DATA, CARE_VIEW, CARE_SHARED, DEMO_CARE, PROGRESS_VIEW, DEMO_PROGRESS } from './build.mjs';
 import { painZones, painOutcome } from './painFor.mjs';
 import { checkinFor } from './checkinFor.mjs';
 import { planFor } from './planFor.mjs';
@@ -65,11 +65,13 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 
 | 19 | "המטפל שלי" היה stub | MyCare.jsx: שם המטפל וממתי הוא רואה (portal.myClinician), ניתוק עם אישור, קוד הזמנה עם הסכמה ורשימת מה שמשותף, ו"מי צפה בנתונים שלי ומתי" (clinic /my-audit); הערות המטפל ותרגיליו ב-clinicianPlan.js | **ב-preview (צומצם 22.12):** דף 20 = כרטיס המטפל, "הנחיות פעילות", "מה המטפל רואה" ו"שלח הודעה", וסרגל בתחתית. **לא בדף, בכוונה:** "מי צפה ומתי", "ניתוק מהמטפל" (שניהם קיימים באפליקציה; ביישום צריך להחליט איפה הם יישארו, למשל בהגדרות, כי הניתוק והשקיפות הם זכות של המתאמן) ו"תרגילים מהמטפל" (מופיעים בתוכנית). **מסומן "דמו" (אין מקור באפליקציה היום):** המקצוע, רשימת "הנחיות פעילות" כללית, "עודכן לפני…", ו**"הודעה למטפל"** (כפתור שפותח וסוגר את אזור הכתיבה, והרשימה עם עריכה ומחיקה; סגור כברירת מחדל). בדמו הן נשמרות רק במכשיר של הצופה; **באפליקציה אין ערוץ הודעות למטפל**, וביישום יידרשו אחסון בשרת, חיבור לפורטל המטפל (ClinicianPortal) והתראות, באישור. השם "מיכל לוי" והתאריכים הם נתוני דמו |
 
+| 20 | "התקדמות" היה stub | Progress.jsx: הכותרת והשורה "כל מספר כאן נמדד…", רמת מורכבות התרגילים (loadStep) ושינויי מורכבות, תרגילים (exerciseTrends: גרף Chart.js של הדיוק, השינוי מהראשון, "עוד חוזר — המיקוד", "תוקן"), טווחי תנועה (romProgress: מהסריקה / ייחוס / הכי גבוה), היסטוריית כאב (painHistory), "האימונים שלי" (דוח מלא, WorkoutReport), ו"חזרה" | **ב-preview (23.12):** דף 25 באותם חלקים ובאותו סדר, בעיצוב כהה: קו קטן במקום Chart.js, פס התקדמות לטווח התנועה, דוח קצר במקום WorkoutReport המלא, והסרגל התחתון במקום "חזרה". הנתונים לדוגמה; בדמו האימון שבוצע נוסף ל"האימונים שלי" ולהיסטוריית הכאב. ⚠ לא בדמו: פירוט שינויי המורכבות (העלאה / הורדה לכל תרגיל), התצוגה למטפל (forClinician) |
+
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
 
 // the bottom bar / the header's small items (by their own markers)
-export const BAR_STUBS = { 'התקדמות': 'עמוד "ההתקדמות שלי" (25)', 'סטטיסטיקות': 'עמוד "סטטיסטיקות" (26)' };
+export const BAR_STUBS = { 'סטטיסטיקות': 'עמוד "סטטיסטיקות" (26)' };
 export const OTHER_STUBS = [['06', 'דווח על טעות → "שלח"', 'חלון אמיתי: תיקון הבעיה מעדכן את הסימולציה המקומית (06 / 06p / 07 / 08a) ושורת התייחסות ב-06; שום דבר לא נשלח לשרת'], ['09', 'העיגול עם האות "ד"', 'ממתין להחלטה שלך: פרופיל / תפריט / אחר'], ['09', 'הפעמון 🔔', 'התראות — עוד לא בנוי'], ['04 עד 10', 'שדות הקלט (אימייל, סיסמה, גיל…)', 'מוצגים כערכי דמה, לא ניתנים להקלדה']];
 
 // the goals questionnaire: yes / no → the next screen; strength yes → the muscles
@@ -77,7 +79,7 @@ const WIZARD = { '08a': ['technique'], '08x': ['power'], '08b': ['strength'], '0
 const GOAL_HE = { aim: ['🎚️', 'מסת שריר או חיטוב'], technique: ['🎯', 'שיפור טכניקה'], power: ['🚀', 'כוח מתפרץ'], rehab: ['🏥', 'מטרות השיקום'], strength: ['💪', 'כוח'], aerobic: ['🫁', 'כושר אירובי'], weightLoss: ['⚖️', 'ירידה במשקל'], speed: ['⚡', 'מהירות'], flexibility: ['🤸', 'גמישות'] };
 const SCREEN_GOAL = { '08m': 'aim', '08a': 'technique', '08x': 'power', '08r': 'rehab', '08b': 'strength', '08d': 'aerobic', '08e': 'weightLoss', '08f': 'speed', '08g': 'flexibility' };
 
-const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10b', '12p', '15', '16', '18', '18d', '19', '20'];
+const ORDER = ['01', '02', '03', '04', '05', '06', '06p', '07', '08m', '08a', '08x', '08r', '08b', '08c', '08d', '08e', '08f', '08g', '08h', '11', '09', '10b', '12p', '15', '16', '18', '18d', '19', '20', '25'];
 const pages = ORDER.map(id => PAGES.find(p => p.id === id)).filter(Boolean);
 
 const css = readFileSync(join(here, 'kit.css'), 'utf8');
@@ -122,7 +124,7 @@ const state = { stack: [], answers: {}, muscles: new Set(['פלג גוף תחת�
 const SCAN_SIMS = ${JSON.stringify(SCAN_SIMS)}; const LABEL = ${JSON.stringify(LABEL)}; const ORDER = Object.keys(LABEL);
 const sportsFor = ${sportsFor.toString()}; const POSTURE_OF = ${JSON.stringify(POSTURE_OF)};
 const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toString()};
-const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const PAIN_VIEW = ${PAIN_VIEW.toString()}; const REST_VIEW = ${REST_VIEW.toString()}; const DEBRIEF = ${DEBRIEF.toString()}; const DEBRIEF_CARD = ${DEBRIEF_CARD.toString()}; const DONE_VIEW = ${DONE_VIEW.toString()}; const SUMMARY_VIEW = ${SUMMARY_VIEW.toString()}; const SUMMARY_DATA = ${SUMMARY_DATA.toString()}; const CARE_VIEW = ${CARE_VIEW.toString()}; const CARE_SHARED = ${JSON.stringify(CARE_SHARED)}; const DEMO_CARE = ${JSON.stringify(DEMO_CARE)}; const painZones = ${painZones.toString()}; const painOutcome = ${painOutcome.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
+const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const PAIN_VIEW = ${PAIN_VIEW.toString()}; const REST_VIEW = ${REST_VIEW.toString()}; const DEBRIEF = ${DEBRIEF.toString()}; const DEBRIEF_CARD = ${DEBRIEF_CARD.toString()}; const DONE_VIEW = ${DONE_VIEW.toString()}; const SUMMARY_VIEW = ${SUMMARY_VIEW.toString()}; const SUMMARY_DATA = ${SUMMARY_DATA.toString()}; const CARE_VIEW = ${CARE_VIEW.toString()}; const CARE_SHARED = ${JSON.stringify(CARE_SHARED)}; const DEMO_CARE = ${JSON.stringify(DEMO_CARE)}; const PROGRESS_VIEW = ${PROGRESS_VIEW.toString()}; const DEMO_PROGRESS = ${JSON.stringify(DEMO_PROGRESS)}; const painZones = ${painZones.toString()}; const painOutcome = ${painOutcome.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
 const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
 const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -148,6 +150,7 @@ function show(id, push = true) {
   if (id === '18d') renderDone();
   if (id === '19') renderSummary19();
   if (id === '20') renderCare();
+  if (id === '25') renderProgress();
   if (id === '08c') syncMuscles();
 }
 function back() { const prev = state.stack.pop(); if (prev) show(prev, false); }
@@ -159,10 +162,10 @@ for (const [id, text, a] of WIRES) {
   if (el) { el.dataset.tap = a; el.addEventListener('click', (e) => { e.stopPropagation(); act(a); }); }
 }
 // the bottom bar (scrolls on the home page) + the header's bell / avatar
-const PAGE_OF_TAB = { 'בית': '09', 'אימונים': '11', 'המטפל שלי': '20' };
+const PAGE_OF_TAB = { 'בית': '09', 'אימונים': '11', 'המטפל שלי': '20', 'התקדמות': '25' };
 $$('.tabbar > div, .tabscroll .track > div').forEach(d => { const t = d.textContent.trim(); d.dataset.tap = 'bar'; d.addEventListener('click', () => {
   const to = PAGE_OF_TAB[t]; const here = document.querySelector('section.cur').dataset.id;
-  if (to) return to === here ? toast('אתה כבר ב' + (t === 'המטפל שלי' ? 'עמוד המטפל' : t === 'בית' ? 'בית' : 'אימונים')) : show(to);
+  if (to) return to === here ? toast('אתה כבר ב' + (t === 'המטפל שלי' ? 'עמוד המטפל' : t === 'התקדמות' ? 'עמוד ההתקדמות' : t === 'בית' ? 'בית' : 'אימונים')) : show(to);
   toast((BAR_STUBS[t] || t) + ' עוד לא בנוי');
 }); });
 $$('.avatar').forEach(a => { a.dataset.tap = 'stub'; a.addEventListener('click', () => toast('העיגול עם האות — ממתין להחלטה שלך (פרופיל / תפריט)')); });
@@ -359,6 +362,22 @@ sec('20').addEventListener('click', (e) => {
     const m = careMsgs.list.find(x => x.id === item.dataset.mid); careMsgs.editing = m.id; renderCare();
     const ta = sec('20').querySelector('.ct-msg-in'); ta.value = m.text; ta.focus(); ta.scrollIntoView({ block: 'center' }); return;
   }
+});
+// 25 — the progress page: the demo's history + (when a workout was done in this demo) today's workout and its pain reports on top
+function renderProgress() {
+  const p = JSON.parse(JSON.stringify(DEMO_PROGRESS));
+  if (state.session && state.session.ex.length) {
+    const data = SUMMARY_DATA(state.session, state.painLog || []);
+    const reps = data.exercises.reduce((a, e) => a + e.repsActual, 0), target = data.exercises.reduce((a, e) => a + e.repsTarget, 0);
+    const accs = data.exercises.flatMap(e => e.acc); const avg = accs.length ? Math.round(accs.reduce((a, x) => a + x, 0) / accs.length) : 0;
+    p.workouts.unshift({ date: 'היום', n: data.exercises.length, report: [['חזרות', reps + ' מתוך ' + target], ['דיוק ממוצע', avg + '%'], ['כאב', data.pain.length ? data.pain.map(x => x.level + ' מתוך 10' + (x.zone ? ' · ' + x.zone : '')).join(' / ') : 'לא דווח']] });
+    p.pain = data.pain.map(x => ({ level: x.level, zone: x.zone, exercise: x.exercise, date: 'היום' })).concat(p.pain);
+  }
+  sec('25').querySelector('.screen').innerHTML = PROGRESS_VIEW(p);
+}
+sec('25').addEventListener('click', (e) => {
+  const h = e.target.closest('.pg-w-head'); if (!h) return; const c = h.closest('.pg-w'); const body = c.querySelector('.pg-w-body'); const open = body.style.display === 'none';
+  body.style.display = open ? 'flex' : 'none'; c.querySelector('.pg-w-arrow').textContent = open ? '▲' : '▼';
 });
 function renderSummary19() {
   if (!state.session) return;

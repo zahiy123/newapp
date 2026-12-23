@@ -432,6 +432,43 @@ export const DEMO_CARE = { name: 'מיכל לוי', since: '14.12 בשעה 10:30
 // the shot's sent messages (the demo keeps the real ones in its memory / the browser)
 export const DEMO_MSGS = [{ id: 'm1', text: 'הברך הימנית קצת רגישה אחרי הבעיטות. להוריד עוצמה?', when: 'היום בשעה 10:12' }];
 
+// ---------- 25 — "ההתקדמות שלי" (the app's Progress.jsx — read, never changed — in the preview's look): "every number was measured
+// in your workouts, compared only with you"; the exercise complexity level; EXERCISES (accuracy over the workouts — a small line, the
+// change since the first, "עוד חוזר — המיקוד", "✅ תוקן"); RANGE OF MOTION (from the scan / the reference / the best); PAIN HISTORY;
+// MY WORKOUTS (a row each, a tap opens its short report). The numbers are demo data ----------
+export function PROGRESS_VIEW(p) {
+  const spark = (v) => { const w = 120, h = 34, mn = Math.min(...v) - 2, mx = Math.max(...v) + 2; const pts = v.map((x, i) => (i * (w / (v.length - 1))).toFixed(1) + ',' + (h - (x - mn) / (mx - mn) * h).toFixed(1));
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" style="flex:none;overflow:visible" aria-hidden="true"><polyline points="' + pts.join(' ') + '" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + pts[pts.length - 1].split(',')[0] + '" cy="' + pts[pts.length - 1].split(',')[1] + '" r="3.5" fill="#a3e635"/></svg>'; };
+  const light = (n) => (n <= 3 ? '163,230,53' : n <= 5 ? '245,158,11' : '239,68,68');
+  const section = (t, inner, cls) => '<div class="col ' + cls + '" style="gap:8px"><h2 style="margin:0">' + t + '</h2>' + inner + '</div>';
+  return '<div class="col" style="gap:4px"><h1 style="margin:0">📈 ההתקדמות שלי</h1><span class="tiny">כל מספר כאן נמדד באימונים שלך — ומושווה רק אליך.</span></div>'
+    + '<div class="card row pg-level" style="gap:10px;padding:10px 14px;align-items:center"><span style="font-size:18px">📈</span><div class="col" style="gap:2px"><b style="font-size:14px">רמת מורכבות התרגילים: שלב ' + p.level + '</b><span class="tiny">עולה שלב אחרי 2 אימונים ברצף בקלות, בדיוק של 90% ומעלה ובלי כאב</span></div></div>'
+    + section('תרגילים', p.exercises.map(e => { const d = e.acc[e.acc.length - 1] - e.acc[0];
+      return '<div class="card col pg-ex" style="gap:8px"><div class="row between" style="gap:10px"><div class="col" style="gap:2px;min-width:0"><b style="font-size:15px">' + e.name + '</b><span class="tiny">' + e.acc.length + ' אימונים · דיוק אחרון ' + e.acc[e.acc.length - 1] + '%</span>'
+        + (d ? '<span class="tiny" style="color:' + (d > 0 ? 'var(--lime)' : 'var(--amber)') + ';font-weight:700">' + (d > 0 ? '↑ ' : '↓ ') + Math.abs(d) + '% מהאימון הראשון</span>' : '') + '</div>' + spark(e.acc) + '</div>'
+        + (e.focus ? '<div class="row between" style="font-size:13px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.3)"><span><b style="color:var(--amber)">🔧 עוד חוזר — המיקוד:</b> ' + e.focus[0] + '</span><span class="tiny">ב-' + e.focus[1] + ' אימונים</span></div>' : '')
+        + (e.fixed ? '<div class="row between" style="font-size:13px;padding:7px 10px;border-radius:10px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.3)"><span><b style="color:#34d399">✅ תוקן:</b> ' + e.fixed[0] + '</span><span class="tiny">לא חזר ב-' + e.fixed[1] + ' אימונים</span></div>' : '')
+        + '</div>'; }).join(''), 'pg-exs')
+    + section('טווחי תנועה', '<div class="card col pg-rom" style="gap:12px">' + p.rom.map(r => { const ch = r.now - r.start; const pct = Math.min(100, Math.round(r.now / r.ref * 100));
+      return '<div class="col" style="gap:5px"><div class="row between"><b style="font-size:14px">' + r.joint + '</b><span style="font-size:14px;font-weight:800">' + r.now + '°</span></div>'
+        + '<div style="height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:' + pct + '%;border-radius:6px;background:linear-gradient(270deg,#38bdf8,#a3e635)"></div></div>'
+        + '<div class="row between tiny"><span>' + (r.fromScan ? 'בסריקה' : 'אימון ראשון') + ': ' + r.start + '° · נקודת ייחוס: ' + r.ref + '° · הכי גבוה: ' + r.best + '°</span><span style="color:' + (ch >= 0 ? 'var(--lime)' : 'var(--amber)') + ';font-weight:700">' + (ch >= 0 ? '↑ ' : '↓ ') + Math.abs(ch) + '°</span></div></div>'; }).join('') + '</div>', 'pg-roms')
+    + section('היסטוריית כאב', '<div class="card col pg-pain" style="gap:8px">' + (p.pain.length ? p.pain.map(x => '<div class="row" style="gap:10px;align-items:center;font-size:13px"><span style="width:10px;height:10px;border-radius:50%;flex:none;background:rgb(' + light(x.level) + ')"></span><b style="flex:none">' + x.level + ' מתוך 10</b><span>' + (x.zone || 'לא צוין') + '</span><span class="tiny" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + x.exercise + '</span><span class="tiny" style="flex:none">' + x.date + '</span></div>').join('') : '<span class="tiny">לא דווח כאב.</span>') + '</div>', 'pg-pains')
+    + section('האימונים שלי', p.workouts.map((w, i) => '<div class="card col pg-w" data-w="' + i + '" style="gap:8px;padding:12px 14px"><div class="row between pg-w-head" style="cursor:pointer"><b style="font-size:14px">' + w.date + ' · ' + w.n + ' תרגילים</b><span class="tiny">דוח מלא <span class="pg-w-arrow">▼</span></span></div>'
+      + '<div class="col pg-w-body" style="display:none;gap:5px">' + w.report.map(([k, v]) => '<div class="row between" style="font-size:13px"><span style="color:var(--muted)">' + k + '</span><span>' + v + '</span></div>').join('') + '</div></div>').join(''), 'pg-ws')
+    + '<div class="tiny" style="color:var(--faint)">נתוני דמו; באפליקציה הכול מחושב מהאימונים השמורים (progress.js, rom.js)</div>'
+    + '<div style="height:84px;flex:none"></div>';
+}
+export const DEMO_PROGRESS = { level: 2,
+  exercises: [{ name: 'מסירות לקיר על קביים', acc: [76, 79, 83, 82, 88, 91], focus: ['הקביים היו קרובים מדי לגוף', 3], fixed: ['הגב נטה קדימה', 4] },
+    { name: 'שליטה בכדור ברגל המתפקדת', acc: [81, 84, 86, 90, 93], fixed: ['הכדור התרחק יותר מצעד', 2] },
+    { name: 'סקוואט על רגל אחת לכיסא', acc: [70, 74, 73, 79, 82], focus: ['הברך נכנסה פנימה', 2] }],
+  rom: [{ joint: 'ברך ימין (כיפוף)', start: 95, ref: 130, best: 114, now: 112, fromScan: true }, { joint: 'ירך שמאל (פשיטה)', start: 8, ref: 20, best: 15, now: 14, fromScan: true }, { joint: 'כתף ימין (הרמה)', start: 150, ref: 170, best: 166, now: 165, fromScan: false }],
+  pain: [{ level: 5, zone: 'גדם', exercise: 'מסירות לקיר על קביים', date: '20.12' }, { level: 2, zone: 'גב', exercise: 'בחימום', date: '18.12' }],
+  workouts: [{ date: '20.12', n: 3, report: [['חזרות', '46 מתוך 48'], ['דיוק ממוצע', '87%'], ['כאב', '5 מתוך 10 · גדם'], ['עומס', '🚦 עומס מופחת בתרגיל אחד']] },
+    { date: '18.12', n: 3, report: [['חזרות', '48 מתוך 48'], ['דיוק ממוצע', '84%'], ['כאב', '2 מתוך 10 · גב']] },
+    { date: '16.12', n: 3, report: [['חזרות', '44 מתוך 48'], ['דיוק ממוצע', '81%'], ['כאב', 'לא דווח']] }] };
+
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
   { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
@@ -632,6 +669,9 @@ export const PAGES = [
   // 20 — the clinician page (the bar's "המטפל שלי")
   { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS }) },
   { id: '20m', name: 'המטפל שלי — הודעה למטפל', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS, msgOpen: true }) },
+
+  // 25 — the progress page (the bar's "התקדמות")
+  { id: '25', name: 'ההתקדמות שלי', flow: 'התקדמות', bar: 'התקדמות', scrollBar: true, scroll: true, body: PROGRESS_VIEW(DEMO_PROGRESS) },
 
   { id: '09', name: 'בית', flow: 'בית', bar: 'בית', scrollBar: true, body: `
     <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>

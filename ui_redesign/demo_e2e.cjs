@@ -276,6 +276,13 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .ct-msg').click(); log.push('    → ' + (await msgs()));
   log.push('    RTL: the box dir=' + (await p.evaluate(() => document.querySelector('section.cur .ct-msg-in').getAttribute('dir'))) + ' · "דמו" on the box: ' + (await p.evaluate(() => document.querySelector('section.cur .ct-msgpanel .chip').textContent)));
   await p.locator('section.cur .tabscroll .track > div', { hasText: 'המטפל שלי' }).click(); log.push('    bar "המטפל שלי" again → "' + (await toast()) + '"');
+  // 25 — the progress page (the bar's "התקדמות")
+  await p.locator('[data-jump="09"]').click(); await p.locator('section.cur .tabscroll .track > div', { hasText: 'התקדמות' }).click(); await p.waitForTimeout(150); await step('home bar "התקדמות"');
+  log.push('  25: ' + (await p.evaluate(() => { const s = document.querySelector('section.cur'); return s.querySelector('h1').textContent + ' | ' + [...s.querySelectorAll('h2')].map(h => h.textContent).join(' · ') + ' | exercises ' + s.querySelectorAll('.pg-ex').length + ' (sparklines ' + s.querySelectorAll('.pg-ex svg').length + ') | ROM ' + s.querySelectorAll('.pg-rom > .col').length + ' | pain ' + s.querySelectorAll('.pg-pain > .row').length + ' | workouts ' + s.querySelectorAll('.pg-w').length + ' | bar on: ' + s.querySelector('.tabscroll .on').textContent; })));
+  log.push('    ex 1: ' + (await p.evaluate(() => document.querySelector('section.cur .pg-ex').innerText.split(String.fromCharCode(10)).join(' · '))));
+  log.push('    the first workout row: ' + (await p.evaluate(() => document.querySelector('section.cur .pg-w-head').innerText.split(String.fromCharCode(10)).join(' '))));
+  await p.locator('section.cur .pg-w-head').first().click(); log.push('    tap → ' + (await p.evaluate(() => document.querySelector('section.cur .pg-w-body').innerText.split(String.fromCharCode(10)).join(' · '))));
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'התקדמות' }).click(); log.push('    bar "התקדמות" again → "' + (await toast()) + '"');
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });
   console.log(log.join('\n')); console.log('errors', errors.length, errors.slice(0, 3));
