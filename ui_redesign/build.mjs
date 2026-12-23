@@ -401,7 +401,7 @@ export const DEMO_TRAIN = { exercises: ['מסירות לקיר על קביים',
 export const CARE_SHARED = ['ההתקדמות שלך: דיוק בכל תרגיל ומה תוקן', 'טווחי התנועה', 'היסטוריית הכאב (כולל מצב בטוח)', 'דוחות האימונים והתאמות העומס', 'מחברת המאמן'];
 export function CARE_VIEW(c) {
   const demo = '<span class="chip" style="align-self:flex-start;font-size:10px;padding:1px 7px;border-color:rgba(148,163,184,.4);color:var(--faint)">דמו</span>';
-  const act = (cls, ic, t, sub, isDemo) => '<div class="card col ' + cls + '" style="gap:4px;padding:12px;cursor:pointer"><span style="font-size:20px">' + ic + '</span><b style="font-size:14px">' + t + '</b><span class="tiny">' + sub + '</span>' + (isDemo ? demo : '') + '</div>';
+  const act = (cls, ic, t, sub, isDemo) => '<div class="card col ' + cls + '" role="button" style="gap:4px;padding:12px;cursor:pointer;' + (cls.includes(' open') ? 'border-color:rgba(56,189,248,.6);background:rgba(56,189,248,.08)' : '') + '"><span style="font-size:20px">' + ic + '</span><b style="font-size:14px">' + t + '</b><span class="tiny">' + sub + '</span>' + (isDemo ? demo : '') + '</div>';
   return '<h1 style="margin:0">🧑‍⚕️ המטפל שלי</h1>'
     + '<div class="card col ct-who" style="gap:10px;border-color:rgba(56,189,248,.45)"><div class="row" style="gap:12px">'
     + '<div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,189,248,.15);color:var(--sky);flex:none">' + c.name[0] + '</div>'
@@ -410,14 +410,20 @@ export function CARE_VIEW(c) {
     + '<div class="card col ct-notes" style="gap:9px"><div class="row between"><b style="font-size:15px">📌 הנחיות פעילות</b><span class="tiny">עודכן לפני יומיים ' + demo + '</span></div>'
     + c.notes.map((n, i) => '<div class="row" style="gap:10px;align-items:flex-start"><span class="chip ' + (i === 0 ? 'amber' : '') + '" style="flex:none">' + (i + 1) + '</span><span style="font-size:14px;line-height:1.45">' + n + '</span></div>').join('')
     + '<div class="tiny" style="color:var(--faint)">באפליקציה ההערות של המטפל צמודות לכל תרגיל; רשימה כללית — דמו</div></div>'
-    + '<div class="card col ct-msgbox" style="gap:8px"><div class="row between"><b style="font-size:15px">✉️ הודעה למטפל</b>' + demo + '</div>'
+    // (owner 2026-12-23) back to the two-button row; "הודעה למטפל" opens the writing area + the list (closed by default, no space taken)
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="ct-actions">'
+    + act('ct-shared', '👁', 'מה המטפל רואה', 'רשימת הנתונים המשותפים', false)
+    + act('ct-msg' + (c.msgOpen ? ' open' : ''), '✉️', 'הודעה למטפל', (c.msgs || []).length ? (c.msgs.length === 1 ? 'הודעה אחת' : c.msgs.length + ' הודעות') + ' · ' + (c.msgOpen ? 'לחץ לסגירה ▲' : 'לחץ לפתיחה ▼') : (c.msgOpen ? 'לחץ לסגירה ▲' : 'שאלה או עדכון למטפל ▼'), true)
+    + '</div>'
+    + '<div class="card col ct-msgpanel" style="display:' + (c.msgOpen ? 'flex' : 'none') + ';gap:8px;border-color:rgba(56,189,248,.5)">'
+    + '<div class="row between"><b style="font-size:15px">✉️ הודעה למטפל</b><span class="row" style="gap:10px;align-items:center">' + demo + '<span class="ct-msg-x" role="button" aria-label="סגור" style="color:var(--muted);font-size:18px;cursor:pointer">✕</span></span></div>'
     + '<textarea class="input ct-msg-in" dir="rtl" rows="3" maxlength="500" placeholder="שאלה, עדכון או משהו שהמטפל צריך לדעת…" style="height:auto;min-height:84px;padding:10px 14px;resize:none;font:inherit;width:100%;line-height:1.5"></textarea>'
     + '<div class="tiny ct-msg-err" style="color:var(--amber);display:none">כתוב משהו לפני השליחה</div>'
     + '<div class="row" style="gap:8px"><div class="cta ct-send" style="flex:1;height:46px;font-size:15px">שלח</div><div class="btn ct-cancel-edit" style="display:none;flex:none;padding:0 14px">ביטול</div></div>'
-    + '<div class="tiny" style="color:var(--faint)">בדמו ההודעה נשמרת רק במכשיר שלך; באפליקציה אין עדיין ערוץ הודעות למטפל</div></div>'
-    + '<div class="col ct-msglist" style="gap:8px">' + (c.msgs || []).map(m => '<div class="card col ct-msg-item" data-mid="' + m.id + '" style="gap:6px;padding:10px 14px"><div style="font-size:14px;line-height:1.5;white-space:pre-wrap">' + m.text.replace(/</g, '&lt;') + '</div>'
+    + '<div class="tiny" style="color:var(--faint)">בדמו ההודעה נשמרת רק במכשיר שלך; באפליקציה אין עדיין ערוץ הודעות למטפל</div>'
+    + '<div class="col ct-msglist" style="gap:8px">' + (c.msgs || []).map(m => '<div class="col ct-msg-item" data-mid="' + m.id + '" style="gap:6px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><div style="font-size:14px;line-height:1.5;white-space:pre-wrap">' + m.text.replace(/</g, '&lt;') + '</div>'
       + '<div class="row between"><span class="tiny">נשלח ' + m.when + (m.edited ? ' · נערך' : '') + '</span><span class="row" style="gap:12px"><span class="link ct-edit" style="font-size:13px;cursor:pointer">ערוך</span><span class="link ct-del" style="font-size:13px;cursor:pointer;color:#f87171">מחק</span></span></div></div>').join('') + '</div>'
-    + '<div class="ct-actions">' + act('ct-shared', '👁', 'מה המטפל רואה', 'רשימת הנתונים המשותפים', false) + '</div>'
+    + '</div>'
     + '<div class="tiny" style="color:var(--faint)">"דמו" = אין לזה מקור באפליקציה היום</div>'
     + '<div class="ct-sheet card col" style="display:none;gap:8px;border-color:rgba(56,189,248,.45)"></div>'
     + '<div style="height:84px;flex:none"></div>';
@@ -625,6 +631,7 @@ export const PAGES = [
 
   // 20 — the clinician page (the bar's "המטפל שלי")
   { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS }) },
+  { id: '20m', name: 'המטפל שלי — הודעה למטפל', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS, msgOpen: true }) },
 
   { id: '09', name: 'בית', flow: 'בית', bar: 'בית', scrollBar: true, body: `
     <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>

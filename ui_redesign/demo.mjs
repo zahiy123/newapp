@@ -63,7 +63,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 | 17 | מסך 18 היה "מנוחה בין תרגילים" עם הערות שמכוונות קדימה | באפליקציה המנוחה היא **בין סטים** (Training.jsx): הספירה (restSeconds, ועוד 15 או 30 אחרי כאב), "סט X/Y סט הושלם!", הניתוח מ-coachBrain/debrief.js ("הדבר המרכזי לתיקון" עם למה ואיך, "מה היה טוב", "בסט הבא — מטרה אחת"; בסט האחרון "על זה נעבוד בפעם הבאה"), "דלג על מנוחה"; ואחרי הסט האחרון "כל הסטים הושלמו!" עם סימן לכל סט ו"תרגיל הבא" / "סיים אימון" | **הוחזר לאפליקציה (22.12):** 18 = מנוחה בין סטים, ו-18d = כל הסטים הושלמו, באותו תוכן ובאותה לוגיקה, בעיצוב ה-preview. הטקסטים לדוגמה, אבל במבנה של האפליקציה. בדמו לכל תרגיל 2 סטים של 8 חזרות (התוכנית האמיתית קובעת). ⚠ לא בדמו: שורת הרגל של הסט הבא (בתרגילים עם החלפת צד) ו"המאמן מסיים את הניתוח" כשהניתוח מאחר |
 | 18 | — | סיכום האימון: WorkoutSummary.jsx. "אימון הושלם!" בלי שם; קלוריות תמיד ("⌚ דרוש חיבור לשעון" כשאין שעון); "ביצועים לפי תרגיל" (Chart.js); "דוח האימון"; "פירוט תרגילים"; סיכום המאמן; "למסך ההתקדמות" ו"חזרה לתוכנית"; בלי סרגל | **ב-preview (22.12):** "<שם>, אימון מושלם!"; קלוריות רק עם שעון; בלי גרפים; סיכום המאמן מעל; כרטיס קטן לכל תרגיל, ופרטיו בחלון צף מעל הכרטיס עם "מה היה טוב" ו"מה לשפר"; טלפון בגובה רגיל עם גלילה; הסרגל התחתון במקום הכפתורים. ⚠ ביישום: לחבר את השם (profile.name) ואת מצב השעון (חיבור לשעון עדיין לא קיים באפליקציה); לשמור "מה היה טוב" לכל תרגיל (היום רק בניתוח המנוחה); הסרגל בדף האימון דורש שינוי ב-Training.jsx / WorkoutSummary.jsx, באישור. לא בדמו: התאמת עומס, חציות של הגבול הקליני, שינויי רמת מורכבות, מצב בטוח |
 
-| 19 | "המטפל שלי" היה stub | MyCare.jsx: שם המטפל וממתי הוא רואה (portal.myClinician), ניתוק עם אישור, קוד הזמנה עם הסכמה ורשימת מה שמשותף, ו"מי צפה בנתונים שלי ומתי" (clinic /my-audit); הערות המטפל ותרגיליו ב-clinicianPlan.js | **ב-preview (צומצם 22.12):** דף 20 = כרטיס המטפל, "הנחיות פעילות", "מה המטפל רואה" ו"שלח הודעה", וסרגל בתחתית. **לא בדף, בכוונה:** "מי צפה ומתי", "ניתוק מהמטפל" (שניהם קיימים באפליקציה; ביישום צריך להחליט איפה הם יישארו, למשל בהגדרות, כי הניתוק והשקיפות הם זכות של המתאמן) ו"תרגילים מהמטפל" (מופיעים בתוכנית). **מסומן "דמו" (אין מקור באפליקציה היום):** המקצוע, רשימת "הנחיות פעילות" כללית, "עודכן לפני…", ו**"הודעה למטפל"**: תיבה, רשימת הודעות, עריכה ומחיקה. בדמו הן נשמרות רק במכשיר של הצופה; **באפליקציה אין ערוץ הודעות למטפל**, וביישום יידרשו אחסון בשרת, חיבור לפורטל המטפל (ClinicianPortal) והתראות, באישור. השם "מיכל לוי" והתאריכים הם נתוני דמו |
+| 19 | "המטפל שלי" היה stub | MyCare.jsx: שם המטפל וממתי הוא רואה (portal.myClinician), ניתוק עם אישור, קוד הזמנה עם הסכמה ורשימת מה שמשותף, ו"מי צפה בנתונים שלי ומתי" (clinic /my-audit); הערות המטפל ותרגיליו ב-clinicianPlan.js | **ב-preview (צומצם 22.12):** דף 20 = כרטיס המטפל, "הנחיות פעילות", "מה המטפל רואה" ו"שלח הודעה", וסרגל בתחתית. **לא בדף, בכוונה:** "מי צפה ומתי", "ניתוק מהמטפל" (שניהם קיימים באפליקציה; ביישום צריך להחליט איפה הם יישארו, למשל בהגדרות, כי הניתוק והשקיפות הם זכות של המתאמן) ו"תרגילים מהמטפל" (מופיעים בתוכנית). **מסומן "דמו" (אין מקור באפליקציה היום):** המקצוע, רשימת "הנחיות פעילות" כללית, "עודכן לפני…", ו**"הודעה למטפל"** (כפתור שפותח וסוגר את אזור הכתיבה, והרשימה עם עריכה ומחיקה; סגור כברירת מחדל). בדמו הן נשמרות רק במכשיר של הצופה; **באפליקציה אין ערוץ הודעות למטפל**, וביישום יידרשו אחסון בשרת, חיבור לפורטל המטפל (ClinicianPortal) והתראות, באישור. השם "מיכל לוי" והתאריכים הם נתוני דמו |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -321,19 +321,20 @@ sec('19').addEventListener('click', (e) => {
   const scr = sec('19').querySelector('.screen'); const pop = c.querySelector('.sum-pop'); const top = pop.getBoundingClientRect().top - scr.getBoundingClientRect().top;
   if (top < 40) scr.scrollBy({ top: top - 50, behavior: 'smooth' });   // the popover always in view
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePops(); if (careMsgs.open && document.querySelector('section.cur')?.dataset.id === '20') setMsgOpen(false); } });
 state.watch = false;
 $$('[data-watch]').forEach(b => b.addEventListener('click', () => { state.watch = !state.watch; b.classList.toggle('cur', state.watch); b.textContent = state.watch ? 'שעון מחובר ✓' : 'אין שעון מחובר'; toast(state.watch ? 'שעון מחובר — קלוריות בסיכום' : 'אין שעון — בלי קלוריות'); if (document.querySelector('section.cur')?.dataset.id === '19') renderSummary19(); }));
 // 20 — the clinician page: the notes follow the trainee's aid; the quick actions open a small sheet on the page
 function renderCare() {
   const aid = (state.tr && state.tr.aid) || (state.cur && state.cur.aid) || 'קביים';
   const draft = sec('20').querySelector('.ct-msg-in')?.value || '';
-  sec('20').querySelector('.screen').innerHTML = CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES(aid), msgs: careMsgs.list });
+  sec('20').querySelector('.screen').innerHTML = CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES(aid), msgs: careMsgs.list, msgOpen: careMsgs.open });
   const ta = sec('20').querySelector('.ct-msg-in'); ta.value = draft; if (careMsgs.editing) { sec('20').querySelector('.ct-send').textContent = 'שמור שינוי'; sec('20').querySelector('.ct-cancel-edit').style.display = ''; }
 }
 // 20's messages to the clinician — DEMO ONLY (no channel in the app): kept in the page's memory, and in this browser's storage when
 // it is allowed (a private window / a blocked phone storage → memory only, no error)
-const careMsgs = { list: [], editing: null };
+const careMsgs = { list: [], editing: null, open: false };
+function setMsgOpen(v) { careMsgs.open = v; if (!v) careMsgs.editing = null; renderCare(); if (v) { const ta = sec('20').querySelector('.ct-msg-in'); ta.focus(); ta.scrollIntoView({ block: 'nearest' }); } }
 const MSG_KEY = 'aicoach-demo.careMsgs';
 try { const raw = localStorage.getItem(MSG_KEY); if (raw) careMsgs.list = JSON.parse(raw) || []; } catch (e) { careMsgs.list = []; }
 function saveMsgs() { try { localStorage.setItem(MSG_KEY, JSON.stringify(careMsgs.list)); } catch (e) { /* storage blocked — memory only */ } }
@@ -342,6 +343,8 @@ function careSheet(html) { const s = sec('20').querySelector('.ct-sheet'); s.inn
 sec('20').addEventListener('click', (e) => {
   if (e.target.closest('.ct-close')) { sec('20').querySelector('.ct-sheet').style.display = 'none'; return; }
   if (e.target.closest('.ct-shared')) return careSheet('<b>👁 מה המטפל רואה</b>' + CARE_SHARED.map(x => '<span style="font-size:14px">• ' + x + '</span>').join('') + '<span class="tiny">רק המטפל הזה. כל צפייה נרשמת ותראה אותה כאן. אפשר לנתק בכל רגע.</span>');
+  if (e.target.closest('.ct-msg')) return setMsgOpen(!careMsgs.open);          // the button opens / closes the area
+  if (e.target.closest('.ct-msg-x')) return setMsgOpen(false);
   if (e.target.closest('.ct-send')) {
     const ta = sec('20').querySelector('.ct-msg-in'); const t = ta.value.trim();
     if (!t) { sec('20').querySelector('.ct-msg-err').style.display = 'block'; return; }

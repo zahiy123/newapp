@@ -258,6 +258,13 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   const sheet = () => p.evaluate(() => { const s = document.querySelector('section.cur .ct-sheet'); return s.style.display === 'none' ? 'closed' : s.innerText.split(String.fromCharCode(10)).slice(0, 4).join(' | '); });
   await p.locator('section.cur .ct-shared').click(); log.push('    מה המטפל רואה → ' + (await sheet()));
   const msgs = () => p.evaluate(() => [...document.querySelectorAll('section.cur .ct-msg-item')].map(x => x.innerText.split(String.fromCharCode(10)).join(' · ')).join(' // ') || '(none)');
+  const panel = () => p.evaluate(() => getComputedStyle(document.querySelector('section.cur .ct-msgpanel')).display !== 'none');
+  log.push('    by default: the message area open ' + (await panel()) + ' · the button: ' + (await p.evaluate(() => document.querySelector('section.cur .ct-msg').innerText.split(String.fromCharCode(10)).join(' · '))));
+  await p.locator('section.cur .ct-msg').click(); log.push('    tap "הודעה למטפל" → open ' + (await panel()));
+  await p.locator('section.cur .ct-msg').click(); log.push('    tap again → open ' + (await panel()));
+  await p.locator('section.cur .ct-msg').click(); await p.locator('section.cur .ct-msg-x').click(); log.push('    open + ✕ → open ' + (await panel()));
+  await p.locator('section.cur .ct-msg').click(); await p.keyboard.press('Escape'); log.push('    open + Esc → open ' + (await panel()));
+  await p.locator('section.cur .ct-msg').click();
   await p.locator('section.cur .ct-send').click(); log.push('    empty "שלח" → "' + (await p.evaluate(() => document.querySelector('section.cur .ct-msg-err').textContent)) + '"');
   await p.locator('section.cur .ct-msg-in').fill('הברך הימנית קצת רגישה אחרי הבעיטות.\nלהוריד עוצמה?'); await p.locator('section.cur .ct-send').click();
   log.push('    sent → "' + (await toast()) + '" | ' + (await msgs()));
@@ -265,8 +272,9 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .ct-msg-item').nth(1).locator('.ct-edit').click(); log.push('    edit → the box: "' + (await p.locator('section.cur .ct-msg-in').inputValue()).split('\n')[0] + '…" · button "' + (await p.evaluate(() => document.querySelector('section.cur .ct-send').textContent)) + '"');
   await p.locator('section.cur .ct-msg-in').fill('הברך הימנית רגישה אחרי בעיטות — להוריד עוצמה?'); await p.locator('section.cur .ct-send').click(); log.push('    saved → "' + (await toast()) + '" | ' + (await msgs()));
   await p.locator('section.cur .ct-msg-item').nth(0).locator('.ct-del').click(); log.push('    delete the 2nd → "' + (await toast()) + '" | ' + (await msgs()));
-  await p.reload(); await p.waitForTimeout(400); await p.locator('[data-jump="20"]').click(); await p.waitForTimeout(150); log.push('    after a reload (the browser storage) → ' + (await msgs()));
-  log.push('    RTL: the box dir=' + (await p.evaluate(() => document.querySelector('section.cur .ct-msg-in').getAttribute('dir'))) + ' · "דמו" on the box: ' + (await p.evaluate(() => document.querySelector('section.cur .ct-msgbox .chip').textContent)));
+  await p.reload(); await p.waitForTimeout(400); await p.locator('[data-jump="20"]').click(); await p.waitForTimeout(150); log.push('    after a reload: the area closed ' + !(await panel()) + ' · the button "' + (await p.evaluate(() => document.querySelector('section.cur .ct-msg').innerText.split(String.fromCharCode(10)).join(' · '))) + '"');
+  await p.locator('section.cur .ct-msg').click(); log.push('    → ' + (await msgs()));
+  log.push('    RTL: the box dir=' + (await p.evaluate(() => document.querySelector('section.cur .ct-msg-in').getAttribute('dir'))) + ' · "דמו" on the box: ' + (await p.evaluate(() => document.querySelector('section.cur .ct-msgpanel .chip').textContent)));
   await p.locator('section.cur .tabscroll .track > div', { hasText: 'המטפל שלי' }).click(); log.push('    bar "המטפל שלי" again → "' + (await toast()) + '"');
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });
