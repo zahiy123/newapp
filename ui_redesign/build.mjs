@@ -37,7 +37,7 @@ const tabbarScroll = (on) => `<style>
   .tabscroll .i { width: 22px; height: 22px; display: block; } .tabscroll .i svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tabscroll .on { color: var(--sky) !important; background: rgba(56,189,248,.1); box-shadow: inset 0 -2px 0 var(--lime); }
 </style><div class="tabscroll"><div class="track">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות', 'סטטיסטיקות']
-  .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div></div>`;
+  .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div></div><script>document.querySelectorAll('.tabscroll .on').forEach(el => { if (el.offsetParent) el.scrollIntoView({ inline: 'nearest', block: 'nearest' }); });</script>`;
 const tabbar = (on) => `<div class="tabbar">${['בית', 'אימונים', 'המטפל שלי', 'התקדמות']
   .map((t) => `<div class="${t === on ? 'on' : ''}"><span class="i">${ICON[t]}</span>${t}</div>`).join('')}</div>`;
 const steps = (now) => `<div class="steps">${['פרטים', 'סריקה', 'פרופיל', 'ספורט', 'מטרות'].map((t, i) => `<div class="${i < now ? 'done' : i === now ? 'now' : ''}">${t}</div>`).join('')}</div>`;
@@ -469,6 +469,54 @@ export const DEMO_PROGRESS = { level: 2,
     { date: '18.12', n: 3, report: [['חזרות', '48 מתוך 48'], ['דיוק ממוצע', '84%'], ['כאב', '2 מתוך 10 · גב']] },
     { date: '16.12', n: 3, report: [['חזרות', '44 מתוך 48'], ['דיוק ממוצע', '81%'], ['כאב', 'לא דווח']] }] };
 
+// ---------- 26 — "סטטיסטיקות" (the app's Stats.jsx — read, never changed — in the preview's look): the tabs "אימון" / "מצב משחק";
+// training: tiles (total workouts — completed / partial, the average duration, the streak; calories ONLY with a connected watch, as on
+// 19), "גרפי התקדמות" (reps / duration as small bars, the AI rating as a line + its average), "שיאים אישיים", "סיכומי המאמן";
+// game mode (FROZEN at #130 — demo numbers): games / goals / fouls / the average duration + the game history. Demo data ----------
+export function STATS_VIEW(s, tab = 'train', watch = false) {
+  const tile = (v, label, sub, c) => '<div class="card col" style="align-items:center;gap:2px;padding:12px 6px;text-align:center"><b style="font-size:24px;color:' + c + '">' + v + '</b><span class="tiny">' + label + '</span>' + (sub ? '<span class="tiny" style="font-size:11px">' + sub + '</span>' : '') + '</div>';
+  const bars = (vals, labels, unit, c) => { const mx = Math.max(...vals);
+    return '<div class="row" style="align-items:flex-end;gap:6px;height:96px;padding-top:16px">' + vals.map((v, i) => '<div class="col" style="flex:1;align-items:center;gap:4px;justify-content:flex-end;height:100%">'
+      + (i === vals.length - 1 ? '<span class="tiny" style="color:' + c + ';font-weight:800">' + v + unit + '</span>' : '')
+      + '<div style="width:100%;max-width:22px;border-radius:6px 6px 3px 3px;background:' + (i === vals.length - 1 ? c : 'rgba(255,255,255,.14)') + ';height:' + Math.max(6, Math.round(v / mx * 62)) + 'px"></div><span class="tiny" style="font-size:10px">' + labels[i] + '</span></div>').join('') + '</div>'; };
+  const line = (vals) => { const w = 300, h = 60, mn = Math.min(...vals) - .5, mx = Math.max(...vals) + .5; const pts = vals.map((x, i) => (i * (w / (vals.length - 1))).toFixed(1) + ',' + (h - (x - mn) / (mx - mn) * h).toFixed(1));
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:60px;overflow:visible" aria-hidden="true"><polyline points="' + pts.join(' ') + '" fill="none" stroke="#a3e635" stroke-width="2.4" stroke-linejoin="round"/>' + pts.map(p => '<circle cx="' + p.split(',')[0] + '" cy="' + p.split(',')[1] + '" r="3" fill="#a3e635"/>').join('') + '</svg>'; };
+  const chart = (t, inner) => '<div class="card col st-chart" style="gap:4px"><b style="font-size:14px">' + t + '</b>' + inner + '</div>';
+  const tabs = '<div class="seg st-tabs"><div class="' + (tab === 'train' ? 'on' : '') + '" data-st="train">אימון</div><div class="' + (tab === 'game' ? 'on' : '') + '" data-st="game">מצב משחק (' + s.games.length + ')</div></div>';
+  const head = '<h1 style="margin:0">📊 סטטיסטיקות</h1>' + tabs;
+  if (tab === 'game') {
+    const goals = s.games.reduce((a, g) => a + g.goals, 0), fouls = s.games.reduce((a, g) => a + g.fouls, 0), avg = Math.round(s.games.reduce((a, g) => a + g.min, 0) / s.games.length);
+    return head + '<div class="tiny" style="color:var(--amber)">❄ מצב משחק מוקפא כרגע — מספרי דמו</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="st-tiles">' + tile(s.games.length, 'סה"כ משחקים', '', 'var(--sky)') + tile(goals, 'גולים', '', 'var(--lime)') + tile(fouls, 'עבירות', '', 'var(--amber)') + tile(avg, 'משך ממוצע (דק\')', '', 'var(--violet)') + '</div>'
+      + chart('גולים למשחק', bars(s.games.map(g => g.goals), s.games.map(g => g.date), '', '#a3e635'))
+      + '<h2 style="margin:4px 0 0">היסטוריית משחקים</h2>' + s.games.slice().reverse().map(g => '<div class="card row between st-game" style="padding:10px 14px"><div class="col" style="gap:2px"><b style="font-size:14px">' + g.date + '</b><span class="tiny">קבוצה א׳ ' + g.a + ' · קבוצה ב׳ ' + g.b + '</span></div><span class="tiny">' + g.goals + ' גולים · ' + g.fouls + ' עבירות · ' + g.min + ' דק\'</span></div>').join('')
+      + '<div style="height:84px;flex:none"></div>';
+  }
+  const w = s.workouts; const done = w.filter(x => x.done).length; const avgMin = Math.round(w.reduce((a, x) => a + x.min, 0) / w.length);
+  const q = w.map(x => x.q); const avgQ = (q.reduce((a, x) => a + x, 0) / q.length).toFixed(1);
+  return head
+    + '<div style="display:grid;grid-template-columns:repeat(' + (watch ? 2 : 3) + ',1fr);gap:8px" class="st-tiles">' + tile(w.length, 'סה"כ אימונים', done + ' הושלמו' + (w.length - done ? ' · ' + (w.length - done) + ' חלקי' : ''), 'var(--sky)')
+      + (watch ? tile(w.reduce((a, x) => a + x.kcal, 0), 'קלוריות ⌚', '', 'var(--amber)') : '') + tile(avgMin, 'משך ממוצע', 'דקות', 'var(--lime)') + tile(s.streak, 'רצף', 'ימים', 'var(--amber)') + '</div>'
+    + '<h2 style="margin:4px 0 0">גרפי התקדמות</h2>'
+    + chart('חזרות לאורך זמן', bars(w.map(x => x.reps), w.map(x => x.date), '', '#38bdf8'))
+    + chart('משך אימון לאורך זמן (דקות)', bars(w.map(x => x.min), w.map(x => x.date), '', '#a3e635'))
+    + chart('ציון AI לאורך זמן', line(q) + '<span class="tiny">ציון ממוצע: ' + avgQ + ' מתוך 10</span>')
+    + '<h2 style="margin:4px 0 0">שיאים אישיים</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="st-pbs">' + s.bests.map(p => '<div class="card col" style="align-items:center;gap:3px;padding:12px 8px;text-align:center;border-color:rgba(245,158,11,.35)"><span style="font-size:22px">🏆</span><b style="font-size:20px;color:var(--amber)">' + p[0] + '</b><span class="tiny" style="color:var(--text)">' + p[1] + '</span><span class="tiny">' + p[2] + '</span></div>').join('') + '</div>'
+    + '<h2 style="margin:4px 0 0">סיכומי המאמן</h2>' + w.slice(-3).reverse().map(x => '<div class="card col st-sum" style="gap:5px;padding:12px 14px"><div class="row between"><b style="font-size:14px">' + x.date + '</b><span class="chip ' + (x.done ? 'lime' : 'amber') + '" style="font-size:11px">' + (x.done ? 'הושלם' : 'חלקי') + '</span></div><span class="tiny">' + x.min + ' דק׳ · ' + x.n + ' תרגילים</span><span style="font-size:14px;line-height:1.5">' + x.sum + '</span></div>').join('')
+    + '<div class="tiny" style="color:var(--faint)">נתוני דמו; סיכומי המאמן — טקסט לדוגמה</div>'
+    + '<div style="height:84px;flex:none"></div>';
+}
+export const DEMO_STATS = { streak: 4,
+  workouts: [{ date: '08.12', reps: 36, min: 22, q: 6.8, done: true, n: 3, kcal: 160, sum: 'התחלה טובה; הקביים קרובים מדי לגוף.' },
+    { date: '10.12', reps: 40, min: 24, q: 7.1, done: true, n: 3, kcal: 175, sum: 'קצב יציב יותר בסט השני.' },
+    { date: '12.12', reps: 28, min: 15, q: 6.5, done: false, n: 2, kcal: 110, sum: 'האימון נעצר באמצע; נשלים בפעם הבאה.' },
+    { date: '14.12', reps: 44, min: 26, q: 7.6, done: true, n: 3, kcal: 190, sum: 'הבעיטות מדויקות יותר; לשמור על גב זקוף.' },
+    { date: '16.12', reps: 44, min: 25, q: 7.8, done: true, n: 3, kcal: 185, sum: 'שיפור בשליטה בכדור.' },
+    { date: '18.12', reps: 48, min: 27, q: 8.2, done: true, n: 3, kcal: 205, sum: 'אימון מלא בלי עצירות — כל הכבוד.' },
+    { date: '20.12', reps: 46, min: 24, q: 8.0, done: true, n: 3, kcal: 195, sum: 'כאב קל בגדם — המשכנו בעומס מותאם.' }],
+  bests: [['48', 'הכי הרבה חזרות באימון', '18.12'], ['27 דק׳', 'האימון הארוך ביותר', '18.12'], ['93%', 'הדיוק הגבוה ביותר', '16.12'], ['4 ימים', 'הרצף הארוך ביותר', '20.12']],
+  games: [{ date: '05.12', a: 2, b: 1, goals: 3, fouls: 2, min: 18 }, { date: '12.12', a: 1, b: 1, goals: 2, fouls: 4, min: 20 }, { date: '19.12', a: 3, b: 2, goals: 5, fouls: 1, min: 22 }] };
+
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
   { id: '01', name: 'כניסה — בחירה', flow: 'הרשמה וכניסה', bar: false, body: `
@@ -669,6 +717,10 @@ export const PAGES = [
   // 20 — the clinician page (the bar's "המטפל שלי")
   { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS }) },
   { id: '20m', name: 'המטפל שלי — הודעה למטפל', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS, msgOpen: true }) },
+
+  // 26 — the statistics page (the bar's "סטטיסטיקות"); 26g — its game-mode tab (a shot)
+  { id: '26', name: 'סטטיסטיקות', flow: 'סטטיסטיקות', bar: 'סטטיסטיקות', scrollBar: true, scroll: true, body: STATS_VIEW(DEMO_STATS) },
+  { id: '26g', name: 'סטטיסטיקות — מצב משחק', flow: 'סטטיסטיקות', bar: 'סטטיסטיקות', scrollBar: true, scroll: true, body: STATS_VIEW(DEMO_STATS, 'game') },
 
   // 25 — the progress page (the bar's "התקדמות")
   { id: '25', name: 'ההתקדמות שלי', flow: 'התקדמות', bar: 'התקדמות', scrollBar: true, scroll: true, body: PROGRESS_VIEW(DEMO_PROGRESS) },

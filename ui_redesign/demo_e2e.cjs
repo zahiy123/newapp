@@ -150,7 +150,7 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100); await step('back home');
   const bar = await p.evaluate(() => { const t = document.querySelector('section.cur .tabscroll .track'); const before = t.scrollLeft; t.scrollBy({ left: -500, behavior: 'instant' }); return { scrollable: t.scrollWidth > t.clientWidth, moved: t.scrollLeft !== before }; });
   log.push(`  home bottom bar: scrollable ${bar.scrollable}, scrolled ${bar.moved}`);
-  await p.locator('section.cur .tabscroll .track > div', { hasText: 'סטטיסטיקות' }).click(); log.push(`  bar "סטטיסטיקות" → stub: "${await toast()}"`);
+  await p.locator('section.cur .tabscroll .track > div', { hasText: 'סטטיסטיקות' }).click(); await p.waitForTimeout(100); log.push('  bar "סטטיסטיקות" (scrolled into view) → ' + (await cur())); await p.locator('section.cur .tabscroll .track > div', { hasText: 'בית' }).click(); await p.waitForTimeout(100);
   await p.locator('section.cur .avatar').click(); log.push(`  avatar → stub: "${await toast()}"`);
   await tap('התחל אימון'); await step('home "התחל אימון" (straight to the prep screen)');
   const ck = () => p.evaluate(() => [...document.querySelectorAll('section[data-id="10b"] .card')].map(c => c.querySelector('b').textContent + ' [' + [...c.querySelectorAll('.seg > div')].map(x => (x.classList.contains('on') ? '✓' : '') + x.textContent).join('/') + ']').join(' | '));
@@ -283,6 +283,13 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   log.push('    the first workout row: ' + (await p.evaluate(() => document.querySelector('section.cur .pg-w-head').innerText.split(String.fromCharCode(10)).join(' '))));
   await p.locator('section.cur .pg-w-head').first().click(); log.push('    tap → ' + (await p.evaluate(() => document.querySelector('section.cur .pg-w-body').innerText.split(String.fromCharCode(10)).join(' · '))));
   await p.locator('section.cur .tabscroll .track > div', { hasText: 'התקדמות' }).click(); log.push('    bar "התקדמות" again → "' + (await toast()) + '"');
+  // 26 — the statistics (the bar's "סטטיסטיקות" — scrolled into view)
+  await p.locator('[data-jump="09"]').click(); await p.locator('section.cur .tabscroll .track > div', { hasText: 'סטטיסטיקות' }).click(); await p.waitForTimeout(150); await step('home bar "סטטיסטיקות"');
+  const st = () => p.evaluate(() => { const s = document.querySelector('section.cur'); return [...s.querySelectorAll('.st-tabs > div')].map(x => (x.classList.contains('on') ? '✓' : '') + x.textContent).join('/') + ' | tiles: ' + [...s.querySelectorAll('.st-tiles .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' · ') + ' | ' + [...s.querySelectorAll('h2')].map(h => h.textContent).join(' · ') + ' | charts ' + s.querySelectorAll('.st-chart').length + ' · bests ' + s.querySelectorAll('.st-pbs .card').length + ' · summaries ' + s.querySelectorAll('.st-sum').length + ' · games ' + s.querySelectorAll('.st-game').length + ' | bar on: ' + s.querySelector('.tabscroll .on').textContent; });
+  log.push('  26 training: ' + (await st()));
+  await p.locator('[data-watch]').click(); await p.waitForTimeout(100); log.push('    watch on → ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .st-tiles .card')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ')).join(' · ')))); await p.locator('[data-watch]').click();
+  await p.locator('section.cur [data-st="game"]').click(); log.push('  26 game mode: ' + (await st()) + ' | ' + (await p.evaluate(() => document.querySelector('section.cur .tiny').textContent)));
+  await p.locator('section.cur [data-st="train"]').click(); log.push('    back to training: ' + (await p.evaluate(() => document.querySelector('section.cur .st-tabs .on').textContent)));
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });
   console.log(log.join('\n')); console.log('errors', errors.length, errors.slice(0, 3));
