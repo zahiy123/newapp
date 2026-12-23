@@ -333,11 +333,21 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .pt-patient').first().click(); await p.waitForTimeout(100);
   for (const t of ['rom', 'pain', 'reports', 'notebook']) { await p.locator('section.cur [data-pv="' + t + '"]').click(); log.push('  22 ' + t + ': ' + (await p.evaluate(() => { const c = document.querySelector('section.cur .pv-tabs').nextElementSibling; return c.innerText.split(String.fromCharCode(10)).slice(0, 4).join(' · '); }))); }
   await p.locator('section.cur [data-pv="plan"]').click();
-  const planNow = () => p.evaluate(() => [...document.querySelectorAll('section.cur .pv-ex')].map(x => x.querySelector('b').textContent + ' ' + [...x.querySelectorAll('.pv-v')].map(v => v.textContent).join('/')).join(' | '));
-  log.push('  23 plan: ' + (await planNow()) + ' | limits: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .pv-limits .row')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(', '))));
-  await p.locator('section.cur .pv-ex').first().locator('.pv-step[data-k="sets"][data-d="1"]').click(); await p.locator('section.cur .pv-add').click(); await p.locator('section.cur .pv-ex').nth(1).locator('.pv-rm').click();
-  log.push('    sets +1, add, remove → ' + (await planNow()));
+  const planNow = () => p.evaluate(() => [...document.querySelectorAll('section.cur .pv-ex')].map(x => (x.querySelector('.pv-name')?.value || x.querySelector('b').textContent) + (x.querySelector('.chip.sky') ? ' [AI]' : '') + ' ' + ([...x.querySelectorAll('.pv-v')].map(v => v.textContent).join('/') || x.querySelector('.tiny')?.textContent || '')).join(' | ') || '(empty)');
+  const modeNow = () => p.evaluate(() => document.querySelector('section.cur .pv-mode .on').textContent);
+  log.push('  23 [' + (await modeNow()) + ']: ' + (await planNow()) + ' | per-exercise fields: notes ' + (await p.locator('section.cur .pv-note').count()) + ', limits ' + (await p.locator('section.cur .pv-lim').count()) + ' (1st limit "' + (await p.locator('section.cur .pv-lim').first().inputValue()) + '")');
+  await p.locator('section.cur .pv-ex').first().locator('.pv-step[data-k="sets"][data-d="1"]').click();
+  await p.locator('section.cur .pv-ex').nth(2).locator('.pv-lim').fill('בלי קפיצה'); await p.locator('section.cur .pv-add').click(); await p.locator('section.cur .pv-ex').nth(1).locator('.pv-rm').click();
+  log.push('    sets +1 · a limit typed · add · remove → ' + (await planNow()) + ' | the typed limit kept: "' + (await p.locator('section.cur .pv-ex').nth(1).locator('.pv-lim').inputValue()) + '"');
+  await p.locator('section.cur [data-mode="ai"]').click(); log.push('  23 [' + (await modeNow()) + ']: "' + (await toast()) + '" | ' + (await p.evaluate(() => document.querySelector('section.cur .pv-score').textContent)) + ' | ' + (await planNow()) + ' | editable: ' + (await p.locator('section.cur .pv-step, section.cur .pv-note').count()));
+  await p.locator('section.cur .pv-adopt').click(); log.push('    adopt → [' + (await modeNow()) + '] "' + (await toast()) + '" | ' + (await planNow()));
+  await p.locator('section.cur [data-mode="manual"]').click(); log.push('  23 [' + (await modeNow()) + ']: ' + (await planNow()) + ' · "' + (await p.evaluate(() => document.querySelector('section.cur .pv-empty')?.textContent || '')) + '"');
+  await p.locator('section.cur .pv-add').click(); await p.locator('section.cur .pv-save').click(); log.push('    a nameless exercise + save → "' + (await toast()) + '"');
+  await p.locator('section.cur .pv-name').first().fill('הליכה עם קביים במסדרון'); await p.locator('section.cur .pv-note').first().fill('צעדים קצרים'); await p.locator('section.cur .pv-lim').first().fill('בלי עומס על הגדם');
+  await p.locator('section.cur .pv-ex').first().locator('.pv-step[data-k="reps"][data-d="1"]').click();
+  log.push('    named + note + limit + reps +1 → ' + (await planNow()) + ' | note "' + (await p.locator('section.cur .pv-note').first().inputValue()) + '" · limit "' + (await p.locator('section.cur .pv-lim').first().inputValue()) + '"');
   await p.locator('section.cur .pv-gnote').fill('השבוע בלי קפיצות.'); await p.locator('section.cur .pv-save').click(); log.push('    save → "' + (await toast()) + '"');
+  await p.locator('section.cur [data-mode="mixed"]').click(); log.push('    back to combined (kept): ' + (await planNow()));
   await p.locator('section.cur .pv-back').click(); await step('    "חזרה לרשימה"');
   // 06ב — the posture confirm inside 06; 11 — building + the plan's end → a new plan
   await p.locator('[data-sim="dani"]').click(); await p.locator('[data-jump="06"]').click(); log.push('  06 "האם זה נכון?": ' + (await p.evaluate(() => document.querySelector('section.cur .pz-card').innerText.split(String.fromCharCode(10)).join(' · '))));

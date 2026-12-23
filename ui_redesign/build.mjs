@@ -599,16 +599,38 @@ export function PATIENT_VIEW(p, tab = 'rom') {
   if (tab === 'pain') inner = '<div class="card col" style="gap:8px">' + p.pain.map(x => '<div class="row" style="gap:10px;font-size:13px;align-items:center"><span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + (x[0] <= 3 ? '#a3e635' : x[0] <= 5 ? '#f59e0b' : '#ef4444') + '"></span><b>' + x[0] + ' מתוך 10</b><span>' + x[1] + '</span><span class="tiny" style="flex:1;min-width:0">' + x[2] + '</span><span class="tiny">' + x[3] + '</span></div>').join('') + '</div>';
   if (tab === 'reports') inner = p.reports.map(r => '<div class="card col" style="gap:5px"><div class="row between"><b style="font-size:14px">' + r[0] + '</b><span class="tiny">' + r[1] + '</span></div><span class="tiny">' + r[2] + '</span></div>').join('');
   if (tab === 'notebook') inner = '<div class="card col" style="gap:9px">' + p.notebook.map(n => '<div class="col" style="gap:2px"><span class="tiny">' + n[0] + '</span><span style="font-size:14px;line-height:1.5">' + n[1] + '</span></div>').join('') + '</div>';
-  if (tab === 'plan') inner = '<div class="card col pv-plan" style="gap:8px"><div class="row between"><b style="font-size:15px">🗂 תוכנית האימונים</b><div class="seg pv-mode" style="width:auto"><div class="on">משולב</div><div>ידני</div><div>אוטומטי</div></div></div>'
-      + p.plan.map((e, i) => '<div class="col pv-ex" data-i="' + i + '" style="gap:6px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)"><div class="row between"><b style="font-size:14px">' + e.name + '</b><span class="link pv-rm" style="font-size:12px;color:#f87171;cursor:pointer">הסר</span></div>'
-        + '<div class="row" style="gap:8px">' + [['סטים', 'sets'], ['חזרות', 'reps'], ['מנוחה (שנ׳)', 'rest']].map(([t, k]) => '<div class="col" style="flex:1;gap:2px;align-items:center"><span class="tiny">' + t + '</span><div class="row" style="gap:6px;align-items:center"><span class="pv-step" data-k="' + k + '" data-d="-1" style="cursor:pointer;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--card2)">−</span><b class="pv-v" style="min-width:24px;text-align:center">' + e[k] + '</b><span class="pv-step" data-k="' + k + '" data-d="1" style="cursor:pointer;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--card2)">+</span></div></div>').join('') + '</div>'
-        + '<input class="input pv-note" style="height:38px;font:inherit;font-size:13px" placeholder="הערה למטופל על התרגיל (לא חובה)" value="' + (e.note || '').replace(/"/g, '&quot;') + '"></div>').join('')
-      + '<div class="btn pv-add">+ הוסף תרגיל מהקטלוג</div></div>'
-      + '<div class="card col pv-limits" style="gap:8px"><b style="font-size:15px">⛔ מגבלות קליניות</b><span class="tiny">טווח מקסימלי למפרק (מעלות) או חסימה מלאה</span>'
+  if (tab === 'plan') {
+    // (owner 2026-12-23) three ways to build the plan (all DEMO): "משולבת עם AI" — an AI draft the clinician edits (sets / reps / rest,
+    // add / remove); "AI בלבד" — an automatic plan from the patient's data, a read-only suggestion with a demo score; "ידנית מלאה" —
+    // the clinician writes every exercise (name, sets, reps, rest). In every mode each exercise has a clinician note + a clinical limit
+    const mode = p.mode || 'mixed';
+    const M = [['mixed', 'משולבת עם AI'], ['ai', 'AI בלבד'], ['manual', 'ידנית מלאה']];
+    const step = (k, v) => '<div class="col" style="flex:1;gap:2px;align-items:center"><span class="tiny">' + { sets: 'סטים', reps: 'חזרות', rest: 'מנוחה (שנ׳)' }[k] + '</span><div class="row" style="gap:6px;align-items:center"><span class="pv-step" data-k="' + k + '" data-d="-1" style="cursor:pointer;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--card2)">−</span><b class="pv-v" style="min-width:24px;text-align:center">' + v + '</b><span class="pv-step" data-k="' + k + '" data-d="1" style="cursor:pointer;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--card2)">+</span></div></div>';
+    const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const fields = (e, ro) => ro
+      ? (e.note ? '<span class="tiny">💬 ' + esc(e.note) + '</span>' : '') + (e.limit ? '<span class="tiny" style="color:var(--amber)">⛔ ' + esc(e.limit) + '</span>' : '')
+      : '<input class="input pv-note" style="height:38px;font:inherit;font-size:13px" placeholder="הערת מטפל לתרגיל (לא חובה)" value="' + esc(e.note) + '">'
+        + '<div class="row" style="gap:6px;align-items:center"><input class="input pv-lim" style="height:38px;font:inherit;font-size:13px;flex:1;border-color:rgba(245,158,11,.35)" placeholder="⛔ מגבלה קלינית (למשל: עד 90° בברך, לעצור בכאב מעל 3)" value="' + esc(e.limit) + '">' + pDemo + '</div>';
+    const list = mode === 'ai' ? p.aiPlan : mode === 'manual' ? p.manual : p.plan;
+    const exRow = (e, i) => '<div class="col pv-ex" data-i="' + i + '" style="gap:6px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid ' + (mode === 'ai' ? 'rgba(56,189,248,.35)' : 'var(--line)') + '">'
+      + '<div class="row between" style="gap:8px">' + (mode === 'manual' ? '<input class="input pv-name" style="height:38px;font:inherit;font-size:14px;font-weight:700;flex:1" placeholder="שם התרגיל" value="' + esc(e.name) + '">' : '<b style="font-size:14px">' + esc(e.name) + '</b>')
+      + (mode === 'mixed' && e.ai ? '<span class="chip sky" style="font-size:11px;flex:none">✨ הצעת AI</span>' : '') + (mode === 'ai' ? '' : '<span class="link pv-rm" style="font-size:12px;color:#f87171;cursor:pointer;flex:none">הסר</span>') + '</div>'
+      + (mode === 'ai' ? '<span class="tiny">' + e.sets + ' סטים · ' + e.reps + ' חזרות · מנוחה ' + e.rest + ' שנ׳</span>' : '<div class="row" style="gap:8px">' + step('sets', e.sets) + step('reps', e.reps) + step('rest', e.rest) + '</div>')
+      + fields(e, mode === 'ai') + '</div>';
+    inner = '<div class="card col pv-plan" style="gap:8px"><div class="row between"><b style="font-size:15px">🗂 בניית תוכנית</b>' + pDemo + '</div>'
+      + '<div class="seg pv-mode">' + M.map(([k, t]) => '<div class="' + (k === mode ? 'on' : '') + '" data-mode="' + k + '" style="font-size:13px">' + t + '</div>').join('') + '</div>'
+      + (mode === 'mixed' ? '<span class="tiny">טיוטה: ה-AI הציע תרגילים לפי הסריקה, הכאב והדוחות. ערוך, הוסף או הסר</span>'
+        : mode === 'ai' ? '<div class="row between" style="padding:8px 10px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.35)"><span style="font-size:13px">✨ נוצר אוטומטית מנתוני המטופל</span><span class="chip sky pv-score">ציון התאמה ' + p.aiScore + ' מתוך 100 · דמו</span></div><span class="tiny">הצעה בלבד — לא ניתן לעריכה במצב הזה</span>'
+        : '<span class="tiny">בנה מאפס: רשום כל תרגיל — שם, סטים, חזרות ומנוחה</span>')
+      + (list.length ? list.map(exRow).join('') : '<div class="tiny pv-empty" style="text-align:center;padding:14px">עוד אין תרגילים — הוסף את הראשון</div>')
+      + (mode === 'ai' ? '<div class="btn pv-adopt">אמץ כטיוטה לעריכה (משולבת)</div>' : '<div class="btn pv-add">' + (mode === 'manual' ? '+ הוסף תרגיל' : '+ הוסף תרגיל מהקטלוג') + '</div>')
+      + '<div class="tiny pv-err" style="color:var(--amber);display:none">לכל תרגיל צריך שם</div></div>'
+      + '<div class="card col pv-limits" style="gap:8px"><b style="font-size:15px">⛔ מגבלות קליניות כלליות</b><span class="tiny">טווח מקסימלי למפרק (מעלות) או חסימה מלאה</span>'
       + p.limits.map(l => '<div class="row between" style="font-size:14px"><span>' + l[0] + '</span><span class="chip ' + (l[1] === 'חסום' ? 'amber' : '') + '">' + l[1] + '</span></div>').join('')
       + '<span class="tiny">תנועות אסורות</span><div class="row" style="gap:6px;flex-wrap:wrap">' + p.forbidden.map(f => '<span class="chip amber">' + f + '</span>').join('') + '</div></div>'
-      + '<div class="card col" style="gap:8px"><b style="font-size:15px">📝 הערה למטופל</b><textarea class="input pv-gnote" dir="rtl" rows="3" style="height:auto;min-height:72px;padding:10px 14px;resize:none;font:inherit;width:100%" placeholder="יופיע לו ב&quot;המטפל שלי&quot; ובהערות לפני האימון">' + (p.gnote || '') + '</textarea></div>'
-      + '<div class="cta pv-save">שמירה — ייכנס לתוקף באימון הבא</div>';
+      + '<div class="card col" style="gap:8px"><b style="font-size:15px">📝 הערה כללית למטופל</b><textarea class="input pv-gnote" dir="rtl" rows="3" style="height:auto;min-height:72px;padding:10px 14px;resize:none;font:inherit;width:100%" placeholder="יופיע לו ב&quot;המטפל שלי&quot; ובהערות לפני האימון">' + (p.gnote || '') + '</textarea></div>'
+      + '<div class="cta pv-save">שמירה — ייכנס לתוקף באימון הבא</div><span class="tiny" style="text-align:center;color:var(--faint)">דמו: ההצעות, הציון והשמירה נשארים בדף בלבד</span>';
+  }
   return '<div class="row between"><span class="link pv-back" style="font-size:14px">→ חזרה לרשימה</span><span class="link pt-out" style="font-size:13px">יציאה</span></div>'
     + '<div class="col" style="gap:2px"><h1 style="margin:0;font-size:24px">' + p.name + '</h1><span class="tiny">גיל ' + p.age + ' · ' + p.cond + '</span></div>' + tabs + inner + '<span class="tiny" style="color:var(--faint)">נתוני דמו</span>';
 }
@@ -618,11 +640,13 @@ export const DEMO_PORTAL = { name: 'מיכל לוי', patients: [
     pain: [[5, 'גדם', 'מסירות לקיר על קביים', '20.12'], [2, 'גב', 'בחימום', '18.12']],
     reports: [['20.12 · 3 תרגילים', 'דיוק 87%', 'עומס מופחת בתרגיל אחד אחרי כאב'], ['18.12 · 3 תרגילים', 'דיוק 84%', 'אימון מלא'], ['16.12 · 3 תרגילים', 'דיוק 81%', 'אימון מלא']],
     notebook: [['20.12', 'המיקוד הבא: קביים ברוחב הכתפיים. לשאול: האם הגדם רגיש אחרי בעיטות?'], ['18.12', 'שיפור בשליטה בכדור; הגב נשאר זקוף.']],
-    plan: [{ name: 'מסירות לקיר על קביים', sets: 2, reps: 8, rest: 60, note: 'קביים ברוחב הכתפיים' }, { name: 'הרמות ברך בישיבה', sets: 3, reps: 10, rest: 45 }, { name: 'גשר ישבן על רגל אחת', sets: 3, reps: 8, rest: 45 }],
+    plan: [{ name: 'מסירות לקיר על קביים', sets: 2, reps: 8, rest: 60, note: 'קביים ברוחב הכתפיים', limit: 'לעצור בכאב בגדם מעל 3', ai: true }, { name: 'הרמות ברך בישיבה', sets: 3, reps: 10, rest: 45, limit: 'ברך ימין עד 110°', ai: true }, { name: 'גשר ישבן על רגל אחת', sets: 3, reps: 8, rest: 45 }],
+    aiPlan: [{ name: 'מסירות לקיר על קביים', sets: 2, reps: 8, rest: 60, note: 'קצב איטי בסט הראשון', limit: 'לעצור בכאב בגדם מעל 3' }, { name: 'שליטה בכדור ברגל המתפקדת', sets: 2, reps: 10, rest: 45 }, { name: 'הרמות ברך בישיבה', sets: 3, reps: 10, rest: 45, limit: 'ברך ימין עד 110°' }, { name: 'פלאנק על הברכיים', sets: 3, reps: 20, rest: 40, note: 'שניות, לא חזרות' }], aiScore: 86, manual: [],
     limits: [['ברך ימין', 'עד 110°'], ['ירך שמאל', 'ללא'], ['גדם — עמידה', 'חסום']], forbidden: ['קפיצות', 'עמידה על הגדם'], gnote: '' },
   { name: 'נועה ברק', age: 27, cond: 'שיקום אחרי ניתוח ברך · כושר כללי', last: '19.12', week: 2,
     rom: [['ברך שמאל', 60, 95, 135]], pain: [[3, 'ברך', 'סקוואט', '19.12']], reports: [['19.12 · 2 תרגילים', 'דיוק 79%', 'אימון מלא']], notebook: [['19.12', 'טווח הכיפוף משתפר.']],
-    plan: [{ name: 'כיפוף ברך בישיבה', sets: 3, reps: 12, rest: 40 }], limits: [['ברך שמאל', 'עד 100°']], forbidden: ['ריצה'], gnote: '' }] };
+    plan: [{ name: 'כיפוף ברך בישיבה', sets: 3, reps: 12, rest: 40, limit: 'ברך שמאל עד 100°', ai: true }],
+    aiPlan: [{ name: 'כיפוף ברך בישיבה', sets: 3, reps: 12, rest: 40, limit: 'ברך שמאל עד 100°' }, { name: 'הרמת רגל ישרה', sets: 3, reps: 10, rest: 40 }], aiScore: 79, manual: [], limits: [['ברך שמאל', 'עד 100°']], forbidden: ['ריצה'], gnote: '' }] };
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
@@ -838,7 +862,9 @@ export const PAGES = [
   { id: '14', name: 'תדריך', flow: 'אימונים', bar: false, body: BRIEF_VIEW(planFor(DEMO_PLAN_INPUT).week[0], 'קביים') },
   { id: '21', name: 'פורטל המטפלים', flow: 'פורטל המטפל', bar: false, scroll: true, body: PORTAL_VIEW({ ...DEMO_PORTAL, code: 'K7Q-4M2' }) },
   { id: '22', name: 'מטופל', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'rom') },
-  { id: '23', name: 'מטופל — תוכנית ומגבלות', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'plan') },
+  { id: '23', name: 'מטופל — תוכנית משולבת עם AI', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'plan') },
+  { id: '23a', name: 'מטופל — תוכנית AI בלבד', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW({ ...DEMO_PORTAL.patients[0], mode: 'ai' }, 'plan') },
+  { id: '23m', name: 'מטופל — תוכנית ידנית מלאה', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW({ ...DEMO_PORTAL.patients[0], mode: 'manual', manual: [{ name: 'הליכה עם קביים במסדרון', sets: 2, reps: 10, rest: 60, note: 'צעדים קצרים', limit: 'בלי עומס על הגדם' }, { name: '', sets: 2, reps: 10, rest: 45 }] }, 'plan') },
 
   // 26 — the statistics page (the bar's "סטטיסטיקות"); 26g — its game-mode tab (a shot)
   { id: '26', name: 'סטטיסטיקות', flow: 'סטטיסטיקות', bar: 'סטטיסטיקות', scrollBar: true, scroll: true, body: STATS_VIEW(DEMO_STATS) },

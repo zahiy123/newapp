@@ -69,7 +69,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 
 | 21 | "סטטיסטיקות" היה stub | Stats.jsx ("סטטיסטיקות והתקדמות"): לשוניות אימון / מצב משחק; קוביות (סה"כ אימונים הושלמו / חלקי, קלוריות "דרוש חיבור לשעון", משך ממוצע, רצף); גרפי Chart.js (חזרות, קלוריות, משך, ציון AI); שיאים אישיים; סיכומי המאמן; ובמצב משחק משחקים, גולים, עבירות, משך, גולים למשחק והיסטוריה | **ב-preview (23.12):** דף 26 באותם חלקים: עמודות וקו פשוטים במקום Chart.js; **בלי "קלוריות לאורך זמן" ובלי קוביית הקלוריות כשאין שעון** (באפליקציה מופיע "דרוש חיבור לשעון"); מצב משחק מסומן כמוקפא (#130) עם מספרי דמו; הסרגל התחתון. נתוני דמו |
 
-| 22 | המסכים שנותרו (23.12) | באפליקציה: Login (איפוס סיסמה), ClinicianPortal / PatientView / PlanBuilder / ClinicalLimitsEditor, AnatomicScan (אישור המנח), DailyCheckIn (סגנון המאמן), Training (מטרת היום), Dashboard (אין תוכנית / סיום תוכנית); בלי עמוד פרופיל נפרד מהאווטר, בלי פעמון התראות, בלי קהילה או מצב משחק בסרגל, ובלי מסכי רשימת היום ובדיקת ציוד נפרדים | **ב-preview:** 02r, th, 06ב (כרטיס ב-06), 08ב ו-09ב (בתוך 11), 10ב (ב-10b), 12, 13, 14, pf, הפעמון, cm / gm, 21, 22, 23. **מסומן דמו / stub:** האימייל לא נשלח; אישור המטפל בבדיקה השנייה; הודעות הקהילה בפעמון; cm / gm ריקים (מוקפאים); נתוני הפורטל לדוגמה; השמירה בתוכנית / במגבלות נשארת בדף; "צור תוכנית חדשה" מחזיר את אותה תוכנית עם "תוכנית 2". **לא נבנו, בהחלטה:** 06ג (קיים ב-07), 09ג (במקומו pf), 24 (מנהל). ⚠ ביישום: עמוד פרופיל מהאווטר, פעמון, פריטי סרגל חדשים, ומסכי 12–14 נפרדים הם שינויים באפליקציה (Training.jsx / Dashboard / App.jsx: חוק הברזל), באישור |
+| 22 | המסכים שנותרו (23.12) | באפליקציה: Login (איפוס סיסמה), ClinicianPortal / PatientView / PlanBuilder / ClinicalLimitsEditor, AnatomicScan (אישור המנח), DailyCheckIn (סגנון המאמן), Training (מטרת היום), Dashboard (אין תוכנית / סיום תוכנית); בלי עמוד פרופיל נפרד מהאווטר, בלי פעמון התראות, בלי קהילה או מצב משחק בסרגל, ובלי מסכי רשימת היום ובדיקת ציוד נפרדים | **ב-preview:** 02r, th, 06ב (כרטיס ב-06), 08ב ו-09ב (בתוך 11), 10ב (ב-10b), 12, 13, 14, pf, הפעמון, cm / gm, 21, 22, 23. **מסומן דמו / stub:** האימייל לא נשלח; אישור המטפל בבדיקה השנייה; הודעות הקהילה בפעמון; cm / gm ריקים (מוקפאים); נתוני הפורטל לדוגמה; השמירה בתוכנית / במגבלות נשארת בדף; "צור תוכנית חדשה" מחזיר את אותה תוכנית עם "תוכנית 2". **לא נבנו, בהחלטה:** 06ג (קיים ב-07), 09ג (במקומו pf), 24 (מנהל). **23 — בניית התוכנית (עודכן 23.12):** שלושה מצבים, משולבת עם AI / AI בלבד / ידנית מלאה, והערה ומגבלה קלינית לכל תרגיל. **כל ההצעות, ציון ההתאמה והשמירה הם דמו.** באפליקציה (PlanBuilder.jsx) יש תוכנית אוטומטית או משולבת עם תרגילים מהקטלוג ותרגילים "משלך", הערה לכל תרגיל (clinicianNote), ומגבלות קליניות כלליות (ClinicalLimitsEditor). **אין** באפליקציה "AI בלבד" עם ציון, **ואין** מגבלה קלינית ברמת תרגיל; ביישום יידרשו שדות חדשים ושינוי ב-PlanBuilder, באישור. ⚠ ביישום: עמוד פרופיל מהאווטר, פעמון, פריטי סרגל חדשים, ומסכי 12–14 נפרדים הם שינויים באפליקציה (Training.jsx / Dashboard / App.jsx: חוק הברזל), באישור |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -492,16 +492,31 @@ sec('21').addEventListener('click', (e) => {
   if (e.target.closest('.pt-newcode')) { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)]; state.portal.code = c.slice(0, 3) + '-' + c.slice(3); renderPortal(); return toast('נוצר קוד הזמנה (דמו)'); }
   const p = e.target.closest('.pt-patient'); if (p) { state.pv = Number(p.dataset.p); state.pvTab = 'rom'; return show('22'); }
 });
+// 23 — the plan tab: the list of the current mode (combined → plan, manual → manual; AI only is read-only); the typed fields are
+// read back before every re-render so nothing typed is lost
+function pvList(pt) { return pt.mode === 'manual' ? pt.manual : pt.plan; }
+function pvSync(pt) {
+  if ((pt.mode || 'mixed') === 'ai') return;
+  const L = pvList(pt);
+  $$('.pv-ex', sec('22')).forEach(x => { const e = L[Number(x.dataset.i)]; if (!e) return; const n = x.querySelector('.pv-name'); if (n) e.name = n.value; const no = x.querySelector('.pv-note'); if (no) e.note = no.value; const li = x.querySelector('.pv-lim'); if (li) e.limit = li.value; });
+  const g = sec('22').querySelector('.pv-gnote'); if (g) pt.gnote = g.value;
+}
 sec('22').addEventListener('click', (e) => {
   const pt = state.portal.patients[state.pv];
   if (e.target.closest('.pt-out')) { state.stack = []; return show('01', false); }
   if (e.target.closest('.pv-back')) return show('21');
-  const tb = e.target.closest('[data-pv]'); if (tb) { state.pvTab = tb.dataset.pv; return renderPatient(); }
-  const st = e.target.closest('.pv-step'); if (st) { const i = Number(st.closest('.pv-ex').dataset.i); const k = st.dataset.k; const lim = { sets: [1, 10, 1], reps: [1, 300, 1], rest: [0, 600, 15] }[k]; pt.plan[i][k] = Math.min(lim[1], Math.max(lim[0], pt.plan[i][k] + Number(st.dataset.d) * lim[2])); return renderPatient(); }
-  if (e.target.closest('.pv-rm')) { pt.plan.splice(Number(e.target.closest('.pv-ex').dataset.i), 1); return renderPatient(); }
-  if (e.target.closest('.pv-add')) { pt.plan.push({ name: CATALOG[pt.plan.length % CATALOG.length], sets: 2, reps: 10, rest: 45 }); return renderPatient(); }
-  const md = e.target.closest('.pv-mode > div'); if (md) { $$('.pv-mode > div', sec('22')).forEach(x => x.classList.toggle('on', x === md)); return; }
-  if (e.target.closest('.pv-save')) { $$('.pv-note', sec('22')).forEach((n, i) => { pt.plan[i].note = n.value; }); pt.gnote = sec('22').querySelector('.pv-gnote').value; return toast('נשמר. ייכנס לתוקף באימון הבא של המטופל (דמו)'); }
+  const tb = e.target.closest('[data-pv]'); if (tb) { if (state.pvTab === 'plan') pvSync(pt); state.pvTab = tb.dataset.pv; return renderPatient(); }
+  const md = e.target.closest('[data-mode]'); if (md) { pvSync(pt); pt.mode = md.dataset.mode; renderPatient(); return toast({ mixed: 'משולבת עם AI (דמו)', ai: 'AI בלבד — הצעה (דמו)', manual: 'ידנית מלאה (דמו)' }[pt.mode]); }
+  const st = e.target.closest('.pv-step'); if (st) { pvSync(pt); const i = Number(st.closest('.pv-ex').dataset.i); const k = st.dataset.k; const lim = { sets: [1, 10, 1], reps: [1, 300, 1], rest: [0, 600, 15] }[k]; const L = pvList(pt); L[i][k] = Math.min(lim[1], Math.max(lim[0], L[i][k] + Number(st.dataset.d) * lim[2])); return renderPatient(); }
+  if (e.target.closest('.pv-rm')) { pvSync(pt); pvList(pt).splice(Number(e.target.closest('.pv-ex').dataset.i), 1); return renderPatient(); }
+  if (e.target.closest('.pv-add')) { pvSync(pt); const L = pvList(pt); if (pt.mode === 'manual') L.push({ name: '', sets: 2, reps: 10, rest: 45 }); else L.push({ name: CATALOG[L.length % CATALOG.length], sets: 2, reps: 10, rest: 45 }); renderPatient(); if (pt.mode === 'manual') { const ins = $$('.pv-name', sec('22')); ins[ins.length - 1].focus(); } return; }
+  if (e.target.closest('.pv-adopt')) { pt.plan = JSON.parse(JSON.stringify(pt.aiPlan)).map(x => ({ ...x, ai: true })); pt.mode = 'mixed'; renderPatient(); return toast('ההצעה הועברה לטיוטה לעריכה (דמו)'); }
+  if (e.target.closest('.pv-save')) {
+    pvSync(pt);
+    if (pt.mode === 'manual' && pt.manual.some(x => !String(x.name || '').trim())) { sec('22').querySelector('.pv-err').style.display = 'block'; return toast('לכל תרגיל צריך שם'); }
+    if ((pt.mode || 'mixed') !== 'ai' && !pvList(pt).length) return toast('הוסף לפחות תרגיל אחד');
+    return toast('נשמר. ייכנס לתוקף באימון הבא של המטופל (דמו)');
+  }
 });
 
 function renderSummary19() {
