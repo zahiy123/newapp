@@ -410,15 +410,21 @@ export function CARE_VIEW(c) {
     + '<div class="card col ct-notes" style="gap:9px"><div class="row between"><b style="font-size:15px">📌 הנחיות פעילות</b><span class="tiny">עודכן לפני יומיים ' + demo + '</span></div>'
     + c.notes.map((n, i) => '<div class="row" style="gap:10px;align-items:flex-start"><span class="chip ' + (i === 0 ? 'amber' : '') + '" style="flex:none">' + (i + 1) + '</span><span style="font-size:14px;line-height:1.45">' + n + '</span></div>').join('')
     + '<div class="tiny" style="color:var(--faint)">באפליקציה ההערות של המטפל צמודות לכל תרגיל; רשימה כללית — דמו</div></div>'
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="ct-actions">'
-    + act('ct-shared', '👁', 'מה המטפל רואה', 'רשימת הנתונים המשותפים', false)
-    + act('ct-msg', '✉️', 'שלח הודעה', 'שאלה או עדכון למטפל', true)
-    + '</div>'
+    + '<div class="card col ct-msgbox" style="gap:8px"><div class="row between"><b style="font-size:15px">✉️ הודעה למטפל</b>' + demo + '</div>'
+    + '<textarea class="input ct-msg-in" dir="rtl" rows="3" maxlength="500" placeholder="שאלה, עדכון או משהו שהמטפל צריך לדעת…" style="height:auto;min-height:84px;padding:10px 14px;resize:none;font:inherit;width:100%;line-height:1.5"></textarea>'
+    + '<div class="tiny ct-msg-err" style="color:var(--amber);display:none">כתוב משהו לפני השליחה</div>'
+    + '<div class="row" style="gap:8px"><div class="cta ct-send" style="flex:1;height:46px;font-size:15px">שלח</div><div class="btn ct-cancel-edit" style="display:none;flex:none;padding:0 14px">ביטול</div></div>'
+    + '<div class="tiny" style="color:var(--faint)">בדמו ההודעה נשמרת רק במכשיר שלך; באפליקציה אין עדיין ערוץ הודעות למטפל</div></div>'
+    + '<div class="col ct-msglist" style="gap:8px">' + (c.msgs || []).map(m => '<div class="card col ct-msg-item" data-mid="' + m.id + '" style="gap:6px;padding:10px 14px"><div style="font-size:14px;line-height:1.5;white-space:pre-wrap">' + m.text.replace(/</g, '&lt;') + '</div>'
+      + '<div class="row between"><span class="tiny">נשלח ' + m.when + (m.edited ? ' · נערך' : '') + '</span><span class="row" style="gap:12px"><span class="link ct-edit" style="font-size:13px;cursor:pointer">ערוך</span><span class="link ct-del" style="font-size:13px;cursor:pointer;color:#f87171">מחק</span></span></div></div>').join('') + '</div>'
+    + '<div class="ct-actions">' + act('ct-shared', '👁', 'מה המטפל רואה', 'רשימת הנתונים המשותפים', false) + '</div>'
     + '<div class="tiny" style="color:var(--faint)">"דמו" = אין לזה מקור באפליקציה היום</div>'
     + '<div class="ct-sheet card col" style="display:none;gap:8px;border-color:rgba(56,189,248,.45)"></div>'
     + '<div style="height:84px;flex:none"></div>';
 }
 export const DEMO_CARE = { name: 'מיכל לוי', since: '14.12 בשעה 10:30' };
+// the shot's sent messages (the demo keeps the real ones in its memory / the browser)
+export const DEMO_MSGS = [{ id: 'm1', text: 'הברך הימנית קצת רגישה אחרי הבעיטות. להוריד עוצמה?', when: 'היום בשעה 10:12' }];
 
 // ---------- the pages (batch 1: entry → onboarding → home) ----------
 export const PAGES = [
@@ -618,7 +624,7 @@ export const PAGES = [
   { id: '11', name: 'תוכנית האימונים', flow: 'אימונים', bar: 'אימונים', scrollBar: true, tall: 1060, body: PLAN_VIEW(planFor(DEMO_PLAN_INPUT)) },
 
   // 20 — the clinician page (the bar's "המטפל שלי")
-  { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים') }) },
+  { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS }) },
 
   { id: '09', name: 'בית', flow: 'בית', bar: 'בית', scrollBar: true, body: `
     <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>
