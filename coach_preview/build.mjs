@@ -62,7 +62,7 @@ for (const [name, m] of Object.entries(ev.actions)) {
   if (REHAB_CAT.has(m.key) || (p && p.qualities?.includes('rehab'))) sports = [...new Set([...sports, 'rehab'])];
   exercises[m.key] = {
     he: p?.name?.he || m.he, cue: p?.cue?.he || x.cue || ins?.steps?.[0] || '', needs: p?.needs || m.needs || x.needs || [],
-    group: m.group, sports, isNew: !!x.isNew, catalog: !!p, warmup: !!m.warmup, prop: m.prop || PROP[m.key] || null,
+    group: m.group, sports, isNew: !!x.isNew || !!m.new, catalog: !!p, warmup: !!m.warmup, prop: m.prop || PROP[m.key] || null,
     steps: ins?.steps || [], safety: ins?.safety || '', crutch: !!m.crutch, seated: !!m.seated,
   };
 }

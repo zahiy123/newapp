@@ -377,8 +377,8 @@ ex("calfRaise", "הרמות עקב", "lower", FIT, STAND2, lambda t: merge(stanc
 ex("deadlift", "דדליפט על רגל אחת", "lower", FIT, STAND, lambda t: merge({"trunk_lean": 75 * up(t), "hip_flex_L": 75 * up(t), "knee_flex_L": 15 * up(t), "ankle_dorsi_L": 8 * up(t), "hip_flex_R": 0, "knee_flex_R": 5,
    "_support": "L"}, both("shoulder_flex", 75 * up(t))), period=3.6, support="L")
 ex("goodMorning", "גוד מורנינג", "core", FIT, STAND2, lambda t: merge(stance(knee=12 * up(t), lean=70 * up(t)), arms(abd=95, lat=140, flex=0)), period=3.4, cue_key="deadlift")
-ex("pull", "מתח", "upper", FIT, ["arms", "twoArms"], lambda t: merge(arms(abd=168 - 78 * up(t), lat=5 + 80 * up(t)), both("knee_flex", 60), both("hip_flex", 15),
-   {"root_up": 0.42 + 0.33 * up(t), "_ground": "none"}), period=3.0, prop="bar")
+ex("pull", "מתח", "upper", FIT, ["arms", "twoArms"], lambda t: merge(arms(abd=150 - 90 * up(t), lat=115 * up(t)), both("knee_flex", 60), both("hip_flex", 15),
+   {"root_up": 0.42 + 0.42 * up(t), "_ground": "none"}), period=3.0, prop="bar")
 ex("shrug", "כיווץ כתפיים", "upper", FIT, ARMS, lambda t: merge(stance(), both("clav_elev", 16 * up(t)), arms(flex=5, abd=6, elbow=5)), period=2.0)
 ex("punches", "אגרופים לאוויר", "warmup", FIT, ARMS, lambda t: merge(stance(knee=12, lean=5), {"spine_twist": 18 * wave(t)},
    arms(L=dict(shoulder_flex=20 + 70 * max(0, wave(t)), elbow_flex=100 * (1 - max(0, wave(t)))), R=dict(shoulder_flex=20 + 70 * max(0, -wave(t)), elbow_flex=100 * (1 - max(0, -wave(t)))))), kind="cyclic", period=1.0, warmup=True)
@@ -527,6 +527,20 @@ ex("crutchShield", "הגנה על כדור בקביים", "sport", FA, ["standin
 ex("crutchHeader", "נגיחה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip=(0.3, 0.05, 0.0), spine_flex=-20 * ramp(t, 0.2, 0.45) * (1 - ramp(t, 0.45, 0.55)) + 18 * pulse(t, 0.5, 0.85), neck_flex=25 * pulse(t, 0.5, 0.85), root_up=0.04 * pulse(t, 0.45, 0.8), _ground="hold"), period=1.8, crutch=True)
 ex("crutchChestControl", "שליטה בחזה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip=(0.3, 0.05, 0.0), spine_flex=-20 * up(t), trunk_lean=10 - 14 * up(t), neck_flex=15 * up(t)), period=2.0, crutch=True)
 ex("crutchBlock", "חסימה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip={"L": (0.15, 0.25 + 0.15 * up(t), 0.0), "R": (0.15, 0.25 + 0.15 * up(t), 0.0)}, trunk_lean=15, root_x=0.04 * wave(t)), period=2.0, crutch=True, cue_key="gkPositioning")
+
+# ---------------- below-knee residual-limb rehab — NEW (missing in the app; the owner's request 12-27) ----------------
+STUMP_RH = ["rehab", "footballAmputee"]
+ex("stumpQuadSet", "חיזוק ארבע-ראשי לגדם (כיווץ סטטי)", "rehab", STUMP_RH, FLOOR, lambda t: supine(hip_flex_L=0, knee_flex_L=14 * (1 - ramp(t, 0.1, 0.3)) + 14 * ramp(t, 0.8, 1.0), **{"hip_flex_R": 50, "knee_flex_R": 100}),
+   kind="reps", period=5.0, new=True, support="L")
+ex("stumpKneeExt", "יישור ברך הגדם בישיבה", "rehab", STUMP_RH, [], lambda t: seated(knee_flex_L=90 - 85 * up(t), **arms(flex=15, elbow=60)), period=4.0, prop="chair", seated=True, new=True, support="L")
+ex("heelSlide", "החלקות עקב (כיפוף ברך בשכיבה)", "rehab", STUMP_RH, FLOOR, lambda t: supine(hip_flex_L=5 + 60 * up(t), knee_flex_L=5 + 100 * up(t), hip_flex_R=50, knee_flex_R=100), period=4.0, new=True, support="L")
+ex("clamshell", "צדפה (Clamshell)", "rehab", STUMP_RH, FLOOR, lambda t: merge({"root_roll": 88, "root_pitch": 0, **both("hip_flex", 45), **both("knee_flex", 90), "thigh_twist_R": 40 * up(t), "hip_abd_R": 25 * up(t),
+   "shoulder_flex_L": 165, "shoulder_abd_L": 10, "elbow_flex_L": 40, "shoulder_flex_R": 30, "elbow_flex_R": 60, "_ground": "all"}), period=3.0, new=True, support="R")
+ex("ankleMobility", "ניידות קרסול (רגל שלמה)", "rehab", STUMP_RH, [], lambda t: seated(knee_flex_R=30, ankle_dorsi_R=-30 + 50 * up(t), **arms(flex=15, elbow=60)), kind="cyclic", period=2.4, prop="chair", seated=True, new=True, support="R")
+ex("stepDown", "ירידה ממדרגה (Step-down)", "rehab", STUMP_RH, STAND, lambda t: merge({"_support": "R", "_floor": {"R": 0.20}, "trunk_lean": 10 * up(t), "hip_flex_R": 10 + 45 * up(t), "knee_flex_R": 55 * up(t), "ankle_dorsi_R": 25 * up(t),
+   "hip_flex_L": 15 * up(t) + 5, "knee_flex_L": 5}, arms(flex=20, abd=15, elbow=30)), period=3.4, prop="step", new=True, support="R")
+ex("proneHipExt", "פשיטת ירך בשכיבה על הבטן (נגד קיצור הירך)", "rehab", STUMP_RH, FLOOR, lambda t: prone_flat(hip_flex_L=-22 * up(t), **both("shoulder_flex", 150), **both("elbow_flex", 100)), period=3.4, new=True, support="L")
+ex("sideLyingAbd", "הרחקת ירך בשכיבה על הצד", "rehab", STUMP_RH, FLOOR, lambda t: merge({"root_roll": 88, "hip_abd_R": 35 * up(t), "knee_flex_L": 30, "shoulder_flex_L": 165, "shoulder_abd_L": 10, "elbow_flex_L": 40, "shoulder_flex_R": 10, "_ground": "all"}), period=3.0, new=True, support="R")
 
 EXERCISES.update(APP_EX)
 
@@ -860,7 +874,7 @@ def solve_pose(rig, ex_key, ex, d, prev):
         hip = _p(rig, f"thigh_{Bk}", "head"); ankleF = _p(rig, f"foot_{F}", "head")
         L1 = rig.data.bones[BONES[f"thigh_{Bk}"]].length; L2 = rig.data.bones[BONES[f"shin_{Bk}"]].length
         back = FRAME["roll"]; upv = FRAME["yaw"]
-        target = ankleF + back * (1.35 * FRAME["unit"]) + upv * (0.08 * FRAME["unit"])
+        target = ankleF + back * (1.2 * FRAME["unit"]) + upv * (0.08 * FRAME["unit"])
         v = target - hip
         dy, dz = v.dot(back), v.dot(upv)
         dist = min(L1 + L2 - 1e-4, math.hypot(dy, dz))
@@ -1048,6 +1062,7 @@ APP_KIND = globals().get("APP_KIND_SYNC", {})  # profile → kind (reps / hold /
 UNILATERAL = {"lunge", "singleLegSquat", "singleLegLunge", "kneeUpBalance", "shadowKick", "shadowPass", "quadStretch", "shadowStroke",
               "kick_instep", "pass_outside", "firstTouch", "juggle", "deadlift", "stepUp", "layup", "hookShot", "gkDive", "gkDive_one",
               "rehabElbowExt", "rehabExtRot", "rehabPronSup", "rehabReach", "rehabPendulum", "rehabSLR", "rehabKneeFlex", "singleArmCircle",
+              "stumpQuadSet", "stumpKneeExt", "heelSlide", "clamshell", "ankleMobility", "stepDown", "proneHipExt", "sideLyingAbd",
               "volley", "serve", "smash", "stroke_drop", "stroke_slice", "shooting", "shooting_jump", "wheelchairStroke", "wheelchairServe"}
 CATALOG_KEYS = {"squat", "miniSquat", "lunge", "wallSit", "hipHinge", "gluteBridge", "pushUp", "plank", "shoulderPress", "lateralRaise", "frontRaise",
                 "bicepCurl", "jumpSquat", "singleLegSquat", "singleLegLunge"}
@@ -1293,7 +1308,7 @@ def build_action(rig, ex_key, ex, var=None, name=None):
                  "support": _clip_support(ex, g, kind, var),
                  "crutch": bool(ex.get("crutch") or (var or {}).get("crutch")), "seated": bool(ex.get("seated") or (var or {}).get("seated")),
                  "stump": ((var or {}).get("crutch") or ((_other(AMP_SIDE) if (var or {}).get("mirror") else AMP_SIDE) if ex.get("crutch") else None)),
-                 "prop": ex.get("prop"), "sports": ex.get("sports"), "needs": ex.get("needs"), "cue_key": ex.get("cue_key"), "warmup": bool(ex.get("warmup"))}
+                 "prop": ex.get("prop"), "new": bool(ex.get("new")), "sports": ex.get("sports"), "needs": ex.get("needs"), "cue_key": ex.get("cue_key"), "warmup": bool(ex.get("warmup"))}
 
 # =============================================================================================
 # 11. NLA + export
