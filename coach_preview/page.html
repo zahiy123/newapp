@@ -1,0 +1,380 @@
+<title>המאמן בתלת־ממד</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+/* layout: the stage (the 3D coach) on top, the trainee + exercise controls under it; side by side from 900px */
+:root {
+  --bg: #0b111e; --bg2: #111a2b; --card: #162236; --card2: #1c2a42; --line: rgba(255,255,255,.09);
+  --text: #eef2f7; --muted: #94a0b4; --lime: #a3e635; --sky: #38bdf8; --amber: #f59e0b; --red: #f87171;
+  --font: 'Heebo', 'Segoe UI', Arial, sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--text); }
+body { font-family: var(--font); font-size: 15px; margin: 0; direction: rtl;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 28px; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+h1 { font-size: 22px; font-weight: 800; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 13px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 14px; }
+@media (min-width: 900px) { .wrap { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .stage-col { position: sticky; top: 14px; } }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 12px; }
+.tag { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+
+.stage { position: relative; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 90% at 50% 10%, #1b2a45, var(--bg2) 70%); border: 1px solid var(--line);
+  aspect-ratio: 4 / 5; max-height: 72vh; width: 100%; }
+@media (min-width: 900px) { .stage { aspect-ratio: 1 / 1; } }
+canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+.hud-top { position: absolute; inset: 0 0 auto 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+  background: linear-gradient(var(--bg2), transparent); }
+.ex-name { font-size: 20px; font-weight: 800; }
+.ex-cue { font-size: 14px; color: var(--lime); }
+.ex-adapt { font-size: 12px; color: var(--muted); }
+.hud-bot { position: absolute; inset: auto 0 0 0; padding: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.counter { display: flex; gap: 8px; align-items: center; pointer-events: none; }
+.count { min-width: 64px; padding: 6px 12px; border-radius: 14px; background: rgba(11,17,30,.75); border: 1px solid var(--line); text-align: center; }
+.count b { display: block; font-size: 26px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--lime); }
+.count span { font-size: 11px; color: var(--muted); }
+.phase { padding: 6px 12px; border-radius: 999px; background: rgba(56,189,248,.14); border: 1px solid rgba(56,189,248,.45); color: var(--sky); font-size: 13px; font-weight: 700; }
+.phase.hit { background: rgba(163,230,53,.18); border-color: var(--lime); color: var(--lime); }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.tb { height: 36px; min-width: 36px; padding: 0 11px; border-radius: 12px; border: 1px solid var(--line); background: rgba(11,17,30,.78); color: var(--text);
+  font: 600 13px var(--font); cursor: pointer; }
+.tb[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }
+.tb:focus-visible, .chip:focus-visible, .ex:focus-visible, .seg button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
+
+.panel { display: grid; gap: 12px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.card h2 { font-size: 15px; margin: 0; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.chip { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: 500 14px var(--font); cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--lime); background: rgba(163,230,53,.14); color: var(--lime); font-weight: 700; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); }
+.seg button { height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 13px var(--font); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1px var(--lime); }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lbl { font-size: 12px; color: var(--muted); min-width: 64px; }
+.note { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.group-title { font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing: .02em; }
+.exlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+.ex { text-align: right; padding: 9px 11px; border-radius: 13px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: 500 14px var(--font);
+  cursor: pointer; display: grid; gap: 2px; min-width: 0; }
+.ex small { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.ex[aria-pressed="true"] { border-color: var(--lime); box-shadow: 0 0 0 1px var(--lime) inset; }
+.ex.off { opacity: .42; }
+.ex.off small { color: var(--amber); }
+.ex .new { color: var(--sky); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header>
+  <div>
+    <h1>המאמן בתלת־ממד</h1>
+    <div class="sub">המאמן מהבלנדר מדגים את התרגילים מהקטלוג, ומותאם למתאמן ולתרגיל</div>
+  </div>
+  <span class="tag">תצוגה מקדימה · עוד לא באפליקציה</span>
+</header>
+
+<div class="wrap">
+  <div class="stage-col">
+    <div class="stage" id="stage">
+      <div class="loading" id="loading">טוען את המאמן…</div>
+      <div class="hud-top"><div class="ex-name" id="exName">—</div><div class="ex-cue" id="exCue"></div><div class="ex-adapt" id="exAdapt"></div></div>
+      <div class="hud-bot">
+        <div class="counter"><div class="count"><b id="cnt">0</b><span id="cntLbl">חזרות</span></div><div class="phase" id="phase">—</div></div>
+        <div class="tools">
+          <button class="tb" id="vSide" aria-pressed="true">צד</button>
+          <button class="tb" id="vFront" aria-pressed="false">חזית</button>
+          <button class="tb" id="v34" aria-pressed="false">3D</button>
+          <button class="tb" id="play" aria-label="עצור">⏸</button>
+        </div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:8px">גרור על המאמן כדי לסובב · צביטה או גלגלת לזום</div>
+  </div>
+
+  <div class="panel">
+    <div class="card">
+      <h2>מי מתאמן <small id="fitCount"></small></h2>
+      <div class="chips" id="who"></div>
+      <div class="row" id="sideRow" hidden><span class="lbl">צד הקטיעה</span><div class="seg" id="side" style="min-width:160px"><button data-v="L" aria-pressed="true">שמאל</button><button data-v="R" aria-pressed="false">ימין</button></div></div>
+      <div class="note" id="whoNote"></div>
+    </div>
+    <div class="card">
+      <h2>התאמה לתרגיל</h2>
+      <div class="row"><span class="lbl">קצב</span><div class="seg" id="tempo" style="flex:1;min-width:220px">
+        <button data-v="1" aria-pressed="true">רגיל</button><button data-v="1.6" aria-pressed="false">איטי 3-1-1</button><button data-v="0.85" aria-pressed="false">מתפרץ</button></div></div>
+      <div class="row"><span class="lbl">טווח</span><div class="seg" id="range" style="flex:1;min-width:220px">
+        <button data-v="full" aria-pressed="true">מלא</button><button data-v="partial" aria-pressed="false">חלקי · שיקום</button></div></div>
+    </div>
+    <div class="card">
+      <h2>תרגילים <small>מהקטלוג של האפליקציה</small></h2>
+      <div id="exlist"></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script>window.COACH = __DATA__;</script>
+<script>__FITS__</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const D = window.COACH, FPS = D.fps;
+const $ = (id) => document.getElementById(id);
+const WHO = [
+  ['regular', 'רגיל'], ['prosthesis', 'קטיעה מתחת לברך · פרוטזה'], ['crutches', 'קטיעה מתחת לברך · קביים'], ['wheelchair', 'כיסא גלגלים'],
+];
+const GROUPS = [['idle', 'מוצא'], ['upper', 'פלג גוף עליון'], ['lower', 'פלג גוף תחתון'], ['core', 'ליבה וגב'], ['warmup', 'חימום'], ['stretch', 'מתיחות · חדש'], ['sport', 'ענף']];
+const NEED_HE = { standing: 'דורש עמידה', twoLegs: 'דורש שתי רגליים עובדות', bilateralStance: 'דורש עמידה יציבה על שתי הרגליים', floor: 'דורש עבודה על הרצפה', arms: 'דורש ידיים', twoArms: 'דורש שתי ידיים' };
+const S = { who: 'regular', side: 'L', tempo: 1, range: 'full', ex: 'squat', view: 'side', playing: true };
+
+// ---------- the trainee → the app's limb profile, and the app's own fit rule ----------
+function limbProfile() {
+  const leg = S.side === 'L' ? 'left_leg' : 'right_leg';
+  if (S.who === 'prosthesis') return { [leg]: { state: 'prosthetic', level: 'below_knee' } };
+  if (S.who === 'crutches') return { [leg]: { state: 'absent' }, crutches: true };
+  if (S.who === 'wheelchair') return { wheelchair: true };
+  return {};
+}
+function whyNot(ex) {
+  const lp = limbProfile();
+  if (patternFitsBody({ needs: ex.needs }, lp)) return null;
+  const miss = ex.needs.filter(n => !patternFitsBody({ needs: [n] }, lp));
+  return miss.map(n => NEED_HE[n] || n).join(' · ') || 'לא מתאים';
+}
+// which clip: the working leg carries the body; a kick is struck by the working leg (the stump side is held by the crutches)
+function pickClip(key) {
+  const ex = D.exercises[key], amp = (S.who === 'prosthesis' || S.who === 'crutches') ? S.side : null;
+  const base = 'EX_' + key, mir = base + '__mirror', part = base + '__partial';
+  let name = base, notes = [];
+  if (S.range === 'partial' && D.clips[part]) { name = part; notes.push('טווח חלקי'); }
+  const sup = D.clips[name].support;
+  if (amp && sup) {
+    const strike = D.clips[name].kind === 'strike';
+    const wrong = strike ? sup !== amp : sup === amp;
+    if (wrong && D.clips[mir]) { name = mir; if (S.range === 'partial') notes = ['טווח חלקי לא זמין בצד הזה']; }
+    const s2 = D.clips[name].support;
+    notes.push(strike ? 'בועט ברגל ' + (s2 === 'L' ? 'ימין' : 'שמאל') : 'עומד על רגל ' + (s2 === 'L' ? 'שמאל' : 'ימין'));
+  }
+  if (S.who === 'wheelchair') notes.push('בישיבה');
+  if (S.who === 'crutches') notes.push('עם קביים');
+  if (S.who === 'prosthesis') notes.push('פרוטזה ב' + (S.side === 'L' ? 'שמאל' : 'ימין'));
+  if (S.tempo !== 1) notes.push(S.tempo > 1 ? 'קצב איטי' : 'קצב מתפרץ');
+  return { name, notes };
+}
+
+// ---------- three.js ----------
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 1.6; controls.maxDistance = 9; controls.maxPolarAngle = Math.PI * 0.495;
+scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1a2333, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshStandardMaterial({ color: 0x1a2740, roughness: 1 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.2, 96), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: .25 }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; scene.add(ring);
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage);
+
+let model, mixer, action, bones = {}, rest = {}, clips = {}, meshes = {};
+const grey = new THREE.MeshStandardMaterial({ color: 0x8b95a3, metalness: .7, roughness: .35 });
+const metal = new THREE.MeshStandardMaterial({ color: 0xb8c0cc, metalness: .8, roughness: .3 });
+
+// the wheelchair (a simple model, world-space: arm / seated drills do not travel)
+const chair = new THREE.Group();
+{ const m = new THREE.MeshStandardMaterial({ color: 0x2b3447, roughness: .6, metalness: .3 });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), m); seat.position.set(0, 0.47, 0.05); chair.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.45, 0.04), m); back.position.set(0, 0.72, -0.17); chair.add(back);
+  for (const x of [-0.29, 0.29]) {
+    const w = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 12, 48), metal); w.rotation.y = Math.PI / 2; w.position.set(x, 0.3, -0.02); chair.add(w);
+    const c = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 20), metal); c.rotation.y = Math.PI / 2; c.position.set(x * 0.8, 0.07, 0.36); chair.add(c);
+  }
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.14), m); foot.position.set(0, 0.06, 0.4); chair.add(foot);
+  chair.traverse(o => { o.castShadow = true; }); chair.visible = false; scene.add(chair); }
+// forearm crutches (placed every frame under the hands)
+const crutches = ['L', 'R'].map(() => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 10), metal); g.castShadow = true; g.visible = false; scene.add(g); return g; });
+
+const A = { left: new THREE.Vector3(1, 0, 0) };
+function poseAbout(name, axisWorld, deg) {   // rotate a bone about a body axis (as measured at rest), relative to its rest pose
+  const b = bones[name]; if (!b) return;
+  const local = axisWorld.clone().applyQuaternion(rest[name].worldQ.clone().invert()).normalize();
+  b.quaternion.copy(rest[name].q).multiply(new THREE.Quaternion().setFromAxisAngle(local, THREE.MathUtils.degToRad(deg)));
+}
+
+// the model ships as base64 text (artifact pages serve no .glb) → decode → parse
+const onModel = (g) => {
+  model = g.scene; scene.add(model);
+  model.traverse(o => {
+    if (o.isBone) bones[o.name] = o;
+    if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; meshes[o.name] = o; }
+  });
+  model.updateMatrixWorld(true);
+  for (const [n, b] of Object.entries(bones)) rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), worldQ: b.getWorldQuaternion(new THREE.Quaternion()) };
+  // the shin's length axis (for the stump): where the foot sits in the shin's frame
+  for (const s of ['L', 'R']) { const f = bones['Foot_' + s].position; const a = [Math.abs(f.x), Math.abs(f.y), Math.abs(f.z)]; rest['Shin_' + s].axis = a.indexOf(Math.max(...a)); }
+  for (const c of g.animations) clips[c.name] = c;
+  mixer = new THREE.AnimationMixer(model);
+  mixer.addEventListener('loop', () => { reps++; });
+  $('loading').remove();
+  play(); renderLists(); frameView(true);
+};
+const failed = () => { $('loading').textContent = 'לא הצלחתי לטעון את קובץ המאמן. רענן את הדף.'; };
+fetch('coach.glb.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+  const bin = atob(t.trim()), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  new GLTFLoader().parse(buf.buffer, '', onModel, failed);
+}).catch(failed);
+
+let reps = 0, clipInfo = null;
+function setTint(names, mat) {
+  for (const n of names) { const m = meshes[n]; if (!m) continue; m.userData.orig = m.userData.orig || m.material; m.material = mat || m.userData.orig; }
+}
+function play() {
+  if (!mixer) return;
+  const { name, notes } = pickClip(S.ex);
+  const ex = D.exercises[S.ex];
+  clipInfo = D.clips[name];
+  if (action) action.stop();
+  action = mixer.clipAction(clips[name]); action.reset(); action.setLoop(THREE.LoopRepeat, Infinity);
+  action.timeScale = 1 / S.tempo; action.paused = !S.playing; action.play();
+  reps = 0;
+  $('exName').textContent = ex.he; $('exCue').textContent = ex.cue || ''; $('exAdapt').textContent = notes.length ? 'הותאם: ' + notes.join(' · ') : '';
+  $('cntLbl').textContent = { hold: 'שניות', cyclic: 'מחזורים', strike: 'בעיטות' }[clipInfo.kind] || 'חזרות';
+  // the trainee's body
+  const amp = S.who === 'prosthesis' || S.who === 'crutches' ? S.side : null;
+  setTint(['Coach_Shin_L', 'Coach_Sock_L', 'Coach_Shin_R', 'Coach_Sock_R'], null);
+  if (S.who === 'prosthesis') setTint(['Coach_Shin_' + amp, 'Coach_Sock_' + amp], grey);
+  chair.visible = S.who === 'wheelchair';
+  frameView(false);
+}
+
+function adaptBody() {
+  for (const s of ['L', 'R']) { bones['Shin_' + s].scale.set(1, 1, 1); bones['Foot_' + s].scale.set(1, 1, 1); }
+  const amp = S.who === 'crutches' ? S.side : null;
+  if (amp) {   // a below-knee stump: the shin ends at ~40%, no foot
+    const sh = bones['Shin_' + amp]; sh.scale.setComponent(rest['Shin_' + amp].axis, 0.4); bones['Foot_' + amp].scale.setScalar(0.001);
+  }
+  if (S.who === 'wheelchair') {   // seated: hips and knees at 90°, the body lowered onto the seat
+    for (const s of ['L', 'R']) { poseAbout('Thigh_' + s, A.left, -90); poseAbout('Shin_' + s, A.left, 90); poseAbout('Foot_' + s, A.left, 0); }
+    const r = bones.Root; r.position.copy(rest.Root.p); r.position.y -= 0.37; r.position.z -= 0.02;
+  }
+  model.updateMatrixWorld(true);
+  // crutches under the hands (hidden in floor work)
+  for (const [i, s] of ['L', 'R'].entries()) {
+    const c = crutches[i], on = S.who === 'crutches';
+    const hand = bones['Socket_Crutch_' + s]; if (!hand || !on) { c.visible = false; continue; }
+    const top = hand.getWorldPosition(new THREE.Vector3());
+    if (top.y < 0.5) { c.visible = false; continue; }
+    const bottom = new THREE.Vector3(top.x + (s === 'L' ? 0.1 : -0.1), 0, top.z + 0.06);
+    const len = top.distanceTo(bottom); c.visible = true;
+    c.position.copy(top).add(bottom).multiplyScalar(0.5); c.scale.set(1, len + 0.12, 1);
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(bottom).normalize());
+  }
+}
+
+// ---------- camera ----------
+const VIEWS = { side: [1, 0.18, 0], front: [0, 0.18, 1], '34': [0.72, 0.32, 0.72] };
+let camGoal = null;
+function frameView(jump) {
+  if (!model) return;
+  // frame on the bones over the whole clip (floor work lies along the body's length)
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  if (action && clipInfo) {
+    const dur = clips[action.getClip().name].duration;
+    for (let k = 0; k <= 6; k++) { action.time = dur * k / 6; mixer.update(0); adaptBody(); for (const b of Object.values(bones)) box.expandByPoint(b.getWorldPosition(v)); }
+    action.time = 0; mixer.update(0);
+  } else box.setFromCenterAndSize(new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(0.8, 1.8, 0.4));
+  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+  const r = Math.max(size.y * 0.62, size.z * 0.6, size.x * 0.55, 0.75) + 0.2;
+  const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.12 / Math.max(camera.aspect, .6) : 0.95);
+  const d = new THREE.Vector3(...VIEWS[S.view]).normalize();
+  camGoal = { target: c, pos: c.clone().add(d.multiplyScalar(dist)) };
+  if (jump) { controls.target.copy(camGoal.target); camera.position.copy(camGoal.pos); camGoal = null; }
+}
+
+// ---------- the loop ----------
+const clock = new THREE.Clock();
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (mixer) {
+    mixer.update(dt); adaptBody();
+    if (clipInfo) {
+      const f = (action.time * FPS) + 1, ev = Object.fromEntries(clipInfo.events.map(e => [e.name, e.frame]));
+      let ph = '', hit = false;
+      if (clipInfo.kind === 'hold') { ph = 'החזק'; $('cnt').textContent = Math.floor(reps * action.getClip().duration + action.time); }
+      else {
+        $('cnt').textContent = reps;
+        if (ev.contact) { hit = Math.abs(f - ev.contact) < 4; ph = hit ? 'מגע בכדור' : f < ev.contact ? 'הנפה' : 'המשך תנועה'; }
+        else if (ev.stride_B) ph = f < ev.stride_B ? 'צעד ראשון' : 'צעד שני';
+        else if (ev.peak) { hit = Math.abs(f - ev.peak) < 3; ph = hit ? 'שיא התנועה' : f < ev.peak ? 'בדרך לשיא' : 'חזרה למוצא'; }
+      }
+      const p = $('phase'); if (p.textContent !== ph) p.textContent = ph; p.classList.toggle('hit', hit);
+    }
+  }
+  if (camGoal) { controls.target.lerp(camGoal.target, 0.12); camera.position.lerp(camGoal.pos, 0.12); if (camera.position.distanceTo(camGoal.pos) < 0.01) camGoal = null; }
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+resize(); tick();
+
+// ---------- the controls ----------
+function pressed(group, btn) { for (const b of group.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === btn)); }
+function renderLists() {
+  $('who').innerHTML = WHO.map(([k, he]) => `<button class="chip" data-who="${k}" aria-pressed="${S.who === k}">${he}</button>`).join('');
+  $('sideRow').hidden = !(S.who === 'prosthesis' || S.who === 'crutches');
+  const keys = Object.keys(D.exercises); let fit = 0;
+  $('exlist').innerHTML = GROUPS.map(([g, he]) => {
+    const items = keys.filter(k => D.exercises[k].group === g); if (!items.length) return '';
+    return `<div class="group-title">${he}</div><div class="exlist">` + items.map(k => {
+      const ex = D.exercises[k], why = whyNot(ex); if (!why) fit++;
+      const sub = why || (ex.inApp ? (D.clips['EX_' + k + '__partial'] ? 'יש טווח חלקי' : '') : '<span class="new">חדש · עוד לא בקטלוג</span>');
+      return `<button class="ex${why ? ' off' : ''}" data-ex="${k}" aria-pressed="${S.ex === k}">${ex.he}<small>${sub || '&nbsp;'}</small></button>`;
+    }).join('') + '</div>';
+  }).join('');
+  $('fitCount').textContent = `מתאימים: ${fit} מתוך ${keys.length}`;
+  $('whoNote').textContent = {
+    regular: 'כל התרגילים פתוחים.',
+    prosthesis: 'פרוטזה פעילה נחשבת לרגל עובדת, כמו באפליקציה. בתרגילים על רגל אחת המאמן עומד על הרגל השלמה.',
+    crutches: 'בלי פרוטזה: לא עובדים על שתי רגליים. המאמן עומד על הרגל השלמה ובועט בה. קליפים ייעודיים לקביים הם השלב הבא.',
+    wheelchair: 'בישיבה: רק תרגילים בלי עמידה ובלי רצפה, כמו באפליקציה.',
+  }[S.who];
+  const partialOk = !!D.clips['EX_' + S.ex + '__partial'];
+  const rb = $('range').querySelector('[data-v="partial"]'); rb.disabled = !partialOk;
+  if (!partialOk && S.range === 'partial') { S.range = 'full'; pressed($('range'), $('range').querySelector('[data-v="full"]')); }
+}
+$('who').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-who]'); if (!b) return; S.who = b.dataset.who;
+  if (whyNot(D.exercises[S.ex])) S.ex = Object.keys(D.exercises).find(k => !whyNot(D.exercises[k]) && k !== 'idle') || 'idle';
+  renderLists(); play();
+});
+$('side').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.side = b.dataset.v; pressed($('side'), b); renderLists(); play(); });
+$('tempo').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.tempo = Number(b.dataset.v); pressed($('tempo'), b); play(); });
+$('range').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.range = b.dataset.v; pressed($('range'), b); play(); });
+$('exlist').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ex]'); if (!b) return;
+  const why = whyNot(D.exercises[b.dataset.ex]);
+  if (why) { $('exAdapt').textContent = 'לא מתאים למתאמן הזה: ' + why; return; }
+  S.ex = b.dataset.ex; renderLists(); play();
+});
+for (const [id, v] of [['vSide', 'side'], ['vFront', 'front'], ['v34', '34']]) $(id).addEventListener('click', () => {
+  S.view = v; for (const x of ['vSide', 'vFront', 'v34']) $(x).setAttribute('aria-pressed', String(x === id)); frameView(false);
+});
+$('play').addEventListener('click', () => { S.playing = !S.playing; if (action) action.paused = !S.playing; $('play').textContent = S.playing ? '⏸' : '▶'; $('play').setAttribute('aria-label', S.playing ? 'עצור' : 'נגן'); });
+window.__coach = { S, get clip() { return action && action.getClip().name; }, get reps() { return reps; }, bones };
+</script>

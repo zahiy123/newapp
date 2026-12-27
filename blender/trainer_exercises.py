@@ -14,7 +14,7 @@ How to run
 ----------
   A. In Blender: Scripting tab → Open this file → Run Script (Object or Pose mode, both fine).
   B. Headless:   blender -b trainer_base_v1.blend --python trainer_exercises.py -- [flags]
-                 flags:  --only squat,idle   --nla   --export out.glb   --variants   --fix-face   --save   --bones   --dry
+                 flags:  --only squat,idle   --nla   --export out.glb   --variants   --preview   --fix-face   --fix-weights   --save   --bones   --dry
 Nothing is saved to the .blend unless you save it (or pass --save).
 
 Conventions (rig verified 12-27 from trainer_base_v1.blend: faces -Y, left = +X, up = +Z)
@@ -52,6 +52,8 @@ EVENTS_JSON = True               # writes <glb>.events.json next to the glb (mar
 BUILD_VARIANTS = False           # also bake the catalog variations (VARIANTS below)
 PRINT_BONES = True               # print the bone list + the axis map on every run
 FIX_FACE_PARENT = False          # one-time rig fix (see fix_face_parenting) — True once, then save the .blend
+FIX_WEIGHTS = False              # one-time rig fix (see fix_skin_weights) — soles / hands / knee caps
+PREVIEW_VARIANTS = False         # the 3D preview's clips: every unilateral exercise mirrored + partial range
 
 # Sides (able-bodied defaults; mirrored variants come from VARIANTS)
 ALT_FIRST_SUPPORT = "R"          # alternating cyclic drills: leg A (support) in the first half
@@ -553,10 +555,15 @@ def action_fcurves(act, rig):
         return list(cb.fcurves) if cb else []
     return list(getattr(act, "fcurves", []))
 
+def _other(side):
+    return "R" if side == "L" else "L"
+
 def mirror_dofs(d):
     out = {}
     for k, v in d.items():
-        if k.endswith("_L"): out[k[:-2] + "_R"] = v
+        if k == "_support": out[k] = _other(v)
+        elif k == "_ik_back": out[k] = {**v, "front": _other(v["front"])}
+        elif k.endswith("_L"): out[k[:-2] + "_R"] = v
         elif k.endswith("_R"): out[k[:-2] + "_L"] = v
         elif k in ("spine_twist", "side_bend", "root_yaw", "root_x"): out[k] = -v
         else: out[k] = v
@@ -582,6 +589,56 @@ def exercise_meta(ex):
     return ex.get("kind", "reps"), ex["period_s"], None
 
 APP_KIND = globals().get("APP_KIND_SYNC", {})  # profile → kind (reps / hold / cyclic / strike), from the sync
+
+UNILATERAL = {"lunge", "singleLegSquat", "singleLegLunge", "kneeUpBalance", "shadowKick", "shadowPass", "quadStretch", "shadowStroke"}
+
+def _clip_support(ex, g, kind, var):
+    """The leg that carries the body in this clip (None = both / alternating)."""
+    side = None
+    if g and g.get("base") == "lunge":
+        side = LUNGE_FRONT
+    elif g and g.get("base") == "stride" and not g.get("alternate"):
+        side = _other(STRIKE_SIDE) if kind == "strike" else SINGLE_LEG_SUPPORT
+    elif ex.get("support"):
+        side = ex["support"]
+    if side and (var or {}).get("mirror"):
+        side = _other(side)
+    return side
+
+def preview_variants():
+    """Every unilateral exercise mirrored + every rep exercise at a partial range (rehab)."""
+    out = []
+    for k, ex in EXERCISES.items():
+        kind = exercise_meta(ex)[0] if not (ex["source"] == "app" and ex["profile"] not in APP_GHOSTS) else None
+        if k in UNILATERAL:
+            out.append((k, "mirror", dict(mirror=True)))
+        if kind == "reps":
+            out.append((k, "partial", dict(range=0.5)))
+    return out
+
+def fix_skin_weights(rig):
+    """One-time rig fix (on a copy): soles → Foot 100%, hands → Forearm 100%, knee caps split at the knee."""
+    n = 0
+    for S in ("L", "R"):
+        for obj, bone in ((f"Coach_Shoe_Sole_{S}", BONES[f"foot_{S}"]), (f"Coach_Hand_{S}", BONES[f"forearm_{S}"])):
+            o = bpy.data.objects.get(obj)
+            if not o: continue
+            idx = [v.index for v in o.data.vertices]
+            for g in o.vertex_groups: g.remove(idx)
+            (o.vertex_groups.get(bone) or o.vertex_groups.new(name=bone)).add(idx, 1.0, "REPLACE"); n += 1
+        o = bpy.data.objects.get(f"Coach_Knee_{S}")
+        if o:
+            kz = rig.data.bones[BONES[f"shin_{S}"]].head_local.z
+            th = o.vertex_groups.get(BONES[f"thigh_{S}"]) or o.vertex_groups.new(name=BONES[f"thigh_{S}"])
+            sh = o.vertex_groups.get(BONES[f"shin_{S}"]) or o.vertex_groups.new(name=BONES[f"shin_{S}"])
+            idx = [v.index for v in o.data.vertices]
+            for g in o.vertex_groups: g.remove(idx)
+            for v in o.data.vertices:
+                z = (o.matrix_world @ v.co).z
+                w = max(0.0, min(1.0, (kz + 0.035 - z) / 0.07))       # below the joint → the shin
+                th.add([v.index], 1 - w, "REPLACE"); sh.add([v.index], w, "REPLACE")
+            n += 1
+    print(f"  skin fix: {n} meshes re-weighted")
 
 def build_action(rig, ex_key, ex, var=None, name=None):
     var = var or {}
@@ -656,7 +713,8 @@ def build_action(rig, ex_key, ex, var=None, name=None):
     print(f"  ✓ {name:<24} {kind:<6} {frames + 1:>4} f  {len(samples):>3} keys  {len(fc):>3} fcurves  {ex.get('he', '')}")
     return act, {"key": ex_key, "he": ex.get("he"), "kind": kind, "group": ex.get("group"), "in_app": bool(ex.get("in_app")),
                  "fps": FPS, "frames": frames + 1, "period_s": round(period, 3), "loop": kind != "strike",
-                 "events": [{"name": n, "frame": f_} for n, f_ in events], "variant": var or None}
+                 "events": [{"name": n, "frame": f_} for n, f_ in events], "variant": var or None,
+                 "support": _clip_support(ex, g, kind, var)}
 
 # =============================================================================================
 # 11. NLA + export
@@ -719,7 +777,7 @@ def export_glb(rig, path, meta):
 # =============================================================================================
 def _cli():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    global ONLY, PUSH_TO_NLA, EXPORT_GLB, GLB_PATH, PRINT_BONES, BUILD_VARIANTS, FIX_FACE_PARENT
+    global ONLY, PUSH_TO_NLA, EXPORT_GLB, GLB_PATH, PRINT_BONES, BUILD_VARIANTS, FIX_FACE_PARENT, FIX_WEIGHTS, PREVIEW_VARIANTS
     save = dry = False
     i = 0
     while i < len(argv):
@@ -730,6 +788,8 @@ def _cli():
         elif a == "--variants": BUILD_VARIANTS = True
         elif a == "--bones": PRINT_BONES = True
         elif a == "--fix-face": FIX_FACE_PARENT = True
+        elif a == "--fix-weights": FIX_WEIGHTS = True
+        elif a == "--preview": PREVIEW_VARIANTS = True
         elif a == "--save": save = True
         elif a == "--dry": dry = True
         i += 1
@@ -747,6 +807,8 @@ def main():
     calibrate(rig)
     if FIX_FACE_PARENT:
         fix_face_parenting(rig)
+    if FIX_WEIGHTS:
+        fix_skin_weights(rig)
     for k, ex in EXERCISES.items():                       # the dictionary itself is checked first
         if ex["source"] == "app" and ex["profile"] not in APP_GHOSTS:
             REPORT["warnings"].append(f"{k}: profile '{ex['profile']}' is not in APP_GHOSTS (sync from the app)")
@@ -758,6 +820,10 @@ def main():
             and not (ex["source"] == "app" and ex["profile"] not in APP_GHOSTS)]
     if BUILD_VARIANTS:
         jobs += [(k, EXERCISES[k], v, f"{ACTION_PREFIX}{k}__{tag}") for k, tag, v in VARIANTS if k in EXERCISES and (ONLY is None or k in ONLY)]
+    if PREVIEW_VARIANTS:
+        have = {n for *_, n in jobs}
+        jobs += [(k, EXERCISES[k], v, f"{ACTION_PREFIX}{k}__{tag}") for k, tag, v in preview_variants()
+                 if (ONLY is None or k in ONLY) and f"{ACTION_PREFIX}{k}__{tag}" not in have]
     for k, ex, var, name in jobs:
         try:
             act, m = build_action(rig, k, ex, var, name)

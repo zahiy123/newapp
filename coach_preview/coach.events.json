@@ -1,0 +1,1643 @@
+{
+ "rig": "Trainer_Rig",
+ "fps": 30,
+ "actions": {
+  "EX_idle": {
+   "key": "idle",
+   "he": "עמידת מוצא",
+   "kind": "cyclic",
+   "group": "idle",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_shoulderPress": {
+   "key": "shoulderPress",
+   "he": "לחיצת כתפיים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 85,
+   "period_s": 2.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 43
+    },
+    {
+     "name": "rep_end",
+     "frame": 85
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_lateralRaise": {
+   "key": "lateralRaise",
+   "he": "הרחקת ידיים לצדדים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_frontRaise": {
+   "key": "frontRaise",
+   "he": "הרמת ידיים קדימה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_bicepCurl": {
+   "key": "bicepCurl",
+   "he": "כפיפת מרפקים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_pushUp": {
+   "key": "pushUp",
+   "he": "שכיבת סמיכה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 85,
+   "period_s": 2.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 43
+    },
+    {
+     "name": "rep_end",
+     "frame": 85
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_armCircles": {
+   "key": "armCircles",
+   "he": "סיבובי ידיים",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_shadowChestPass": {
+   "key": "shadowChestPass",
+   "he": "מסירת חזה בצל",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_squat": {
+   "key": "squat",
+   "he": "סקוואט",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 97,
+   "period_s": 3.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 49
+    },
+    {
+     "name": "rep_end",
+     "frame": 97
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_miniSquat": {
+   "key": "miniSquat",
+   "he": "מיני סקוואט",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 97,
+   "period_s": 3.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 49
+    },
+    {
+     "name": "rep_end",
+     "frame": 97
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_lunge": {
+   "key": "lunge",
+   "he": "מכרע",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 103,
+   "period_s": 3.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 52
+    },
+    {
+     "name": "rep_end",
+     "frame": 103
+    }
+   ],
+   "variant": null,
+   "support": "L"
+  },
+  "EX_wallSit": {
+   "key": "wallSit",
+   "he": "ישיבה על הקיר",
+   "kind": "hold",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_gluteBridge": {
+   "key": "gluteBridge",
+   "he": "גשר ישבן",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_jumpSquat": {
+   "key": "jumpSquat",
+   "he": "סקוואט קפיצה",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 19
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_singleLegSquat": {
+   "key": "singleLegSquat",
+   "he": "סקוואט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": null,
+   "support": "L"
+  },
+  "EX_singleLegLunge": {
+   "key": "singleLegLunge",
+   "he": "מכרע על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": null,
+   "support": "L"
+  },
+  "EX_kneeUpBalance": {
+   "key": "kneeUpBalance",
+   "he": "שיווי משקל עם ברך למעלה",
+   "kind": "hold",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": "L"
+  },
+  "EX_kneeLiftMarch": {
+   "key": "kneeLiftMarch",
+   "he": "הרמות ברכיים בהליכה",
+   "kind": "cyclic",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "stride_A",
+     "frame": 1
+    },
+    {
+     "name": "stride_B",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_plank": {
+   "key": "plank",
+   "he": "פלאנק",
+   "kind": "hold",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_hipHinge": {
+   "key": "hipHinge",
+   "he": "כפיפת ירך (הינג')",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_trunkRotation": {
+   "key": "trunkRotation",
+   "he": "סיבובי גו",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 23
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_runInPlace": {
+   "key": "runInPlace",
+   "he": "ריצה במקום",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 22,
+   "period_s": 0.7,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "stride_A",
+     "frame": 1
+    },
+    {
+     "name": "stride_B",
+     "frame": 11
+    },
+    {
+     "name": "rep_end",
+     "frame": 22
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_highKnees": {
+   "key": "highKnees",
+   "he": "הרמות ברכיים גבוהות",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 22,
+   "period_s": 0.7,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "stride_A",
+     "frame": 1
+    },
+    {
+     "name": "stride_B",
+     "frame": 11
+    },
+    {
+     "name": "rep_end",
+     "frame": 22
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_buttKicks": {
+   "key": "buttKicks",
+   "he": "עקבים לישבן",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 22,
+   "period_s": 0.7,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "stride_A",
+     "frame": 1
+    },
+    {
+     "name": "stride_B",
+     "frame": 11
+    },
+    {
+     "name": "rep_end",
+     "frame": 22
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_aSkip": {
+   "key": "aSkip",
+   "he": "דילוג A",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 31,
+   "period_s": 1.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "stride_A",
+     "frame": 1
+    },
+    {
+     "name": "stride_B",
+     "frame": 16
+    },
+    {
+     "name": "rep_end",
+     "frame": 31
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_accelMarch": {
+   "key": "accelMarch",
+   "he": "צעידת האצה",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 28,
+   "period_s": 0.9,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "stride_A",
+     "frame": 1
+    },
+    {
+     "name": "stride_B",
+     "frame": 14
+    },
+    {
+     "name": "rep_end",
+     "frame": 28
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_lateralShuffle": {
+   "key": "lateralShuffle",
+   "he": "דשדוש לצדדים",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 13
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_shadowKick": {
+   "key": "shadowKick",
+   "he": "בעיטה בצל",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 30
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": "L"
+  },
+  "EX_shadowPass": {
+   "key": "shadowPass",
+   "he": "מסירה בצל",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 27
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": "L"
+  },
+  "EX_gkStance": {
+   "key": "gkStance",
+   "he": "עמידת שוער",
+   "kind": "hold",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_shadowStroke": {
+   "key": "shadowStroke",
+   "he": "פורהנד בצל",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 15
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_hamstringReach": {
+   "key": "hamstringReach",
+   "he": "מתיחת שריר ירך אחורי",
+   "kind": "reps",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 151,
+   "period_s": 5.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 76
+    },
+    {
+     "name": "rep_end",
+     "frame": 151
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_quadStretch": {
+   "key": "quadStretch",
+   "he": "מתיחת ארבע ראשי בעמידה",
+   "kind": "hold",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_sideBend": {
+   "key": "sideBend",
+   "he": "כפיפה לצד",
+   "kind": "cyclic",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 151,
+   "period_s": 5.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 39
+    },
+    {
+     "name": "rep_end",
+     "frame": 151
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_overheadReach": {
+   "key": "overheadReach",
+   "he": "מתיחה למעלה על הבהונות",
+   "kind": "reps",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null
+  },
+  "EX_shoulderPress__partial": {
+   "key": "shoulderPress",
+   "he": "לחיצת כתפיים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 85,
+   "period_s": 2.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 43
+    },
+    {
+     "name": "rep_end",
+     "frame": 85
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_lateralRaise__partial": {
+   "key": "lateralRaise",
+   "he": "הרחקת ידיים לצדדים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_frontRaise__partial": {
+   "key": "frontRaise",
+   "he": "הרמת ידיים קדימה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_bicepCurl__partial": {
+   "key": "bicepCurl",
+   "he": "כפיפת מרפקים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_pushUp__partial": {
+   "key": "pushUp",
+   "he": "שכיבת סמיכה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 85,
+   "period_s": 2.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 43
+    },
+    {
+     "name": "rep_end",
+     "frame": 85
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_shadowChestPass__partial": {
+   "key": "shadowChestPass",
+   "he": "מסירת חזה בצל",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_squat__partial": {
+   "key": "squat",
+   "he": "סקוואט",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 97,
+   "period_s": 3.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 49
+    },
+    {
+     "name": "rep_end",
+     "frame": 97
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_miniSquat__partial": {
+   "key": "miniSquat",
+   "he": "מיני סקוואט",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 97,
+   "period_s": 3.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 49
+    },
+    {
+     "name": "rep_end",
+     "frame": 97
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_lunge__mirror": {
+   "key": "lunge",
+   "he": "מכרע",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 103,
+   "period_s": 3.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 52
+    },
+    {
+     "name": "rep_end",
+     "frame": 103
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R"
+  },
+  "EX_lunge__partial": {
+   "key": "lunge",
+   "he": "מכרע",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 103,
+   "period_s": 3.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 52
+    },
+    {
+     "name": "rep_end",
+     "frame": 103
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": "L"
+  },
+  "EX_gluteBridge__partial": {
+   "key": "gluteBridge",
+   "he": "גשר ישבן",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_jumpSquat__partial": {
+   "key": "jumpSquat",
+   "he": "סקוואט קפיצה",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 19
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_singleLegSquat__mirror": {
+   "key": "singleLegSquat",
+   "he": "סקוואט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R"
+  },
+  "EX_singleLegSquat__partial": {
+   "key": "singleLegSquat",
+   "he": "סקוואט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": "L"
+  },
+  "EX_singleLegLunge__mirror": {
+   "key": "singleLegLunge",
+   "he": "מכרע על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R"
+  },
+  "EX_singleLegLunge__partial": {
+   "key": "singleLegLunge",
+   "he": "מכרע על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": "L"
+  },
+  "EX_kneeUpBalance__mirror": {
+   "key": "kneeUpBalance",
+   "he": "שיווי משקל עם ברך למעלה",
+   "kind": "hold",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R"
+  },
+  "EX_hipHinge__partial": {
+   "key": "hipHinge",
+   "he": "כפיפת ירך (הינג')",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_shadowKick__mirror": {
+   "key": "shadowKick",
+   "he": "בעיטה בצל",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 30
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R"
+  },
+  "EX_shadowPass__mirror": {
+   "key": "shadowPass",
+   "he": "מסירה בצל",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 27
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R"
+  },
+  "EX_shadowStroke__mirror": {
+   "key": "shadowStroke",
+   "he": "פורהנד בצל",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 15
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null
+  },
+  "EX_hamstringReach__partial": {
+   "key": "hamstringReach",
+   "he": "מתיחת שריר ירך אחורי",
+   "kind": "reps",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 151,
+   "period_s": 5.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 76
+    },
+    {
+     "name": "rep_end",
+     "frame": 151
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  },
+  "EX_quadStretch__mirror": {
+   "key": "quadStretch",
+   "he": "מתיחת ארבע ראשי בעמידה",
+   "kind": "hold",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null
+  },
+  "EX_overheadReach__partial": {
+   "key": "overheadReach",
+   "he": "מתיחה למעלה על הבהונות",
+   "kind": "reps",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null
+  }
+ }
+}
