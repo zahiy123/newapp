@@ -14,7 +14,7 @@ How to run
 ----------
   A. In Blender: Scripting tab → Open this file → Run Script (Object or Pose mode, both fine).
   B. Headless:   blender -b trainer_base_v1.blend --python trainer_exercises.py -- [flags]
-                 flags:  --only squat,idle   --nla   --export out.glb   --variants   --preview   --fix-face   --fix-weights   --save   --bones   --dry
+                 flags:  --only squat,idle   --nla   --export out.glb   --variants   --preview   --fix-face   --fix-weights   --fix-body   --save   --bones   --dry
 Nothing is saved to the .blend unless you save it (or pass --save).
 
 Conventions (rig verified 12-27 from trainer_base_v1.blend: faces -Y, left = +X, up = +Z)
@@ -54,6 +54,7 @@ PRINT_BONES = True               # print the bone list + the axis map on every r
 FIX_FACE_PARENT = False          # one-time rig fix (see fix_face_parenting) — True once, then save the .blend
 FIX_WEIGHTS = False              # one-time rig fix (see fix_skin_weights) — soles / hands / knee caps
 PREVIEW_VARIANTS = False         # the 3D preview's clips: every unilateral exercise mirrored + partial range
+FIX_BODY = False                 # joint caps onto the joints + natural proportions (on a COPY of the .blend)
 
 # Sides (able-bodied defaults; mirrored variants come from VARIANTS)
 ALT_FIRST_SUPPORT = "R"          # alternating cyclic drills: leg A (support) in the first half
@@ -76,6 +77,11 @@ BONES = {
     "thigh_R": "Thigh_R", "shin_R": "Shin_R", "foot_R": "Foot_R",
 }
 # Not animated (attachment points for aids): Socket_Crutch_L/R, Socket_Chair, Socket_Prosthesis_L/R
+BONES_RAW = dict(BONES)          # the names as they are in the file (the fixes work on these)
+# Where the coach FACES: measured from this face part (the nose) — the BODY decides, not the bones.
+# Found 12-27: in trainer_base_v1.blend the body faces +Y while the foot bones point -Y, so the bones
+# named *_L sit on the coach's RIGHT. calibrate() measures it and maps the roles to the right bones.
+FACE_OBJECT = "Coach_Nose"
 
 # =============================================================================================
 # 3. DOFS — anatomical degree of freedom → (bone role, plane, sign). Flip a sign here if a
@@ -366,24 +372,47 @@ FRAME = {}   # the body's anatomical axes in armature space: left / back / up
 def calibrate(rig):
     """Measure the body's axes from the rest pose (no assumptions about the export axes)."""
     B = rig.data.bones
+    BONES.clear(); BONES.update(BONES_RAW)
     def head(role): return B[BONES[role]].head_local.copy() if BONES.get(role) in B else None
-    hl, hr = head("thigh_L"), head("thigh_R")
-    left = (hl - hr).normalized() if hl and hr else Vector((1, 0, 0))
     upv = Vector((0, 0, 1))
     if head("pelvis") and head("head"):
         upv = (head("head") - head("pelvis")).normalized()
-    back = upv.cross(left).normalized()                   # right-handed (left, back, up): up × left = back
-    if BONES.get("foot_L") in B:                          # sanity: toes point forward = -back
-        f = B[BONES["foot_L"]]; toe = (f.tail_local - f.head_local)
-        if toe.dot(back) > 0:
-            REPORT["warnings"].append("toes point backward — check the rig's facing")
-    FRAME.update(pitch=left, roll=back, yaw=upv)
+    # forward = where the FACE looks (from the middle of the head bone to the nose, horizontal)
+    fwd, src = None, ""
+    nose = bpy.data.objects.get(FACE_OBJECT) if FACE_OBJECT else None
+    if nose is not None and BONES.get("head") in B:
+        c = sum((nose.matrix_world @ Vector(v) for v in nose.bound_box), Vector()) / 8
+        hb = B[BONES["head"]]; d = c - (hb.head_local + hb.tail_local) / 2
+        d -= upv * d.dot(upv)
+        if d.length > 1e-4: fwd, src = d.normalized(), "the face (" + FACE_OBJECT + ")"
+    if fwd is None and BONES.get("foot_L") in B:
+        fb = B[BONES["foot_L"]]; d = fb.tail_local - fb.head_local; d -= upv * d.dot(upv); fwd, src = d.normalized(), "the toes (foot bone)"
+    i = max(range(3), key=lambda k: abs(fwd[k]))           # a face a few degrees off-centre → snap to the rig's axis
+    if abs(fwd[i]) > 0.97:
+        sgn = 1.0 if fwd[i] > 0 else -1.0
+        fwd = Vector((0.0, 0.0, 0.0)); fwd[i] = sgn
+    back = -fwd
+    left = back.cross(upv).normalized()                   # right-handed (left, back, up)
+    # the anatomical LEFT side = the bones whose heads are on the left of the face → map the roles
+    hl, hr = head("thigh_L"), head("thigh_R")
+    swap = bool(hl and hr and (hl - hr).dot(left) < 0)
+    if swap:
+        for role in list(BONES):
+            if role.endswith("_L"):
+                o = role[:-2] + "_R"; BONES[role], BONES[o] = BONES_RAW[o], BONES_RAW[role]
+        print("  ⚠ the bones named *_L are on the coach's RIGHT (the body faces the other way) — the coach's left = the *_R bones")
+    if BONES.get("foot_L") in B:
+        fb = B[BONES["foot_L"]]
+        if (fb.tail_local - fb.head_local).dot(fwd) < 0:
+            print("  note: the foot bones point to the heel — harmless, every motion is computed on the body's axes")
+    FRAME.update(pitch=left, roll=back, yaw=upv, forward=fwd, swap=swap, facing=src)
     floor = min((B[BONES[r]].tail_local.z, B[BONES[r]].head_local.z) for r in ("foot_L", "foot_R") if BONES.get(r) in B)
     FRAME["floor"] = min(floor)
     FRAME["unit"] = (B[BONES["thigh_L"]].length / 0.9) if BONES.get("thigh_L") in B else 0.456   # app body unit
     if PRINT_BONES:
         print("\n=== axis map (anatomical axis → each bone's local axis) ===")
-        print(f"  left={tuple(round(v, 3) for v in left)} back={tuple(round(v, 3) for v in back)} up={tuple(round(v, 3) for v in upv)}")
+        print(f"  facing from {src}: forward={tuple(round(v, 3) for v in fwd)}  left={tuple(round(v, 3) for v in left)}  up={tuple(round(v, 3) for v in upv)}")
+        print("  sides: coach's left leg = " + BONES["thigh_L"] + ", right leg = " + BONES["thigh_R"])
         for role, name in BONES.items():
             if name not in B:
                 continue
@@ -620,13 +649,13 @@ def fix_skin_weights(rig):
     """One-time rig fix (on a copy): soles → Foot 100%, hands → Forearm 100%, knee caps split at the knee."""
     n = 0
     for S in ("L", "R"):
-        for obj, bone in ((f"Coach_Shoe_Sole_{S}", BONES[f"foot_{S}"]), (f"Coach_Hand_{S}", BONES[f"forearm_{S}"])):
+        for obj, bone in ((f"Coach_Shoe_Sole_{S}", BONES_RAW[f"foot_{S}"]), (f"Coach_Hand_{S}", BONES_RAW[f"forearm_{S}"])):
             o = bpy.data.objects.get(obj)
             if not o: continue
             idx = [v.index for v in o.data.vertices]
             for g in o.vertex_groups: g.remove(idx)
             (o.vertex_groups.get(bone) or o.vertex_groups.new(name=bone)).add(idx, 1.0, "REPLACE"); n += 1
-        o = bpy.data.objects.get(f"Coach_Knee_{S}")
+        o = None   # the knee caps: fix_joint_caps (moved onto the joint first)
         if o:
             kz = rig.data.bones[BONES[f"shin_{S}"]].head_local.z
             th = o.vertex_groups.get(BONES[f"thigh_{S}"]) or o.vertex_groups.new(name=BONES[f"thigh_{S}"])
@@ -639,6 +668,69 @@ def fix_skin_weights(rig):
                 th.add([v.index], 1 - w, "REPLACE"); sh.add([v.index], w, "REPLACE")
             n += 1
     print(f"  skin fix: {n} meshes re-weighted")
+
+def _verts_world(o):
+    return [o.matrix_world @ v.co for v in o.data.vertices]
+
+def _set_verts_world(o, pts):
+    inv = o.matrix_world.inverted()
+    for v, p in zip(o.data.vertices, pts):
+        v.co = inv @ p
+    o.data.update()
+
+def fix_joint_caps(rig):
+    """The orange joint caps (material Coach_Joint) sit off the joints in the file (knee cap 15 cm below the
+    knee, elbow cap 33 cm below the elbow — next to the hand). Move each onto its joint, make it a little
+    smaller, and weight it across the joint so it bends with it."""
+    n = 0
+    for S in ("L", "R"):
+        for obj, upper, lower, push in ((f"Coach_Knee_{S}", f"thigh_{S}", f"shin_{S}", +0.035), (f"Coach_Elbow_{S}", f"upperarm_{S}", f"forearm_{S}", -0.02)):
+            o = bpy.data.objects.get(obj)
+            if not o: continue
+            ub, lb = rig.data.bones[BONES_RAW[upper]], rig.data.bones[BONES_RAW[lower]]
+            joint = lb.head_local + FRAME["forward"] * push        # the knee cap in front, the elbow cap behind
+            pts = _verts_world(o); c = sum(pts, Vector()) / len(pts)
+            pts = [joint + (p - c) * 0.8 for p in pts]
+            _set_verts_world(o, pts)
+            d = (lb.tail_local - lb.head_local).normalized()
+            gu = o.vertex_groups.get(ub.name) or o.vertex_groups.new(name=ub.name)
+            gl = o.vertex_groups.get(lb.name) or o.vertex_groups.new(name=lb.name)
+            idx = [v.index for v in o.data.vertices]
+            for g in o.vertex_groups: g.remove(idx)
+            for v, p in zip(o.data.vertices, pts):
+                w = max(0.0, min(1.0, (p - lb.head_local).dot(d) / 0.06 + 0.5))
+                gu.add([v.index], 1 - w, "REPLACE"); gl.add([v.index], w, "REPLACE")
+            n += 1
+    print(f"  joint caps: {n} moved onto the joints")
+
+# limb meshes: thinner around the bone's own line (the length stays → the joints stay connected)
+PROPORTION_LIMBS = {"Coach_Thigh": ("thigh", 0.86), "Coach_Shin": ("shin", 0.9), "Coach_Sock": ("shin", 0.9),
+                    "Coach_UpperArm": ("upperarm", 0.74), "Coach_Forearm": ("forearm", 0.85)}
+# the trunk: (width along left-right, depth front-back) about the body's vertical line — the torso was deeper than wide
+PROPORTION_TRUNK = {"Coach_Torso": (1.12, 0.55), "Coach_Pelvis": (1.18, 0.58), "Coach_Shirt_Collar": (1.08, 0.62)}
+
+def fix_proportions(rig):
+    n = 0
+    for base, (role, k) in PROPORTION_LIMBS.items():
+        for S in ("L", "R"):
+            o = bpy.data.objects.get(f"{base}_{S}")
+            if not o: continue
+            b = rig.data.bones[BONES_RAW[f"{role}_{S}"]]
+            h, d = b.head_local, (b.tail_local - b.head_local).normalized()
+            pts = [(h + d * (p - h).dot(d)) + (p - (h + d * (p - h).dot(d))) * k for p in _verts_world(o)]
+            _set_verts_world(o, pts); n += 1
+    L, Bk = FRAME["pitch"], FRAME["roll"]
+    for name, (kw, kd) in PROPORTION_TRUNK.items():
+        o = bpy.data.objects.get(name)
+        if not o: continue
+        pts = _verts_world(o)
+        c = sum(pts, Vector()) / len(pts)
+        out = []
+        for p in pts:
+            q = p - c
+            out.append(c + q - L * q.dot(L) * (1 - kw) - Bk * q.dot(Bk) * (1 - kd))
+        _set_verts_world(o, out); n += 1
+    print(f"  proportions: {n} meshes balanced (trunk depth ×0.55–0.6, limbs ×0.74–0.9)")
 
 def build_action(rig, ex_key, ex, var=None, name=None):
     var = var or {}
@@ -769,7 +861,11 @@ def export_glb(rig, path, meta):
     print(f"  GLB → {path}")
     if EVENTS_JSON:
         with open(os.path.splitext(path)[0] + ".events.json", "w", encoding="utf-8") as fh:
-            json.dump({"rig": RIG_NAME, "fps": FPS, "actions": meta}, fh, ensure_ascii=False, indent=1)
+            gl = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
+            json.dump({"rig": RIG_NAME, "fps": FPS,
+                       "sides": {s: BONES[f"thigh_{s}"].rsplit("_", 1)[1] for s in ("L", "R")},   # coach's side → bone / mesh suffix
+                       "axes": {"left": gl(FRAME["pitch"]), "forward": gl(FRAME["forward"]), "up": gl(FRAME["yaw"])},
+                       "actions": meta}, fh, ensure_ascii=False, indent=1)
         print(f"  events → {os.path.splitext(path)[0]}.events.json")
 
 # =============================================================================================
@@ -777,7 +873,7 @@ def export_glb(rig, path, meta):
 # =============================================================================================
 def _cli():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    global ONLY, PUSH_TO_NLA, EXPORT_GLB, GLB_PATH, PRINT_BONES, BUILD_VARIANTS, FIX_FACE_PARENT, FIX_WEIGHTS, PREVIEW_VARIANTS
+    global ONLY, PUSH_TO_NLA, EXPORT_GLB, GLB_PATH, PRINT_BONES, BUILD_VARIANTS, FIX_FACE_PARENT, FIX_WEIGHTS, PREVIEW_VARIANTS, FIX_BODY
     save = dry = False
     i = 0
     while i < len(argv):
@@ -790,6 +886,7 @@ def _cli():
         elif a == "--fix-face": FIX_FACE_PARENT = True
         elif a == "--fix-weights": FIX_WEIGHTS = True
         elif a == "--preview": PREVIEW_VARIANTS = True
+        elif a == "--fix-body": FIX_BODY = True
         elif a == "--save": save = True
         elif a == "--dry": dry = True
         i += 1
@@ -809,6 +906,8 @@ def main():
         fix_face_parenting(rig)
     if FIX_WEIGHTS:
         fix_skin_weights(rig)
+    if FIX_BODY:
+        fix_joint_caps(rig); fix_proportions(rig)
     for k, ex in EXERCISES.items():                       # the dictionary itself is checked first
         if ex["source"] == "app" and ex["profile"] not in APP_GHOSTS:
             REPORT["warnings"].append(f"{k}: profile '{ex['profile']}' is not in APP_GHOSTS (sync from the app)")

@@ -24,7 +24,7 @@ for (const [name, m] of Object.entries(ev.actions)) {
   const p = PATTERNS[m.key], x = EXTRA[m.key] || {};
   exercises[m.key] = { he: p?.name?.he || m.he, cue: p?.cue?.he || x.cue || '', needs: p?.needs || x.needs || [], group: m.group, inApp: m.in_app && !!p };
 }
-const data = { fps: ev.fps, exercises, clips };
+const data = { fps: ev.fps, sides: ev.sides, axes: ev.axes, exercises, clips };
 const page = readFileSync(join(here, 'page.html'), 'utf8')
   .replace('__DATA__', () => JSON.stringify(data))
   .replace('__FITS__', () => patternFitsBody.toString());

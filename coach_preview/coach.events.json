@@ -1,6 +1,27 @@
 {
  "rig": "Trainer_Rig",
  "fps": 30,
+ "sides": {
+  "L": "R",
+  "R": "L"
+ },
+ "axes": {
+  "left": [
+   -1.0,
+   0.0,
+   -0.0
+  ],
+  "forward": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "up": [
+   0.0,
+   1.0,
+   -0.0
+  ]
+ },
  "actions": {
   "EX_idle": {
    "key": "idle",

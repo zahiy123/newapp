@@ -211,11 +211,15 @@ const chair = new THREE.Group();
 // forearm crutches (placed every frame under the hands)
 const crutches = ['L', 'R'].map(() => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 10), metal); g.castShadow = true; g.visible = false; scene.add(g); return g; });
 
-const A = { left: new THREE.Vector3(1, 0, 0) };
-function poseAbout(name, axisWorld, deg) {   // rotate a bone about a body axis (as measured at rest), relative to its rest pose
+// the body's axes and sides, measured on the rig in Blender (the body faces where the FACE looks)
+const A = { left: new THREE.Vector3(...D.axes.left), fwd: new THREE.Vector3(...D.axes.forward), up: new THREE.Vector3(...D.axes.up) };
+A.back = A.fwd.clone().negate();
+const sfx = (side) => D.sides[side];                 // the coach's side → the bone / mesh suffix in the file
+function poseAbout(name, ...turns) {   // rotate a bone about body axes (as at rest), relative to its rest pose: [axis, deg], …
   const b = bones[name]; if (!b) return;
-  const local = axisWorld.clone().applyQuaternion(rest[name].worldQ.clone().invert()).normalize();
-  b.quaternion.copy(rest[name].q).multiply(new THREE.Quaternion().setFromAxisAngle(local, THREE.MathUtils.degToRad(deg)));
+  const inv = rest[name].worldQ.clone().invert(), q = new THREE.Quaternion();
+  for (const [axis, deg] of turns) q.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.clone().applyQuaternion(inv).normalize(), THREE.MathUtils.degToRad(deg)));
+  b.quaternion.copy(rest[name].q).multiply(q);
 }
 
 // the model ships as base64 text (artifact pages serve no .glb) → decode → parse
@@ -241,7 +245,9 @@ fetch('coach.glb.txt').then(r => { if (!r.ok) throw new Error(r.status); return 
   new GLTFLoader().parse(buf.buffer, '', onModel, failed);
 }).catch(failed);
 
-let reps = 0, clipInfo = null;
+let reps = 0, clipInfo = null, crutchMode = null, anchors = null;
+// on crutches, these keep the hands on the crutches (the legs work); the rest put the crutches down (the arms / the floor work)
+const CRUTCH_HOLD = new Set(['idle', 'singleLegSquat', 'singleLegLunge', 'kneeUpBalance', 'kneeLiftMarch', 'shadowKick', 'shadowPass']);
 function setTint(names, mat) {
   for (const n of names) { const m = meshes[n]; if (!m) continue; m.userData.orig = m.userData.orig || m.material; m.material = mat || m.userData.orig; }
 }
@@ -254,13 +260,18 @@ function play() {
   action = mixer.clipAction(clips[name]); action.reset(); action.setLoop(THREE.LoopRepeat, Infinity);
   action.timeScale = 1 / S.tempo; action.paused = !S.playing; action.play();
   reps = 0;
-  $('exName').textContent = ex.he; $('exCue').textContent = ex.cue || ''; $('exAdapt').textContent = notes.length ? 'הותאם: ' + notes.join(' · ') : '';
+  $('exName').textContent = ex.he; $('exCue').textContent = ex.cue || '';
   $('cntLbl').textContent = { hold: 'שניות', cyclic: 'מחזורים', strike: 'בעיטות' }[clipInfo.kind] || 'חזרות';
   // the trainee's body
   const amp = S.who === 'prosthesis' || S.who === 'crutches' ? S.side : null;
   setTint(['Coach_Shin_L', 'Coach_Sock_L', 'Coach_Shin_R', 'Coach_Sock_R'], null);
-  if (S.who === 'prosthesis') setTint(['Coach_Shin_' + amp, 'Coach_Sock_' + amp], grey);
+  if (S.who === 'prosthesis') setTint(['Coach_Shin_' + sfx(amp), 'Coach_Sock_' + sfx(amp)], grey);
   chair.visible = S.who === 'wheelchair';
+  chair.rotation.y = Math.atan2(A.fwd.x, A.fwd.z);
+  crutchMode = S.who === 'crutches' ? (CRUTCH_HOLD.has(S.ex) ? 'hold' : 'parked') : null; anchors = null;
+  if (crutchMode === 'parked') notes.push('הקביים מונחים בצד · התרגיל לידיים או על הרצפה');
+  if (crutchMode === 'hold') notes.push('הידיים על הקביים');
+  $('exAdapt').textContent = notes.length ? 'הותאם: ' + notes.join(' · ') : '';
   frameView(false);
 }
 
@@ -268,28 +279,39 @@ function adaptBody() {
   for (const s of ['L', 'R']) { bones['Shin_' + s].scale.set(1, 1, 1); bones['Foot_' + s].scale.set(1, 1, 1); }
   const amp = S.who === 'crutches' ? S.side : null;
   if (amp) {   // a below-knee stump: the shin ends at ~40%, no foot
-    const sh = bones['Shin_' + amp]; sh.scale.setComponent(rest['Shin_' + amp].axis, 0.4); bones['Foot_' + amp].scale.setScalar(0.001);
+    const b = sfx(amp), sh = bones['Shin_' + b]; sh.scale.setComponent(rest['Shin_' + b].axis, 0.4); bones['Foot_' + b].scale.setScalar(0.001);
   }
   if (S.who === 'wheelchair') {   // seated: hips and knees at 90°, the body lowered onto the seat
-    for (const s of ['L', 'R']) { poseAbout('Thigh_' + s, A.left, -90); poseAbout('Shin_' + s, A.left, 90); poseAbout('Foot_' + s, A.left, 0); }
-    const r = bones.Root; r.position.copy(rest.Root.p); r.position.y -= 0.37; r.position.z -= 0.02;
+    for (const s of ['L', 'R']) { poseAbout('Thigh_' + s, [A.left, -90]); poseAbout('Shin_' + s, [A.left, 90]); poseAbout('Foot_' + s, [A.left, 0]); }
+    const r = bones.Root; r.position.copy(rest.Root.p); r.position.y -= 0.37; r.position.addScaledVector(A.fwd, -0.02);
   }
   model.updateMatrixWorld(true);
-  // crutches under the hands (hidden in floor work)
+  // crutches — HOLD: the arms hold them, the tips stay planted on the floor; PARKED: on the floor beside the trainee
+  if (crutchMode === 'hold') {
+    for (const s of ['L', 'R']) { const out = s === 'L' ? 1 : -1;
+      poseAbout('UpperArm_' + sfx(s), [A.left, -10], [A.back, -14 * out]); poseAbout('Forearm_' + sfx(s), [A.left, -24]); }
+    model.updateMatrixWorld(true);
+  }
   for (const [i, s] of ['L', 'R'].entries()) {
-    const c = crutches[i], on = S.who === 'crutches';
-    const hand = bones['Socket_Crutch_' + s]; if (!hand || !on) { c.visible = false; continue; }
-    const top = hand.getWorldPosition(new THREE.Vector3());
-    if (top.y < 0.5) { c.visible = false; continue; }
-    const bottom = new THREE.Vector3(top.x + (s === 'L' ? 0.1 : -0.1), 0, top.z + 0.06);
-    const len = top.distanceTo(bottom); c.visible = true;
-    c.position.copy(top).add(bottom).multiplyScalar(0.5); c.scale.set(1, len + 0.12, 1);
+    const c = crutches[i], out = s === 'L' ? 1 : -1;
+    if (!crutchMode) { c.visible = false; continue; }
+    c.visible = true;
+    if (crutchMode === 'parked') {
+      const base = A.left.clone().multiplyScalar(0.6 * out).setY(0.02);
+      c.position.copy(base); c.scale.set(1, 1.2, 1); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), A.fwd); continue;
+    }
+    const top = bones['Socket_Crutch_' + sfx(s)].getWorldPosition(new THREE.Vector3());
+    if (!anchors) anchors = {};
+    if (!anchors[s]) anchors[s] = top.clone().addScaledVector(A.left, 0.1 * out).addScaledVector(A.fwd, 0.08).setY(0);   // planted once, then fixed
+    const bottom = anchors[s], len = top.distanceTo(bottom);
+    c.position.copy(top).add(bottom).multiplyScalar(0.5); c.scale.set(1, len + 0.1, 1);
     c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(bottom).normalize());
   }
 }
 
 // ---------- camera ----------
-const VIEWS = { side: [1, 0.18, 0], front: [0, 0.18, 1], '34': [0.72, 0.32, 0.72] };
+const VIEWS = { side: () => A.left.clone().addScaledVector(A.up, 0.18), front: () => A.fwd.clone().addScaledVector(A.up, 0.18),
+  '34': () => A.fwd.clone().multiplyScalar(0.72).addScaledVector(A.left, 0.72).addScaledVector(A.up, 0.32) };
 let camGoal = null;
 function frameView(jump) {
   if (!model) return;
@@ -298,12 +320,12 @@ function frameView(jump) {
   if (action && clipInfo) {
     const dur = clips[action.getClip().name].duration;
     for (let k = 0; k <= 6; k++) { action.time = dur * k / 6; mixer.update(0); adaptBody(); for (const b of Object.values(bones)) box.expandByPoint(b.getWorldPosition(v)); }
-    action.time = 0; mixer.update(0);
+    action.time = 0; mixer.update(0); anchors = null;
   } else box.setFromCenterAndSize(new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(0.8, 1.8, 0.4));
   const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const r = Math.max(size.y * 0.62, size.z * 0.6, size.x * 0.55, 0.75) + 0.2;
   const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.12 / Math.max(camera.aspect, .6) : 0.95);
-  const d = new THREE.Vector3(...VIEWS[S.view]).normalize();
+  const d = VIEWS[S.view]().normalize();
   camGoal = { target: c, pos: c.clone().add(d.multiplyScalar(dist)) };
   if (jump) { controls.target.copy(camGoal.target); camera.position.copy(camGoal.pos); camGoal = null; }
 }
