@@ -67,6 +67,10 @@ canvas { display: block; width: 100% !important; height: 100% !important; touch-
 .ex.off { opacity: .42; }
 .ex.off small { color: var(--amber); }
 .ex .new { color: var(--sky); }
+.steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
+.cov { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 5px; margin-top: 8px; }
+.cv { padding: 6px 9px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); display: grid; gap: 1px; font-size: 12px; min-width: 0; }
+.cv span { color: var(--muted); font-size: 11px; } .cv.miss { border-color: var(--amber); } .cv.miss span { color: var(--amber); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -100,8 +104,12 @@ canvas { display: block; width: 100% !important; height: 100% !important; touch-
     <div class="card">
       <h2>מי מתאמן <small id="fitCount"></small></h2>
       <div class="chips" id="who"></div>
-      <div class="row" id="sideRow" hidden><span class="lbl">צד הקטיעה</span><div class="seg" id="side" style="min-width:160px"><button data-v="L" aria-pressed="true">שמאל</button><button data-v="R" aria-pressed="false">ימין</button></div></div>
+      <div class="row" id="sideRow" hidden><span class="lbl" id="sideLbl">צד הקטיעה</span><div class="seg" id="side" style="min-width:160px"><button data-v="L" aria-pressed="true">שמאל</button><button data-v="R" aria-pressed="false">ימין</button></div></div>
       <div class="note" id="whoNote"></div>
+    </div>
+    <div class="card">
+      <h2>ענף <small id="sportNote"></small></h2>
+      <div class="chips" id="sport"></div>
     </div>
     <div class="card">
       <h2>התאמה לתרגיל</h2>
@@ -110,9 +118,19 @@ canvas { display: block; width: 100% !important; height: 100% !important; touch-
       <div class="row"><span class="lbl">טווח</span><div class="seg" id="range" style="flex:1;min-width:220px">
         <button data-v="full" aria-pressed="true">מלא</button><button data-v="partial" aria-pressed="false">חלקי · שיקום</button></div></div>
     </div>
+    <div class="card" id="insCard">
+      <h2>הנחיות מהאפליקציה <small id="insName"></small></h2>
+      <ol class="steps" id="insSteps"></ol>
+      <div class="note" id="insSafety"></div>
+    </div>
     <div class="card">
-      <h2>תרגילים <small>מהקטלוג של האפליקציה</small></h2>
+      <h2>תרגילים <small>מהאפליקציה</small></h2>
       <div id="exlist"></div>
+    </div>
+    <div class="card">
+      <h2>כיסוי <small id="covCount"></small></h2>
+      <div class="note">כל שם תרגיל שהאפליקציה מזהה, והקליפ שמדגים אותו. שמות שחולקים תנועה מסומנים.</div>
+      <details><summary class="note" style="cursor:pointer;color:var(--sky)">הצג את כל השמות</summary><div class="cov" id="cov"></div></details>
     </div>
   </div>
 </div>
@@ -130,46 +148,65 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const D = window.COACH, FPS = D.fps;
 const $ = (id) => document.getElementById(id);
-const WHO = [
-  ['regular', 'רגיל'], ['prosthesis', 'קטיעה מתחת לברך · פרוטזה'], ['crutches', 'קטיעה מתחת לברך · קביים'], ['wheelchair', 'כיסא גלגלים'],
-];
-const GROUPS = [['idle', 'מוצא'], ['upper', 'פלג גוף עליון'], ['lower', 'פלג גוף תחתון'], ['core', 'ליבה וגב'], ['warmup', 'חימום'], ['stretch', 'מתיחות · חדש'], ['sport', 'ענף']];
-const NEED_HE = { standing: 'דורש עמידה', twoLegs: 'דורש שתי רגליים עובדות', bilateralStance: 'דורש עמידה יציבה על שתי הרגליים', floor: 'דורש עבודה על הרצפה', arms: 'דורש ידיים', twoArms: 'דורש שתי ידיים' };
-const S = { who: 'regular', side: 'L', tempo: 1, range: 'full', ex: 'squat', view: 'side', playing: true };
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const WHO = [['regular', 'רגיל'], ['prosthesis', 'קטיעה מתחת לברך · פרוטזה'], ['crutches', 'קטיעה מתחת לברך · קביים'], ['wheelchair', 'כיסא גלגלים'], ['arm', 'קטיעת יד מתחת למרפק']];
+const GROUPS = [['idle', 'מוצא'], ['warmup', 'חימום'], ['upper', 'פלג גוף עליון'], ['lower', 'פלג גוף תחתון'], ['core', 'ליבה וגב'], ['rehab', 'שיקום'], ['sport', 'ענף'], ['stretch', 'מתיחות · חדש']];
+const NEED_HE = { standing: 'דורש עמידה', twoLegs: 'דורש שתי רגליים עובדות', bilateralStance: 'דורש עמידה יציבה על שתי הרגליים', floor: 'דורש עבודה על הרצפה',
+  arms: 'דורש ידיים', twoArms: 'דורש שתי ידיים', seated: 'מיועד לכיסא גלגלים', crutches: 'מיועד לקביים (כדורגל קטועים)' };
+const S = { who: 'regular', side: 'L', sport: 'all', tempo: 1, range: 'full', ex: 'squat', view: 'side', playing: true };
 
-// ---------- the trainee → the app's limb profile, and the app's own fit rule ----------
+// ---------- the trainee → the app's limb profile + the app's own fit rule, + the wheelchair / crutch clips ----------
 function limbProfile() {
   const leg = S.side === 'L' ? 'left_leg' : 'right_leg';
   if (S.who === 'prosthesis') return { [leg]: { state: 'prosthetic', level: 'below_knee' } };
   if (S.who === 'crutches') return { [leg]: { state: 'absent' }, crutches: true };
   if (S.who === 'wheelchair') return { wheelchair: true };
+  if (S.who === 'arm') return { trainableArms: [S.side === 'L' ? 'right' : 'left'] };
   return {};
 }
-function whyNot(ex) {
-  const lp = limbProfile();
-  if (patternFitsBody({ needs: ex.needs }, lp)) return null;
-  const miss = ex.needs.filter(n => !patternFitsBody({ needs: [n] }, lp));
-  return miss.map(n => NEED_HE[n] || n).join(' · ') || 'לא מתאים';
+const has = (name) => !!D.clips[name];
+function whyNot(key) {
+  const ex = D.exercises[key], n = ex.needs || [];
+  if (S.who === 'wheelchair') return ex.seated || has('EX_' + key + '__seated') ? null : (n.includes('crutches') ? NEED_HE.crutches : 'אין גרסה בישיבה');
+  if (n.includes('seated')) return NEED_HE.seated;
+  if (n.includes('crutches')) return S.who === 'crutches' ? null : NEED_HE.crutches;
+  if (S.who === 'crutches' && has('EX_' + key + '__crutch' + S.side)) return null;
+  const lp = limbProfile(), body = n.filter(x => x !== 'seated' && x !== 'crutches');
+  if (patternFitsBody({ needs: body }, lp)) return null;
+  return body.filter(x => !patternFitsBody({ needs: [x] }, lp)).map(x => NEED_HE[x] || x).join(' · ') || 'לא מתאים';
 }
-// which clip: the working leg carries the body; a kick is struck by the working leg (the stump side is held by the crutches)
+const sportOk = (key) => S.sport === 'all' || (D.exercises[key].sports || []).includes(S.sport);
+const sportTempo = () => (D.sports.find(s => s.id === S.sport) || {}).tempo || 1;
+
 function pickClip(key) {
-  const ex = D.exercises[key], amp = (S.who === 'prosthesis' || S.who === 'crutches') ? S.side : null;
-  const base = 'EX_' + key, mir = base + '__mirror', part = base + '__partial';
-  let name = base, notes = [];
-  if (S.range === 'partial' && D.clips[part]) { name = part; notes.push('טווח חלקי'); }
-  const sup = D.clips[name].support;
-  if (amp && sup) {
-    const strike = D.clips[name].kind === 'strike';
-    const wrong = strike ? sup !== amp : sup === amp;
-    if (wrong && D.clips[mir]) { name = mir; if (S.range === 'partial') notes = ['טווח חלקי לא זמין בצד הזה']; }
-    const s2 = D.clips[name].support;
-    notes.push(strike ? 'בועט ברגל ' + (s2 === 'L' ? 'ימין' : 'שמאל') : 'עומד על רגל ' + (s2 === 'L' ? 'שמאל' : 'ימין'));
+  const ex = D.exercises[key], base = 'EX_' + key, notes = [];
+  let name = base;
+  const amp = (S.who === 'prosthesis' || S.who === 'crutches') ? S.side : null;
+  if (S.who === 'wheelchair') {
+    if (!ex.seated && has(base + '__seated')) name = base + '__seated';
+    notes.push('בישיבה בכיסא');
+  } else if (S.who === 'crutches' && ex.crutch) {
+    if (D.clips[base].stump !== S.side && has(base + '__mirror')) name = base + '__mirror';
+    notes.push('תרגיל קביים ייעודי', 'בועט ועומד ברגל ' + (S.side === 'L' ? 'ימין' : 'שמאל'));
+  } else if (S.who === 'crutches' && has(base + '__crutch' + S.side)) {
+    name = base + '__crutch' + S.side; notes.push('על קביים · עומד על רגל ' + (S.side === 'L' ? 'ימין' : 'שמאל'));
+  } else {
+    if (S.range === 'partial' && has(base + '__partial')) { name = base + '__partial'; notes.push('טווח חלקי'); }
+    const sup = D.clips[name].support;
+    if (amp && sup) {
+      const strike = D.clips[name].kind === 'strike', wrong = strike ? sup !== amp : sup === amp;
+      if (wrong && has(base + '__mirror')) { name = base + '__mirror'; if (S.range === 'partial') notes.splice(0, notes.length, 'טווח חלקי לא זמין בצד הזה'); }
+      const s2 = D.clips[name].support;
+      notes.push(strike ? 'בועט ברגל ' + (s2 === 'L' ? 'ימין' : 'שמאל') : 'עומד על רגל ' + (s2 === 'L' ? 'שמאל' : 'ימין'));
+    }
+    if (S.who === 'arm' && S.side === 'R' && has(base + '__mirror') && !D.clips[base].support) { name = base + '__mirror'; notes.push('עובד ביד שמאל'); }
+    if (S.who === 'crutches') notes.push('הקביים מונחים בצד');
+    if (S.who === 'prosthesis') notes.push('פרוטזה ב' + (S.side === 'L' ? 'שמאל' : 'ימין'));
+    if (S.who === 'arm') notes.push('קטיעה ביד ' + (S.side === 'L' ? 'שמאל' : 'ימין'));
   }
-  if (S.who === 'wheelchair') notes.push('בישיבה');
-  if (S.who === 'crutches') notes.push('עם קביים');
-  if (S.who === 'prosthesis') notes.push('פרוטזה ב' + (S.side === 'L' ? 'שמאל' : 'ימין'));
-  if (S.tempo !== 1) notes.push(S.tempo > 1 ? 'קצב איטי' : 'קצב מתפרץ');
-  return { name, notes };
+  const t = S.tempo * (['reps', 'hold'].includes(D.clips[name].kind) ? sportTempo() : 1);
+  if (t !== 1) notes.push(t > 1 ? 'קצב איטי' + (sportTempo() !== 1 ? ' (קצב הענף)' : '') : 'קצב מתפרץ');
+  return { name, notes, tempo: t };
 }
 
 // ---------- three.js ----------
@@ -181,7 +218,7 @@ stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.minDistance = 1.6; controls.maxDistance = 9; controls.maxPolarAngle = Math.PI * 0.495;
+controls.enableDamping = true; controls.minDistance = 1.6; controls.maxDistance = 10; controls.maxPolarAngle = Math.PI * 0.495;
 scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1a2333, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
@@ -189,15 +226,19 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshSt
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.2, 96), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: .25 }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; scene.add(ring);
-
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(stage);
 
-let model, mixer, action, bones = {}, rest = {}, clips = {}, meshes = {};
+const A = { left: new THREE.Vector3(...D.axes.left), fwd: new THREE.Vector3(...D.axes.forward), up: new THREE.Vector3(...D.axes.up) };
+const sfx = (side) => D.sides[side];                 // the coach's side → the bone / mesh suffix in the file
 const grey = new THREE.MeshStandardMaterial({ color: 0x8b95a3, metalness: .7, roughness: .35 });
 const metal = new THREE.MeshStandardMaterial({ color: 0xb8c0cc, metalness: .8, roughness: .3 });
+const wood = new THREE.MeshStandardMaterial({ color: 0x3a4a66, roughness: .8 });
+const yaw = Math.atan2(A.fwd.x, A.fwd.z);
+const box = (w, h, dd, m = wood) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), m); o.castShadow = o.receiveShadow = true; return o; };
+const placed = (o, f, s, y) => { o.position.copy(A.fwd.clone().multiplyScalar(f).addScaledVector(A.left, s)).setY(y); o.rotation.y = yaw; return o; };
 
-// the wheelchair (a simple model, world-space: arm / seated drills do not travel)
+// the wheelchair (follows the coach's root: seated drills turn and roll)
 const chair = new THREE.Group();
 { const m = new THREE.MeshStandardMaterial({ color: 0x2b3447, roughness: .6, metalness: .3 });
   const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), m); seat.position.set(0, 0.47, 0.05); chair.add(seat);
@@ -208,104 +249,101 @@ const chair = new THREE.Group();
   }
   const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.14), m); foot.position.set(0, 0.06, 0.4); chair.add(foot);
   chair.traverse(o => { o.castShadow = true; }); chair.visible = false; scene.add(chair); }
-// forearm crutches (placed every frame under the hands)
-const crutches = ['L', 'R'].map(() => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 10), metal); g.castShadow = true; g.visible = false; scene.add(g); return g; });
+// crutches put down beside the trainee (arm / floor drills on crutches)
+const parked = ['L', 'R'].map(() => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.2, 10), metal); g.castShadow = true; g.visible = false; scene.add(g); return g; });
+// props
+const PROPS = {
+  bench: () => placed(box(0.5, 0.45, 0.35), -0.32, 0, 0.225),
+  box: () => placed(box(0.42, 0.30, 0.38), 0.34, -0.12, 0.15),
+  chair: () => { const g = new THREE.Group(); g.add(placed(box(0.44, 0.05, 0.42), -0.1, 0, 0.45)); g.add(placed(box(0.44, 0.45, 0.04), -0.32, 0, 0.7)); return g; },
+  wall: () => placed(box(1.6, 2.2, 0.08), -0.28, 0, 1.1),
+  table: () => placed(box(0.7, 0.05, 0.5), 0.55, 0.15, 0.74),
+  bar: () => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 12), metal); o.rotation.z = Math.PI / 2; o.rotation.y = yaw; o.position.set(0, 2.25, 0); o.userData.bar = true; return o; },
+};
+let prop = null;
+function setProp(kind) {
+  if (prop) { scene.remove(prop); prop = null; }
+  if (kind && PROPS[kind]) { prop = PROPS[kind](); scene.add(prop); }
+}
 
-// the body's axes and sides, measured on the rig in Blender (the body faces where the FACE looks)
-const A = { left: new THREE.Vector3(...D.axes.left), fwd: new THREE.Vector3(...D.axes.forward), up: new THREE.Vector3(...D.axes.up) };
-A.back = A.fwd.clone().negate();
-const sfx = (side) => D.sides[side];                 // the coach's side → the bone / mesh suffix in the file
-function poseAbout(name, ...turns) {   // rotate a bone about body axes (as at rest), relative to its rest pose: [axis, deg], …
+function poseAbout(name, ...turns) {
   const b = bones[name]; if (!b) return;
   const inv = rest[name].worldQ.clone().invert(), q = new THREE.Quaternion();
   for (const [axis, deg] of turns) q.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.clone().applyQuaternion(inv).normalize(), THREE.MathUtils.degToRad(deg)));
   b.quaternion.copy(rest[name].q).multiply(q);
 }
 
-// the model ships as base64 text (artifact pages serve no .glb) → decode → parse
+let model, mixer, action, bones = {}, rest = {}, clips = {}, meshes = {};
 const onModel = (g) => {
   model = g.scene; scene.add(model);
   model.traverse(o => {
     if (o.isBone) bones[o.name] = o;
     if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; meshes[o.name] = o; }
   });
+  // the crutch meshes are separate objects in the glb (their mesh may be a child) — find them by name
+  model.traverse(o => { if (/^Coach_Crutch_[LR]$/.test(o.name)) meshes[o.name] = o; });
   model.updateMatrixWorld(true);
   for (const [n, b] of Object.entries(bones)) rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), worldQ: b.getWorldQuaternion(new THREE.Quaternion()) };
-  // the shin's length axis (for the stump): where the foot sits in the shin's frame
-  for (const s of ['L', 'R']) { const f = bones['Foot_' + s].position; const a = [Math.abs(f.x), Math.abs(f.y), Math.abs(f.z)]; rest['Shin_' + s].axis = a.indexOf(Math.max(...a)); }
+  for (const s of ['L', 'R']) for (const [limb, child] of [['Shin_', 'Foot_'], ['Forearm_', 'Socket_Crutch_']]) {
+    const c = bones[child + s]; if (!c) continue; const f = c.position; const a = [Math.abs(f.x), Math.abs(f.y), Math.abs(f.z)]; rest[limb + s].axis = a.indexOf(Math.max(...a));
+  }
   for (const c of g.animations) clips[c.name] = c;
   mixer = new THREE.AnimationMixer(model);
   mixer.addEventListener('loop', () => { reps++; });
   $('loading').remove();
-  play(); renderLists(); frameView(true);
+  renderLists(); play(); frameView(true);
 };
-const failed = () => { $('loading').textContent = 'לא הצלחתי לטעון את קובץ המאמן. רענן את הדף.'; };
+const failed = () => { const l = $('loading'); if (l) l.textContent = 'לא הצלחתי לטעון את קובץ המאמן. רענן את הדף.'; };
 fetch('coach.glb.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
   const bin = atob(t.trim()), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   new GLTFLoader().parse(buf.buffer, '', onModel, failed);
 }).catch(failed);
 
-let reps = 0, clipInfo = null, crutchMode = null, anchors = null;
-// on crutches, these keep the hands on the crutches (the legs work); the rest put the crutches down (the arms / the floor work)
-const CRUTCH_HOLD = new Set(['idle', 'singleLegSquat', 'singleLegLunge', 'kneeUpBalance', 'kneeLiftMarch', 'shadowKick', 'shadowPass']);
-function setTint(names, mat) {
-  for (const n of names) { const m = meshes[n]; if (!m) continue; m.userData.orig = m.userData.orig || m.material; m.material = mat || m.userData.orig; }
-}
+let reps = 0, clipInfo = null, clipName = '';
+function setTint(names, mat) { for (const n of names) { const m = meshes[n]; if (!m) continue; m.userData.orig = m.userData.orig || m.material; m.material = mat || m.userData.orig; } }
+function setVisible(name, on) { const o = meshes[name]; if (o) o.visible = on; }
 function play() {
   if (!mixer) return;
-  const { name, notes } = pickClip(S.ex);
+  const { name, notes, tempo } = pickClip(S.ex);
   const ex = D.exercises[S.ex];
-  clipInfo = D.clips[name];
+  clipName = name; clipInfo = D.clips[name];
   if (action) action.stop();
   action = mixer.clipAction(clips[name]); action.reset(); action.setLoop(THREE.LoopRepeat, Infinity);
-  action.timeScale = 1 / S.tempo; action.paused = !S.playing; action.play();
+  action.timeScale = 1 / tempo; action.paused = !S.playing; action.play();
   reps = 0;
   $('exName').textContent = ex.he; $('exCue').textContent = ex.cue || '';
+  $('exAdapt').textContent = notes.length ? 'הותאם: ' + notes.join(' · ') : '';
   $('cntLbl').textContent = { hold: 'שניות', cyclic: 'מחזורים', strike: 'בעיטות' }[clipInfo.kind] || 'חזרות';
-  // the trainee's body
+  // the body
   const amp = S.who === 'prosthesis' || S.who === 'crutches' ? S.side : null;
   setTint(['Coach_Shin_L', 'Coach_Sock_L', 'Coach_Shin_R', 'Coach_Sock_R'], null);
   if (S.who === 'prosthesis') setTint(['Coach_Shin_' + sfx(amp), 'Coach_Sock_' + sfx(amp)], grey);
+  for (const s of ['L', 'R']) setVisible('Coach_Hand_' + sfx(s), !(S.who === 'arm' && s === S.side));
   chair.visible = S.who === 'wheelchair';
-  chair.rotation.y = Math.atan2(A.fwd.x, A.fwd.z);
-  crutchMode = S.who === 'crutches' ? (CRUTCH_HOLD.has(S.ex) ? 'hold' : 'parked') : null; anchors = null;
-  if (crutchMode === 'parked') notes.push('הקביים מונחים בצד · התרגיל לידיים או על הרצפה');
-  if (crutchMode === 'hold') notes.push('הידיים על הקביים');
-  $('exAdapt').textContent = notes.length ? 'הותאם: ' + notes.join(' · ') : '';
+  const rigid = S.who === 'crutches' && clipInfo.crutch;
+  for (const s of ['L', 'R']) setVisible('Coach_Crutch_' + sfx(s), rigid);
+  for (const [i, s] of ['L', 'R'].entries()) {
+    const c = parked[i]; c.visible = S.who === 'crutches' && !rigid;
+    c.position.copy(A.left.clone().multiplyScalar(0.62 * (s === 'L' ? 1 : -1))).setY(0.02); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), A.fwd);
+  }
+  setProp(ex.prop);
+  // the app's instructions
+  $('insName').textContent = ex.steps.length ? '' : 'אין הנחיות כתובות לתרגיל הזה באפליקציה';
+  $('insSteps').innerHTML = ex.steps.map(s => `<li>${esc(s)}</li>`).join('');
+  $('insSafety').textContent = ex.safety ? 'בטיחות: ' + ex.safety : '';
   frameView(false);
 }
 
 function adaptBody() {
-  for (const s of ['L', 'R']) { bones['Shin_' + s].scale.set(1, 1, 1); bones['Foot_' + s].scale.set(1, 1, 1); }
-  const amp = S.who === 'crutches' ? S.side : null;
-  if (amp) {   // a below-knee stump: the shin ends at ~40%, no foot
-    const b = sfx(amp), sh = bones['Shin_' + b]; sh.scale.setComponent(rest['Shin_' + b].axis, 0.4); bones['Foot_' + b].scale.setScalar(0.001);
-  }
-  if (S.who === 'wheelchair') {   // seated: hips and knees at 90°, the body lowered onto the seat
-    for (const s of ['L', 'R']) { poseAbout('Thigh_' + s, [A.left, -90]); poseAbout('Shin_' + s, [A.left, 90]); poseAbout('Foot_' + s, [A.left, 0]); }
-    const r = bones.Root; r.position.copy(rest.Root.p); r.position.y -= 0.37; r.position.addScaledVector(A.fwd, -0.02);
-  }
+  for (const s of ['L', 'R']) { const b = sfx(s); bones['Shin_' + b].scale.set(1, 1, 1); bones['Foot_' + b].scale.set(1, 1, 1); bones['Forearm_' + b].scale.set(1, 1, 1); }
+  if (S.who === 'crutches') { const b = sfx(S.side); bones['Shin_' + b].scale.setComponent(rest['Shin_' + b].axis, 0.4); bones['Foot_' + b].scale.setScalar(0.001); }
+  if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); }
   model.updateMatrixWorld(true);
-  // crutches — HOLD: the arms hold them, the tips stay planted on the floor; PARKED: on the floor beside the trainee
-  if (crutchMode === 'hold') {
-    for (const s of ['L', 'R']) { const out = s === 'L' ? 1 : -1;
-      poseAbout('UpperArm_' + sfx(s), [A.left, -10], [A.back, -14 * out]); poseAbout('Forearm_' + sfx(s), [A.left, -24]); }
-    model.updateMatrixWorld(true);
-  }
-  for (const [i, s] of ['L', 'R'].entries()) {
-    const c = crutches[i], out = s === 'L' ? 1 : -1;
-    if (!crutchMode) { c.visible = false; continue; }
-    c.visible = true;
-    if (crutchMode === 'parked') {
-      const base = A.left.clone().multiplyScalar(0.6 * out).setY(0.02);
-      c.position.copy(base); c.scale.set(1, 1.2, 1); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), A.fwd); continue;
-    }
-    const top = bones['Socket_Crutch_' + sfx(s)].getWorldPosition(new THREE.Vector3());
-    if (!anchors) anchors = {};
-    if (!anchors[s]) anchors[s] = top.clone().addScaledVector(A.left, 0.1 * out).addScaledVector(A.fwd, 0.08).setY(0);   // planted once, then fixed
-    const bottom = anchors[s], len = top.distanceTo(bottom);
-    c.position.copy(top).add(bottom).multiplyScalar(0.5); c.scale.set(1, len + 0.1, 1);
-    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(bottom).normalize());
+  if (chair.visible) {   // the chair follows the root (position on the floor + the turn)
+    const r = bones.Root, p = r.getWorldPosition(new THREE.Vector3());
+    const q = r.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Root.worldQ.clone().invert());
+    const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+    chair.position.set(p.x, 0, p.z); chair.rotation.y = yaw + e.y;
   }
 }
 
@@ -315,14 +353,17 @@ const VIEWS = { side: () => A.left.clone().addScaledVector(A.up, 0.18), front: (
 let camGoal = null;
 function frameView(jump) {
   if (!model) return;
-  // frame on the bones over the whole clip (floor work lies along the body's length)
-  const box = new THREE.Box3(), v = new THREE.Vector3();
+  const bx = new THREE.Box3(), v = new THREE.Vector3();
+  let handTop = 0;
   if (action && clipInfo) {
-    const dur = clips[action.getClip().name].duration;
-    for (let k = 0; k <= 6; k++) { action.time = dur * k / 6; mixer.update(0); adaptBody(); for (const b of Object.values(bones)) box.expandByPoint(b.getWorldPosition(v)); }
-    action.time = 0; mixer.update(0); anchors = null;
-  } else box.setFromCenterAndSize(new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(0.8, 1.8, 0.4));
-  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const dur = clips[clipName].duration;
+    for (let k = 0; k <= 8; k++) { action.time = dur * k / 8; mixer.update(0); adaptBody();
+      for (const b of Object.values(bones)) bx.expandByPoint(b.getWorldPosition(v));
+      for (const s of ['L', 'R']) { const h = bones['Socket_Crutch_' + sfx(s)]; if (h) handTop = Math.max(handTop, h.getWorldPosition(v).y); } }
+    action.time = 0; mixer.update(0);
+  } else bx.setFromCenterAndSize(new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(0.8, 1.8, 0.4));
+  if (prop && prop.userData.bar) prop.position.y = handTop + 0.03;
+  const c = bx.getCenter(new THREE.Vector3()), size = bx.getSize(new THREE.Vector3());
   const r = Math.max(size.y * 0.62, size.z * 0.6, size.x * 0.55, 0.75) + 0.2;
   const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.12 / Math.max(camera.aspect, .6) : 0.95);
   const d = VIEWS[S.view]().normalize();
@@ -339,7 +380,7 @@ function tick() {
     if (clipInfo) {
       const f = (action.time * FPS) + 1, ev = Object.fromEntries(clipInfo.events.map(e => [e.name, e.frame]));
       let ph = '', hit = false;
-      if (clipInfo.kind === 'hold') { ph = 'החזק'; $('cnt').textContent = Math.floor(reps * action.getClip().duration + action.time); }
+      if (clipInfo.kind === 'hold') { ph = 'החזק'; $('cnt').textContent = Math.floor(reps * clips[clipName].duration + action.time); }
       else {
         $('cnt').textContent = reps;
         if (ev.contact) { hit = Math.abs(f - ev.contact) < 4; ph = hit ? 'מגע בכדור' : f < ev.contact ? 'הנפה' : 'המשך תנועה'; }
@@ -359,38 +400,45 @@ resize(); tick();
 function pressed(group, btn) { for (const b of group.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === btn)); }
 function renderLists() {
   $('who').innerHTML = WHO.map(([k, he]) => `<button class="chip" data-who="${k}" aria-pressed="${S.who === k}">${he}</button>`).join('');
-  $('sideRow').hidden = !(S.who === 'prosthesis' || S.who === 'crutches');
-  const keys = Object.keys(D.exercises); let fit = 0;
+  $('sideRow').hidden = !['prosthesis', 'crutches', 'arm'].includes(S.who);
+  $('sideLbl').textContent = S.who === 'arm' ? 'היד הקטועה' : 'צד הקטיעה';
+  $('sport').innerHTML = [['all', 'הכול'], ...D.sports.map(s => [s.id, s.he])].map(([k, he]) => `<button class="chip" data-sport="${k}" aria-pressed="${S.sport === k}">${he}</button>`).join('');
+  const t = sportTempo(); $('sportNote').textContent = t !== 1 ? 'קצב הענף ×' + t + ' בתרגילי כוח והחזקה' : '';
+  const keys = Object.keys(D.exercises).filter(sportOk); let fit = 0;
   $('exlist').innerHTML = GROUPS.map(([g, he]) => {
     const items = keys.filter(k => D.exercises[k].group === g); if (!items.length) return '';
-    return `<div class="group-title">${he}</div><div class="exlist">` + items.map(k => {
-      const ex = D.exercises[k], why = whyNot(ex); if (!why) fit++;
-      const sub = why || (ex.inApp ? (D.clips['EX_' + k + '__partial'] ? 'יש טווח חלקי' : '') : '<span class="new">חדש · עוד לא בקטלוג</span>');
-      return `<button class="ex${why ? ' off' : ''}" data-ex="${k}" aria-pressed="${S.ex === k}">${ex.he}<small>${sub || '&nbsp;'}</small></button>`;
+    return `<div class="group-title">${he} · ${items.length}</div><div class="exlist">` + items.map(k => {
+      const ex = D.exercises[k], why = whyNot(k); if (!why) fit++;
+      const tag = ex.isNew ? '<span class="new">חדש · עוד לא בקטלוג</span>' : ex.crutch ? 'קביים' : ex.seated ? 'בישיבה' : (has('EX_' + k + '__partial') ? 'יש טווח חלקי' : '');
+      return `<button class="ex${why ? ' off' : ''}" data-ex="${k}" aria-pressed="${S.ex === k}">${esc(ex.he)}<small>${why ? esc(why) : tag || '&nbsp;'}</small></button>`;
     }).join('') + '</div>';
-  }).join('');
+  }).join('') || '<div class="note">אין תרגילים בענף הזה</div>';
   $('fitCount').textContent = `מתאימים: ${fit} מתוך ${keys.length}`;
   $('whoNote').textContent = {
-    regular: 'כל התרגילים פתוחים.',
+    regular: 'כל התרגילים בעמידה ועל הרצפה. תרגילי כיסא וקביים מיועדים לפרופילים שלהם.',
     prosthesis: 'פרוטזה פעילה נחשבת לרגל עובדת, כמו באפליקציה. בתרגילים על רגל אחת המאמן עומד על הרגל השלמה.',
-    crutches: 'בלי פרוטזה: לא עובדים על שתי רגליים. המאמן עומד על הרגל השלמה ובועט בה. קליפים ייעודיים לקביים הם השלב הבא.',
-    wheelchair: 'בישיבה: רק תרגילים בלי עמידה ובלי רצפה, כמו באפליקציה.',
+    crutches: 'בלי פרוטזה: תרגילי קביים ייעודיים (הקביים זזים עם הידיים ונוחתים על הרצפה), ותרגילי רגל אחת על קביים. בתרגילי ידיים ורצפה הקביים מונחים בצד.',
+    wheelchair: 'בישיבה בכיסא: תרגילי הכיסא הייעודיים, ותרגילי ידיים בגרסה בישיבה.',
+    arm: 'יד אחת: תרגילים לשתי ידיים (שכיבות, פלאנק) לא מתאימים, כמו באפליקציה. תרגילי יד אחת עוברים ליד השלמה.',
   }[S.who];
-  const partialOk = !!D.clips['EX_' + S.ex + '__partial'];
+  const partialOk = has('EX_' + S.ex + '__partial');
   const rb = $('range').querySelector('[data-v="partial"]'); rb.disabled = !partialOk;
   if (!partialOk && S.range === 'partial') { S.range = 'full'; pressed($('range'), $('range').querySelector('[data-v="full"]')); }
+  // coverage
+  const shared = {}; for (const n of D.names) if (n.clip) (shared[n.clip] = shared[n.clip] || []).push(n.name);
+  const covered = D.names.filter(n => n.clip).length;
+  $('covCount').textContent = `${covered} מתוך ${D.names.length} שמות באפליקציה`;
+  $('cov').innerHTML = D.names.map(n => `<div class="cv${n.clip ? '' : ' miss'}"><b>${esc(n.name)}</b><span>${n.clip ? esc(D.exercises[n.clip].he) + (shared[n.clip].length > 1 ? ' · משותף' : '') : 'אין קליפ'}</span></div>`).join('');
 }
-$('who').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-who]'); if (!b) return; S.who = b.dataset.who;
-  if (whyNot(D.exercises[S.ex])) S.ex = Object.keys(D.exercises).find(k => !whyNot(D.exercises[k]) && k !== 'idle') || 'idle';
-  renderLists(); play();
-});
+function firstFit() { return Object.keys(D.exercises).find(k => sportOk(k) && !whyNot(k) && k !== 'idle') || 'idle'; }
+$('who').addEventListener('click', (e) => { const b = e.target.closest('[data-who]'); if (!b) return; S.who = b.dataset.who; if (whyNot(S.ex) || !sportOk(S.ex)) S.ex = firstFit(); renderLists(); play(); });
+$('sport').addEventListener('click', (e) => { const b = e.target.closest('[data-sport]'); if (!b) return; S.sport = b.dataset.sport; if (whyNot(S.ex) || !sportOk(S.ex)) S.ex = firstFit(); renderLists(); play(); });
 $('side').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.side = b.dataset.v; pressed($('side'), b); renderLists(); play(); });
 $('tempo').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.tempo = Number(b.dataset.v); pressed($('tempo'), b); play(); });
 $('range').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.range = b.dataset.v; pressed($('range'), b); play(); });
 $('exlist').addEventListener('click', (e) => {
   const b = e.target.closest('[data-ex]'); if (!b) return;
-  const why = whyNot(D.exercises[b.dataset.ex]);
+  const why = whyNot(b.dataset.ex);
   if (why) { $('exAdapt').textContent = 'לא מתאים למתאמן הזה: ' + why; return; }
   S.ex = b.dataset.ex; renderLists(); play();
 });
@@ -398,5 +446,5 @@ for (const [id, v] of [['vSide', 'side'], ['vFront', 'front'], ['v34', '34']]) $
   S.view = v; for (const x of ['vSide', 'vFront', 'v34']) $(x).setAttribute('aria-pressed', String(x === id)); frameView(false);
 });
 $('play').addEventListener('click', () => { S.playing = !S.playing; if (action) action.paused = !S.playing; $('play').textContent = S.playing ? '⏸' : '▶'; $('play').setAttribute('aria-label', S.playing ? 'עצור' : 'נגן'); });
-window.__coach = { S, get clip() { return action && action.getClip().name; }, get reps() { return reps; }, bones };
+window.__coach = { S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
 </script>

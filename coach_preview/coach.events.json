@@ -48,7 +48,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shoulderPress": {
    "key": "shoulderPress",
@@ -75,7 +83,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_lateralRaise": {
    "key": "lateralRaise",
@@ -102,7 +118,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_frontRaise": {
    "key": "frontRaise",
@@ -129,7 +153,85 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabFrontRaise": {
+   "key": "rehabFrontRaise",
+   "he": "הרמת יד קדמית מבוקרת",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabElbowFlex": {
+   "key": "rehabElbowFlex",
+   "he": "כיפוף מרפק אקטיבי",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_bicepCurl": {
    "key": "bicepCurl",
@@ -156,7 +258,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_pushUp": {
    "key": "pushUp",
@@ -183,7 +293,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_armCircles": {
    "key": "armCircles",
@@ -210,7 +328,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shadowChestPass": {
    "key": "shadowChestPass",
@@ -237,7 +363,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_squat": {
    "key": "squat",
@@ -264,7 +398,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_miniSquat": {
    "key": "miniSquat",
@@ -291,7 +433,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_lunge": {
    "key": "lunge",
@@ -318,7 +468,15 @@
     }
    ],
    "variant": null,
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_wallSit": {
    "key": "wallSit",
@@ -341,7 +499,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_gluteBridge": {
    "key": "gluteBridge",
@@ -368,7 +534,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_jumpSquat": {
    "key": "jumpSquat",
@@ -395,7 +569,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_singleLegSquat": {
    "key": "singleLegSquat",
@@ -422,7 +604,15 @@
     }
    ],
    "variant": null,
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_singleLegLunge": {
    "key": "singleLegLunge",
@@ -449,7 +639,15 @@
     }
    ],
    "variant": null,
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_kneeUpBalance": {
    "key": "kneeUpBalance",
@@ -472,7 +670,15 @@
     }
    ],
    "variant": null,
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_kneeLiftMarch": {
    "key": "kneeLiftMarch",
@@ -503,7 +709,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_plank": {
    "key": "plank",
@@ -526,7 +740,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_hipHinge": {
    "key": "hipHinge",
@@ -553,7 +775,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_trunkRotation": {
    "key": "trunkRotation",
@@ -580,7 +810,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_runInPlace": {
    "key": "runInPlace",
@@ -611,7 +849,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_highKnees": {
    "key": "highKnees",
@@ -642,7 +888,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_buttKicks": {
    "key": "buttKicks",
@@ -673,7 +927,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_aSkip": {
    "key": "aSkip",
@@ -704,7 +966,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_accelMarch": {
    "key": "accelMarch",
@@ -735,7 +1005,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_lateralShuffle": {
    "key": "lateralShuffle",
@@ -762,7 +1040,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shadowKick": {
    "key": "shadowKick",
@@ -789,7 +1075,15 @@
     }
    ],
    "variant": null,
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shadowPass": {
    "key": "shadowPass",
@@ -816,7 +1110,15 @@
     }
    ],
    "variant": null,
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_gkStance": {
    "key": "gkStance",
@@ -839,7 +1141,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shadowStroke": {
    "key": "shadowStroke",
@@ -866,7 +1176,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_hamstringReach": {
    "key": "hamstringReach",
@@ -893,7 +1211,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_quadStretch": {
    "key": "quadStretch",
@@ -916,7 +1242,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_sideBend": {
    "key": "sideBend",
@@ -943,7 +1277,15 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_overheadReach": {
    "key": "overheadReach",
@@ -970,7 +1312,4947 @@
     }
    ],
    "variant": null,
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_bicep_hammer": {
+   "key": "bicep_hammer",
+   "he": "כפיפות פטיש",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": "bicep",
+   "warmup": false
+  },
+  "EX_tricep": {
+   "key": "tricep",
+   "he": "הרחבת מרפק (טריצפס)",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_row": {
+   "key": "row",
+   "he": "משיכת משקולת בהטיה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms",
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_row_upright": {
+   "key": "row_upright",
+   "he": "משיכה זקופה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": "row",
+   "warmup": false
+  },
+  "EX_pullApart": {
+   "key": "pullApart",
+   "he": "מתיחת גומייה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms",
+    "twoArms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_squat_goblet": {
+   "key": "squat_goblet",
+   "he": "סקוואט גובלט",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 97,
+   "period_s": 3.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 49
+    },
+    {
+     "name": "rep_end",
+     "frame": 97
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": "squat",
+   "warmup": false
+  },
+  "EX_squat_sumo": {
+   "key": "squat_sumo",
+   "he": "סקוואט סומו",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 97,
+   "period_s": 3.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 49
+    },
+    {
+     "name": "rep_end",
+     "frame": 97
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": "squat",
+   "warmup": false
+  },
+  "EX_dip": {
+   "key": "dip",
+   "he": "שקיעות על ספסל",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "bench",
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms",
+    "twoArms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_stepUp": {
+   "key": "stepUp",
+   "he": "סטפ-אפ (עלייה על מדרגה)",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "box",
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "lunge",
+   "warmup": false
+  },
+  "EX_arnoldPress": {
+   "key": "arnoldPress",
+   "he": "לחיצת ארנולד",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": "shoulder",
+   "warmup": false
+  },
+  "EX_jump_jack": {
+   "key": "jump_jack",
+   "he": "ג'אמפינג ג'קס",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 37,
+   "period_s": 1.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 19
+    },
+    {
+     "name": "rep_end",
+     "frame": 37
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "jump",
+   "warmup": false
+  },
+  "EX_jump_skater": {
+   "key": "jump_skater",
+   "he": "קפיצות מחליק",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "jump",
+   "warmup": false
+  },
+  "EX_jump_tuck": {
+   "key": "jump_tuck",
+   "he": "קפיצות טאק",
+   "kind": "reps",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "jump",
+   "warmup": false
+  },
+  "EX_jump_star": {
+   "key": "jump_star",
+   "he": "קפיצות כוכב",
+   "kind": "reps",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "jump",
+   "warmup": false
+  },
+  "EX_bearCrawl": {
+   "key": "bearCrawl",
+   "he": "זחילת דוב",
+   "kind": "cyclic",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor",
+    "twoArms"
+   ],
+   "cue_key": "running",
+   "warmup": false
+  },
+  "EX_inchworm": {
+   "key": "inchworm",
+   "he": "תולעת",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 181,
+   "period_s": 6.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 91
+    },
+    {
+     "name": "rep_end",
+     "frame": 181
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor",
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": "running",
+   "warmup": false
+  },
+  "EX_calfRaise": {
+   "key": "calfRaise",
+   "he": "הרמות עקב",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_deadlift": {
+   "key": "deadlift",
+   "he": "דדליפט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": null,
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_goodMorning": {
+   "key": "goodMorning",
+   "he": "גוד מורנינג",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 103,
+   "period_s": 3.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 52
+    },
+    {
+     "name": "rep_end",
+     "frame": 103
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": "deadlift",
+   "warmup": false
+  },
+  "EX_pull": {
+   "key": "pull",
+   "he": "מתח",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "bar",
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms",
+    "twoArms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_shrug": {
+   "key": "shrug",
+   "he": "כיווץ כתפיים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_punches": {
+   "key": "punches",
+   "he": "אגרופים לאוויר",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 31,
+   "period_s": 1.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 16
+    },
+    {
+     "name": "rep_end",
+     "frame": 31
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": true
+  },
+  "EX_singleArmCircle": {
+   "key": "singleArmCircle",
+   "he": "סיבוב יד אחת",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": true
+  },
+  "EX_birddog": {
+   "key": "birddog",
+   "he": "ציפור-כלב",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness",
+    "rehab"
+   ],
+   "needs": [
+    "floor",
+    "twoArms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crunch": {
+   "key": "crunch",
+   "he": "כפיפות בטן",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crunch_bicycle": {
+   "key": "crunch_bicycle",
+   "he": "כפיפות אופניים",
+   "kind": "cyclic",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": "crunch",
+   "warmup": false
+  },
+  "EX_crunch_reverse": {
+   "key": "crunch_reverse",
+   "he": "כפיפות בטן הפוכות",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": "crunch",
+   "warmup": false
+  },
+  "EX_deadbug": {
+   "key": "deadbug",
+   "he": "דד באג",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness",
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_donkeyKick": {
+   "key": "donkeyKick",
+   "he": "בעיטות חמור",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_flutter": {
+   "key": "flutter",
+   "he": "בעיטות פרפר",
+   "kind": "cyclic",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 25,
+   "period_s": 0.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 13
+    },
+    {
+     "name": "rep_end",
+     "frame": 25
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_hollowBody": {
+   "key": "hollowBody",
+   "he": "החזקת גוף חלול",
+   "kind": "hold",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_legRaise": {
+   "key": "legRaise",
+   "he": "הרמות רגליים",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 85,
+   "period_s": 2.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 43
+    },
+    {
+     "name": "rep_end",
+     "frame": 85
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_mountain": {
+   "key": "mountain",
+   "he": "מטפס הרים",
+   "kind": "cyclic",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 31,
+   "period_s": 1.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 16
+    },
+    {
+     "name": "rep_end",
+     "frame": 31
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor",
+    "twoArms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_plankTap": {
+   "key": "plankTap",
+   "he": "פלאנק עם נגיעת כתף",
+   "kind": "cyclic",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor",
+    "twoArms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_russianTwist": {
+   "key": "russianTwist",
+   "he": "סיבוב רוסי",
+   "kind": "cyclic",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_sideplank": {
+   "key": "sideplank",
+   "he": "פלאנק צידי",
+   "kind": "hold",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_superman": {
+   "key": "superman",
+   "he": "סופרמן",
+   "kind": "hold",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_superman_banana": {
+   "key": "superman_banana",
+   "he": "סופרמן-בננה (גלגול)",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 151,
+   "period_s": 5.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 76
+    },
+    {
+     "name": "rep_end",
+     "frame": 151
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": "superman",
+   "warmup": false
+  },
+  "EX_vups": {
+   "key": "vups",
+   "he": "כפיפות V",
+   "kind": "reps",
+   "group": "core",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabCatCow": {
+   "key": "rehabCatCow",
+   "he": "חתול-פרה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 151,
+   "period_s": 5.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 76
+    },
+    {
+     "name": "rep_end",
+     "frame": 151
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabElbowExt": {
+   "key": "rehabElbowExt",
+   "he": "יישור מרפק מבוקר",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabExtRot": {
+   "key": "rehabExtRot",
+   "he": "סיבוב חיצוני של הכתף",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabKneeFlex": {
+   "key": "rehabKneeFlex",
+   "he": "כיפוף ברך בישיבה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": "chair",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabPelvicTilt": {
+   "key": "rehabPelvicTilt",
+   "he": "הטיית אגן",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 106,
+   "period_s": 3.5,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 53
+    },
+    {
+     "name": "rep_end",
+     "frame": 106
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabPendulum": {
+   "key": "rehabPendulum",
+   "he": "מטוטלת לכתף",
+   "kind": "cyclic",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "table",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabPronSup": {
+   "key": "rehabPronSup",
+   "he": "פרונציה וסופינציה",
+   "kind": "cyclic",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabReach": {
+   "key": "rehabReach",
+   "he": "הושטת יד",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabSLR": {
+   "key": "rehabSLR",
+   "he": "הרמת רגל ישרה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabSitToStand": {
+   "key": "rehabSitToStand",
+   "he": "עמידה-ישיבה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "chair",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabWallAngel": {
+   "key": "rehabWallAngel",
+   "he": "יישור גב כנגד קיר",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "wall",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabWeightShift": {
+   "key": "rehabWeightShift",
+   "he": "העברת משקל",
+   "kind": "cyclic",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_firstTouch": {
+   "key": "firstTouch",
+   "he": "שליטה ראשונית",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_juggle": {
+   "key": "juggle",
+   "he": "ג'אגלינג",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 25,
+   "period_s": 0.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 13
+    },
+    {
+     "name": "rep_end",
+     "frame": 25
+    }
+   ],
+   "variant": null,
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_headers": {
+   "key": "headers",
+   "he": "נגיחות ראש",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_chestControl": {
+   "key": "chestControl",
+   "he": "שליטה בחזה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_dribbling": {
+   "key": "dribbling",
+   "he": "דריבל",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 28,
+   "period_s": 0.9,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 15
+    },
+    {
+     "name": "rep_end",
+     "frame": 28
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_shieldBall": {
+   "key": "shieldBall",
+   "he": "הגנה על הכדור",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football",
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_coneDrill": {
+   "key": "coneDrill",
+   "he": "תרגיל זריזות (קונוסים)",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football",
+    "basketball",
+    "tennis"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_quickTurns": {
+   "key": "quickTurns",
+   "he": "פניות מהירות",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football",
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_kick_instep": {
+   "key": "kick_instep",
+   "he": "בעיטת גב כף רגל",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 30
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "kick",
+   "warmup": false
+  },
+  "EX_pass_outside": {
+   "key": "pass_outside",
+   "he": "מסירה חיצונית",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 27
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "pass",
+   "warmup": false
+  },
+  "EX_gkDive": {
+   "key": "gkDive",
+   "he": "צלילה לשער",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_gkDive_one": {
+   "key": "gkDive_one",
+   "he": "עצירה ביד אחת",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "gkDive",
+   "warmup": false
+  },
+  "EX_gkDive_low": {
+   "key": "gkDive_low",
+   "he": "עצירה נמוכה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "gkDive",
+   "warmup": false
+  },
+  "EX_gkDistribution": {
+   "key": "gkDistribution",
+   "he": "הפצה מהשער (זריקה)",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_gkCatchHigh": {
+   "key": "gkCatchHigh",
+   "he": "תפיסה גבוהה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "gkDistribution",
+   "warmup": false
+  },
+  "EX_gkQuickRelease": {
+   "key": "gkQuickRelease",
+   "he": "שחרור מהיר (גלגול)",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "gkDistribution",
+   "warmup": false
+  },
+  "EX_gkReaction": {
+   "key": "gkReaction",
+   "he": "תגובה מהירה",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_gkFootwork": {
+   "key": "gkFootwork",
+   "he": "עבודת רגליים שוער",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "footwork",
+   "warmup": false
+  },
+  "EX_shooting": {
+   "key": "shooting",
+   "he": "זריקה לסל",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_shooting_jump": {
+   "key": "shooting_jump",
+   "he": "זריקת קפיצה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "shooting",
+   "warmup": false
+  },
+  "EX_handDribble": {
+   "key": "handDribble",
+   "he": "כדרור ביד",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 16,
+   "period_s": 0.5,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 9
+    },
+    {
+     "name": "rep_end",
+     "frame": 16
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_dribble_behind": {
+   "key": "dribble_behind",
+   "he": "דריבל מאחורי הגב",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": "handDribble",
+   "warmup": false
+  },
+  "EX_layup": {
+   "key": "layup",
+   "he": "עלייה לסל",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crossover": {
+   "key": "crossover",
+   "he": "קרוסאובר",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_defensiveSlide": {
+   "key": "defensiveSlide",
+   "he": "החלקת הגנה",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_bouncePass": {
+   "key": "bouncePass",
+   "he": "מסירת הקפצה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_overheadPass": {
+   "key": "overheadPass",
+   "he": "מסירה מעל הראש",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_spinMove": {
+   "key": "spinMove",
+   "he": "ספין מוב",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_hookShot": {
+   "key": "hookShot",
+   "he": "הוק שוט",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_postMoves": {
+   "key": "postMoves",
+   "he": "תנועות פוסט",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_stroke_drop": {
+   "key": "stroke_drop",
+   "he": "דרופ שוט",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "stroke",
+   "warmup": false
+  },
+  "EX_stroke_slice": {
+   "key": "stroke_slice",
+   "he": "סלייס",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "stroke",
+   "warmup": false
+  },
+  "EX_serve": {
+   "key": "serve",
+   "he": "הגשה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_volley": {
+   "key": "volley",
+   "he": "ווליי",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 37,
+   "period_s": 1.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 19
+    },
+    {
+     "name": "rep_end",
+     "frame": 37
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_smash": {
+   "key": "smash",
+   "he": "סמאש",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_splitStep": {
+   "key": "splitStep",
+   "he": "ספליט סטפ",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 37,
+   "period_s": 1.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 19
+    },
+    {
+     "name": "rep_end",
+     "frame": 37
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis",
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_footwork": {
+   "key": "footwork",
+   "he": "עבודת רגליים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 19,
+   "period_s": 0.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 10
+    },
+    {
+     "name": "rep_end",
+     "frame": 19
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_footwork_ready": {
+   "key": "footwork_ready",
+   "he": "עמדת קבלה",
+   "kind": "hold",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 91
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": "footwork",
+   "warmup": false
+  },
+  "EX_footwork_net": {
+   "key": "footwork_net",
+   "he": "גישה לרשת",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "footwork",
+   "warmup": false
+  },
+  "EX_wcPushSprint": {
+   "key": "wcPushSprint",
+   "he": "ספרינט בכיסא",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 28,
+   "period_s": 0.9,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 15
+    },
+    {
+     "name": "rep_end",
+     "frame": 28
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair",
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wcPickRoll": {
+   "key": "wcPickRoll",
+   "he": "פיק אנד רול בכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wcPushSprint",
+   "warmup": false
+  },
+  "EX_wcFast": {
+   "key": "wcFast",
+   "he": "דחיפה מהירה בכיסא",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 19,
+   "period_s": 0.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 10
+    },
+    {
+     "name": "rep_end",
+     "frame": 19
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair",
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wcPushSprint",
+   "warmup": false
+  },
+  "EX_wcSplitStep": {
+   "key": "wcSplitStep",
+   "he": "ספליט סטפ בכיסא",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 31,
+   "period_s": 1.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 16
+    },
+    {
+     "name": "rep_end",
+     "frame": 31
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wcPushSprint",
+   "warmup": false
+  },
+  "EX_wcRecovery": {
+   "key": "wcRecovery",
+   "he": "התאוששות דחיפה בכיסא",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair",
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wcPushSprint",
+   "warmup": false
+  },
+  "EX_wheelchairShooting": {
+   "key": "wheelchairShooting",
+   "he": "זריקה מכיסא גלגלים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wcLayup": {
+   "key": "wcLayup",
+   "he": "לייאפ מכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wheelchairShooting",
+   "warmup": false
+  },
+  "EX_wcRebound": {
+   "key": "wcRebound",
+   "he": "חסימת ריבאונד מכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wheelchairShooting",
+   "warmup": false
+  },
+  "EX_wheelchairDribble": {
+   "key": "wheelchairDribble",
+   "he": "כדרור מכיסא גלגלים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 17,
+   "period_s": 0.55,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 9
+    },
+    {
+     "name": "rep_end",
+     "frame": 17
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wcDefense": {
+   "key": "wcDefense",
+   "he": "הגנה מכיסא",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wheelchairDribble",
+   "warmup": false
+  },
+  "EX_wheelchairPass": {
+   "key": "wheelchairPass",
+   "he": "מסירת חזה מכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wcBouncePass": {
+   "key": "wcBouncePass",
+   "he": "מסירת הקפצה מכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wcHookShot": {
+   "key": "wcHookShot",
+   "he": "הוק שוט מכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketballWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "hookShot",
+   "warmup": false
+  },
+  "EX_wheelchairStroke": {
+   "key": "wheelchairStroke",
+   "he": "פורהנד מכיסא גלגלים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wcVolley": {
+   "key": "wcVolley",
+   "he": "ווליי מכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 37,
+   "period_s": 1.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 19
+    },
+    {
+     "name": "rep_end",
+     "frame": 37
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wheelchairStroke",
+   "warmup": false
+  },
+  "EX_wcReturn": {
+   "key": "wcReturn",
+   "he": "קבלה מכיסא",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wheelchairStroke",
+   "warmup": false
+  },
+  "EX_wcDropShot": {
+   "key": "wcDropShot",
+   "he": "דרופ שוט מכיסא",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": "wheelchairStroke",
+   "warmup": false
+  },
+  "EX_wheelchairServe": {
+   "key": "wheelchairServe",
+   "he": "הגשה מכיסא גלגלים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wcSmash": {
+   "key": "wcSmash",
+   "he": "סמאש מכיסא",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": null,
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_amputeeKick": {
+   "key": "amputeeKick",
+   "he": "בעיטה בקביים",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_amputeeKick_dribble": {
+   "key": "amputeeKick_dribble",
+   "he": "בעיטת דריבל בקביים",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": "amputeeKick",
+   "warmup": false
+  },
+  "EX_amputeeSprint": {
+   "key": "amputeeSprint",
+   "he": "ריצה בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 28,
+   "period_s": 0.9,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 15
+    },
+    {
+     "name": "rep_end",
+     "frame": 28
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchPass": {
+   "key": "crutchPass",
+   "he": "מסירה בקביים",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchBalance": {
+   "key": "crutchBalance",
+   "he": "איזון בקביים",
+   "kind": "hold",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchPivot": {
+   "key": "crutchPivot",
+   "he": "פיבוט בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchTurn": {
+   "key": "crutchTurn",
+   "he": "פנייה מהירה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": "crutchPivot",
+   "warmup": false
+  },
+  "EX_crutchDribble": {
+   "key": "crutchDribble",
+   "he": "דריבלינג בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchAgility": {
+   "key": "crutchAgility",
+   "he": "זריזות בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchShield": {
+   "key": "crutchShield",
+   "he": "הגנה על כדור בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchHeader": {
+   "key": "crutchHeader",
+   "he": "נגיחה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchChestControl": {
+   "key": "crutchChestControl",
+   "he": "שליטה בחזה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchBlock": {
+   "key": "crutchBlock",
+   "he": "חסימה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": "gkPositioning",
+   "warmup": false
+  },
+  "EX_idle__seated": {
+   "key": "idle",
+   "he": "עמידת מוצא",
+   "kind": "cyclic",
+   "group": "idle",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_idle__crutchL": {
+   "key": "idle",
+   "he": "עמידת מוצא",
+   "kind": "cyclic",
+   "group": "idle",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": false
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_idle__crutchR": {
+   "key": "idle",
+   "he": "עמידת מוצא",
+   "kind": "cyclic",
+   "group": "idle",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shoulderPress__partial": {
    "key": "shoulderPress",
@@ -999,7 +6281,52 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_shoulderPress__seated": {
+   "key": "shoulderPress",
+   "he": "לחיצת כתפיים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 85,
+   "period_s": 2.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 43
+    },
+    {
+     "name": "rep_end",
+     "frame": 85
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_lateralRaise__partial": {
    "key": "lateralRaise",
@@ -1028,7 +6355,52 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_lateralRaise__seated": {
+   "key": "lateralRaise",
+   "he": "הרחקת ידיים לצדדים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_frontRaise__partial": {
    "key": "frontRaise",
@@ -1057,7 +6429,200 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_frontRaise__seated": {
+   "key": "frontRaise",
+   "he": "הרמת ידיים קדימה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabFrontRaise__partial": {
+   "key": "rehabFrontRaise",
+   "he": "הרמת יד קדמית מבוקרת",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabFrontRaise__seated": {
+   "key": "rehabFrontRaise",
+   "he": "הרמת יד קדמית מבוקרת",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabElbowFlex__partial": {
+   "key": "rehabElbowFlex",
+   "he": "כיפוף מרפק אקטיבי",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabElbowFlex__seated": {
+   "key": "rehabElbowFlex",
+   "he": "כיפוף מרפק אקטיבי",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_bicepCurl__partial": {
    "key": "bicepCurl",
@@ -1086,7 +6651,52 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_bicepCurl__seated": {
+   "key": "bicepCurl",
+   "he": "כפיפת מרפקים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_pushUp__partial": {
    "key": "pushUp",
@@ -1115,9 +6725,54 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
-  "EX_shadowChestPass__partial": {
+  "EX_armCircles__seated": {
+   "key": "armCircles",
+   "he": "סיבובי ידיים",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_shadowChestPass__seated": {
    "key": "shadowChestPass",
    "he": "מסירת חזה בצל",
    "kind": "reps",
@@ -1142,9 +6797,17 @@
     }
    ],
    "variant": {
-    "range": 0.5
+    "seated": true
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_squat__partial": {
    "key": "squat",
@@ -1173,7 +6836,15 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_miniSquat__partial": {
    "key": "miniSquat",
@@ -1202,7 +6873,15 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_lunge__mirror": {
    "key": "lunge",
@@ -1231,7 +6910,15 @@
    "variant": {
     "mirror": true
    },
-   "support": "R"
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_lunge__partial": {
    "key": "lunge",
@@ -1260,7 +6947,15 @@
    "variant": {
     "range": 0.5
    },
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_gluteBridge__partial": {
    "key": "gluteBridge",
@@ -1289,7 +6984,15 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_jumpSquat__partial": {
    "key": "jumpSquat",
@@ -1318,7 +7021,15 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_singleLegSquat__mirror": {
    "key": "singleLegSquat",
@@ -1347,7 +7058,15 @@
    "variant": {
     "mirror": true
    },
-   "support": "R"
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_singleLegSquat__partial": {
    "key": "singleLegSquat",
@@ -1376,7 +7095,91 @@
    "variant": {
     "range": 0.5
    },
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_singleLegSquat__crutchL": {
+   "key": "singleLegSquat",
+   "he": "סקוואט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_singleLegSquat__crutchR": {
+   "key": "singleLegSquat",
+   "he": "סקוואט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_singleLegLunge__mirror": {
    "key": "singleLegLunge",
@@ -1405,7 +7208,15 @@
    "variant": {
     "mirror": true
    },
-   "support": "R"
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_singleLegLunge__partial": {
    "key": "singleLegLunge",
@@ -1434,7 +7245,15 @@
    "variant": {
     "range": 0.5
    },
-   "support": "L"
+   "support": "L",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_kneeUpBalance__mirror": {
    "key": "kneeUpBalance",
@@ -1459,7 +7278,83 @@
    "variant": {
     "mirror": true
    },
-   "support": "R"
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_kneeUpBalance__crutchL": {
+   "key": "kneeUpBalance",
+   "he": "שיווי משקל עם ברך למעלה",
+   "kind": "hold",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_kneeUpBalance__crutchR": {
+   "key": "kneeUpBalance",
+   "he": "שיווי משקל עם ברך למעלה",
+   "kind": "hold",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_hipHinge__partial": {
    "key": "hipHinge",
@@ -1488,7 +7383,52 @@
    "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_trunkRotation__seated": {
+   "key": "trunkRotation",
+   "he": "סיבובי גו",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 23
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shadowKick__mirror": {
    "key": "shadowKick",
@@ -1517,7 +7457,15 @@
    "variant": {
     "mirror": true
    },
-   "support": "R"
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shadowPass__mirror": {
    "key": "shadowPass",
@@ -1546,7 +7494,15 @@
    "variant": {
     "mirror": true
    },
-   "support": "R"
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_shadowStroke__mirror": {
    "key": "shadowStroke",
@@ -1575,17 +7531,25 @@
    "variant": {
     "mirror": true
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
-  "EX_hamstringReach__partial": {
-   "key": "hamstringReach",
-   "he": "מתיחת שריר ירך אחורי",
-   "kind": "reps",
-   "group": "stretch",
-   "in_app": false,
+  "EX_shadowStroke__seated": {
+   "key": "shadowStroke",
+   "he": "פורהנד בצל",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
    "fps": 30,
-   "frames": 151,
-   "period_s": 5.0,
+   "frames": 55,
+   "period_s": 1.8,
    "loop": true,
    "events": [
     {
@@ -1594,17 +7558,25 @@
     },
     {
      "name": "peak",
-     "frame": 76
+     "frame": 15
     },
     {
      "name": "rep_end",
-     "frame": 151
+     "frame": 55
     }
    ],
    "variant": {
-    "range": 0.5
+    "seated": true
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
   "EX_quadStretch__mirror": {
    "key": "quadStretch",
@@ -1629,9 +7601,54 @@
    "variant": {
     "mirror": true
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
   },
-  "EX_overheadReach__partial": {
+  "EX_sideBend__seated": {
+   "key": "sideBend",
+   "he": "כפיפה לצד",
+   "kind": "cyclic",
+   "group": "stretch",
+   "in_app": false,
+   "fps": 30,
+   "frames": 151,
+   "period_s": 5.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 39
+    },
+    {
+     "name": "rep_end",
+     "frame": 151
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_overheadReach__seated": {
    "key": "overheadReach",
    "he": "מתיחה למעלה על הבהונות",
    "kind": "reps",
@@ -1656,9 +7673,2747 @@
     }
    ],
    "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_bicep_hammer__seated": {
+   "key": "bicep_hammer",
+   "he": "כפיפות פטיש",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": "bicep",
+   "warmup": false
+  },
+  "EX_tricep__seated": {
+   "key": "tricep",
+   "he": "הרחבת מרפק (טריצפס)",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_row_upright__seated": {
+   "key": "row_upright",
+   "he": "משיכה זקופה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": "row",
+   "warmup": false
+  },
+  "EX_pullApart__seated": {
+   "key": "pullApart",
+   "he": "מתיחת גומייה",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms",
+    "twoArms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_stepUp__mirror": {
+   "key": "stepUp",
+   "he": "סטפ-אפ (עלייה על מדרגה)",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "box",
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "lunge",
+   "warmup": false
+  },
+  "EX_arnoldPress__seated": {
+   "key": "arnoldPress",
+   "he": "לחיצת ארנולד",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": "shoulder",
+   "warmup": false
+  },
+  "EX_calfRaise__crutchL": {
+   "key": "calfRaise",
+   "he": "הרמות עקב",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": false
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_calfRaise__crutchR": {
+   "key": "calfRaise",
+   "he": "הרמות עקב",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_deadlift__mirror": {
+   "key": "deadlift",
+   "he": "דדליפט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_deadlift__crutchL": {
+   "key": "deadlift",
+   "he": "דדליפט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_deadlift__crutchR": {
+   "key": "deadlift",
+   "he": "דדליפט על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_shrug__seated": {
+   "key": "shrug",
+   "he": "כיווץ כתפיים",
+   "kind": "reps",
+   "group": "upper",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_punches__seated": {
+   "key": "punches",
+   "he": "אגרופים לאוויר",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 31,
+   "period_s": 1.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 16
+    },
+    {
+     "name": "rep_end",
+     "frame": 31
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": true
+  },
+  "EX_singleArmCircle__mirror": {
+   "key": "singleArmCircle",
+   "he": "סיבוב יד אחת",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": true
+  },
+  "EX_singleArmCircle__seated": {
+   "key": "singleArmCircle",
+   "he": "סיבוב יד אחת",
+   "kind": "cyclic",
+   "group": "warmup",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "fitness"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": true
+  },
+  "EX_rehabCatCow__partial": {
+   "key": "rehabCatCow",
+   "he": "חתול-פרה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 151,
+   "period_s": 5.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 76
+    },
+    {
+     "name": "rep_end",
+     "frame": 151
+    }
+   ],
+   "variant": {
     "range": 0.5
    },
-   "support": null
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabElbowExt__mirror": {
+   "key": "rehabElbowExt",
+   "he": "יישור מרפק מבוקר",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabElbowExt__partial": {
+   "key": "rehabElbowExt",
+   "he": "יישור מרפק מבוקר",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabElbowExt__seated": {
+   "key": "rehabElbowExt",
+   "he": "יישור מרפק מבוקר",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabExtRot__mirror": {
+   "key": "rehabExtRot",
+   "he": "סיבוב חיצוני של הכתף",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabExtRot__partial": {
+   "key": "rehabExtRot",
+   "he": "סיבוב חיצוני של הכתף",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabExtRot__seated": {
+   "key": "rehabExtRot",
+   "he": "סיבוב חיצוני של הכתף",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabKneeFlex__mirror": {
+   "key": "rehabKneeFlex",
+   "he": "כיפוף ברך בישיבה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": "chair",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabKneeFlex__partial": {
+   "key": "rehabKneeFlex",
+   "he": "כיפוף ברך בישיבה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": "chair",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabPelvicTilt__partial": {
+   "key": "rehabPelvicTilt",
+   "he": "הטיית אגן",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 106,
+   "period_s": 3.5,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 53
+    },
+    {
+     "name": "rep_end",
+     "frame": 106
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabPendulum__mirror": {
+   "key": "rehabPendulum",
+   "he": "מטוטלת לכתף",
+   "kind": "cyclic",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "table",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabPronSup__mirror": {
+   "key": "rehabPronSup",
+   "he": "פרונציה וסופינציה",
+   "kind": "cyclic",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabPronSup__seated": {
+   "key": "rehabPronSup",
+   "he": "פרונציה וסופינציה",
+   "kind": "cyclic",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 91,
+   "period_s": 3.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 46
+    },
+    {
+     "name": "rep_end",
+     "frame": 91
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabReach__mirror": {
+   "key": "rehabReach",
+   "he": "הושטת יד",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabReach__partial": {
+   "key": "rehabReach",
+   "he": "הושטת יד",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabReach__seated": {
+   "key": "rehabReach",
+   "he": "הושטת יד",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabSLR__mirror": {
+   "key": "rehabSLR",
+   "he": "הרמת רגל ישרה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabSLR__partial": {
+   "key": "rehabSLR",
+   "he": "הרמת רגל ישרה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "floor"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabSitToStand__partial": {
+   "key": "rehabSitToStand",
+   "he": "עמידה-ישיבה",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "chair",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabWallAngel__partial": {
+   "key": "rehabWallAngel",
+   "he": "יישור גב כנגד קיר",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "range": 0.5
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": "wall",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_rehabWallAngel__seated": {
+   "key": "rehabWallAngel",
+   "he": "יישור גב כנגד קיר",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 61
+    },
+    {
+     "name": "rep_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "seated": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": "wall",
+   "sports": [
+    "rehab"
+   ],
+   "needs": [
+    "arms"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_firstTouch__mirror": {
+   "key": "firstTouch",
+   "he": "שליטה ראשונית",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_juggle__mirror": {
+   "key": "juggle",
+   "he": "ג'אגלינג",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 25,
+   "period_s": 0.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 13
+    },
+    {
+     "name": "rep_end",
+     "frame": 25
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_kick_instep__mirror": {
+   "key": "kick_instep",
+   "he": "בעיטת גב כף רגל",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 30
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "kick",
+   "warmup": false
+  },
+  "EX_pass_outside__mirror": {
+   "key": "pass_outside",
+   "he": "מסירה חיצונית",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 27
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "pass",
+   "warmup": false
+  },
+  "EX_gkDive__mirror": {
+   "key": "gkDive",
+   "he": "צלילה לשער",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_gkDive_one__mirror": {
+   "key": "gkDive_one",
+   "he": "עצירה ביד אחת",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "footballAmputeeGK",
+    "football"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "gkDive",
+   "warmup": false
+  },
+  "EX_shooting__mirror": {
+   "key": "shooting",
+   "he": "זריקה לסל",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_shooting_jump__mirror": {
+   "key": "shooting_jump",
+   "he": "זריקת קפיצה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": "shooting",
+   "warmup": false
+  },
+  "EX_layup__mirror": {
+   "key": "layup",
+   "he": "עלייה לסל",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_hookShot__mirror": {
+   "key": "hookShot",
+   "he": "הוק שוט",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "basketball"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_stroke_drop__mirror": {
+   "key": "stroke_drop",
+   "he": "דרופ שוט",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "stroke",
+   "warmup": false
+  },
+  "EX_stroke_slice__mirror": {
+   "key": "stroke_slice",
+   "he": "סלייס",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "stroke",
+   "warmup": false
+  },
+  "EX_serve__mirror": {
+   "key": "serve",
+   "he": "הגשה",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing",
+    "bilateralStance"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_volley__mirror": {
+   "key": "volley",
+   "he": "ווליי",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 37,
+   "period_s": 1.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 19
+    },
+    {
+     "name": "rep_end",
+     "frame": 37
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_smash__mirror": {
+   "key": "smash",
+   "he": "סמאש",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennis"
+   ],
+   "needs": [
+    "standing",
+    "twoLegs"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wheelchairStroke__mirror": {
+   "key": "wheelchairStroke",
+   "he": "פורהנד מכיסא גלגלים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_wheelchairServe__mirror": {
+   "key": "wheelchairServe",
+   "he": "הגשה מכיסא גלגלים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 73,
+   "period_s": 2.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 37
+    },
+    {
+     "name": "rep_end",
+     "frame": 73
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": null,
+   "crutch": false,
+   "seated": true,
+   "stump": null,
+   "prop": null,
+   "sports": [
+    "tennisWheelchair"
+   ],
+   "needs": [
+    "seated"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_amputeeKick__mirror": {
+   "key": "amputeeKick",
+   "he": "בעיטה בקביים",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_amputeeKick_dribble__mirror": {
+   "key": "amputeeKick_dribble",
+   "he": "בעיטת דריבל בקביים",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": "amputeeKick",
+   "warmup": false
+  },
+  "EX_amputeeSprint__mirror": {
+   "key": "amputeeSprint",
+   "he": "ריצה בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 28,
+   "period_s": 0.9,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 15
+    },
+    {
+     "name": "rep_end",
+     "frame": 28
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchPass__mirror": {
+   "key": "crutchPass",
+   "he": "מסירה בקביים",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchBalance__mirror": {
+   "key": "crutchBalance",
+   "he": "איזון בקביים",
+   "kind": "hold",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 121,
+   "period_s": 4.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "hold_start",
+     "frame": 1
+    },
+    {
+     "name": "hold_end",
+     "frame": 121
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchPivot__mirror": {
+   "key": "crutchPivot",
+   "he": "פיבוט בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 79,
+   "period_s": 2.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 40
+    },
+    {
+     "name": "rep_end",
+     "frame": 79
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchTurn__mirror": {
+   "key": "crutchTurn",
+   "he": "פנייה מהירה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": "crutchPivot",
+   "warmup": false
+  },
+  "EX_crutchDribble__mirror": {
+   "key": "crutchDribble",
+   "he": "דריבלינג בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 43,
+   "period_s": 1.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 22
+    },
+    {
+     "name": "rep_end",
+     "frame": 43
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchAgility__mirror": {
+   "key": "crutchAgility",
+   "he": "זריזות בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 49,
+   "period_s": 1.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 25
+    },
+    {
+     "name": "rep_end",
+     "frame": 49
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchShield__mirror": {
+   "key": "crutchShield",
+   "he": "הגנה על כדור בקביים",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchHeader__mirror": {
+   "key": "crutchHeader",
+   "he": "נגיחה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchChestControl__mirror": {
+   "key": "crutchChestControl",
+   "he": "שליטה בחזה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_crutchBlock__mirror": {
+   "key": "crutchBlock",
+   "he": "חסימה בקביים",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "sports": [
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing",
+    "crutches"
+   ],
+   "cue_key": "gkPositioning",
+   "warmup": false
   }
  }
 }
