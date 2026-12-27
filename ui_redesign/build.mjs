@@ -319,8 +319,12 @@ export function REST_VIEW(t) {
     + '<div class="card col" style="align-items:center;gap:6px;padding:14px"><div class="rest-clock" style="width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:800;border:4px solid var(--sky);box-shadow:0 0 24px rgba(56,189,248,.25)">' + (t.clock == null ? 60 : t.clock) + '</div>'
     + '<div class="tiny">שניות מנוחה' + (t.extra ? ' · <span style="color:var(--amber)">עוד 15 שניות אחרי הדיווח על כאב</span>' : '') + '</div></div>'
     + DEBRIEF_CARD(t.items || [], t.pending)
+    + (t.notes && t.notes.length ? '<div class="col rest-notes" style="gap:5px">' + t.notes.map(n => '<div class="row" style="gap:8px;font-size:13px;padding:7px 10px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.3)"><span>📝</span><span style="flex:1;min-width:0">' + String(n).replace(/</g, '&lt;') + '</span><span class="tiny" style="flex:none">נשמר</span></div>').join('') + '</div>' : '')
+    + '<div class="card col rest-note" style="display:' + (t.noteOpen ? 'flex' : 'none') + ';gap:8px;border-color:rgba(56,189,248,.5)"><b style="font-size:14px">📝 הערה למאמן</b>'
+    + '<textarea class="input rest-note-in" dir="rtl" rows="3" maxlength="300" placeholder="למשל: הקביים החליקו בסט הזה, או להאט בסט הבא" style="height:auto;min-height:72px;padding:10px 14px;resize:none;font:inherit;width:100%;line-height:1.5"></textarea>'
+    + '<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><div class="cta rest-note-save" style="width:auto;height:44px;font-size:15px">שמור הערה</div><div class="btn rest-note-cancel" style="width:auto;height:44px">ביטול</div></div><span class="tiny">⏸ המנוחה מושהית בזמן הכתיבה</span></div>'
     + '<div style="flex:1"></div><div class="cta rest-skip">דלג על מנוחה ▶</div>'
-    + '<div class="btn tr-pain" style="border-color:rgba(245,158,11,.6);color:var(--amber)">🚦 כואב לי</div>';
+    + '<div class="btn rest-note-btn" style="border-color:rgba(56,189,248,.5);color:var(--sky)">📝 הערה למאמן</div>';
 }
 export function DONE_VIEW(t) {
   const Q = { perfect: ['★', '163,230,53'], good: ['✓', '56,189,248'], needs: ['~', '245,158,11'] };
@@ -410,6 +414,9 @@ export function CARE_VIEW(c) {
     + '<div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,189,248,.15);color:var(--sky);flex:none">' + c.name[0] + '</div>'
     + '<div class="col" style="gap:3px;flex:1;min-width:0"><b style="font-size:17px">' + c.name + '</b><span class="tiny">פיזיותרפיסטית · שיקום ספורט ' + demo + '</span></div><span class="chip lime">מחובר ✓</span></div>'
     + '<div class="tiny">רואה את הנתונים שלך מאז ' + c.since + '</div></div>'
+    + (c.kudos ? '<div class="card col ct-kudos" style="gap:8px;padding:16px;border:1.5px solid rgba(163,230,53,.6);background:linear-gradient(135deg,rgba(163,230,53,.14),rgba(56,189,248,.08));box-shadow:0 0 24px rgba(163,230,53,.18)">'
+      + '<div class="row between"><b style="font-size:15px;color:var(--lime)">💚 חיזוק ממיכל</b><span class="row" style="gap:8px;align-items:center"><span class="tiny">' + c.kudos.when + '</span>' + demo + '</span></div>'
+      + '<div style="font-size:17px;font-weight:700;line-height:1.55">' + String(c.kudos.text).replace(/</g, '&lt;') + '</div><span class="tiny">חיזוק שבועי מהמטפל שלך</span></div>' : '')
     + '<div class="card col ct-notes" style="gap:9px"><div class="row between"><b style="font-size:15px">📌 הנחיות פעילות</b><span class="tiny">עודכן לפני יומיים ' + demo + '</span></div>'
     + c.notes.map((n, i) => '<div class="row" style="gap:10px;align-items:flex-start"><span class="chip ' + (i === 0 ? 'amber' : '') + '" style="flex:none">' + (i + 1) + '</span><span style="font-size:14px;line-height:1.45">' + n + '</span></div>').join('')
     + '<div class="tiny" style="color:var(--faint)">באפליקציה ההערות של המטפל צמודות לכל תרגיל; רשימה כללית — דמו</div></div>'
@@ -592,12 +599,18 @@ export function PORTAL_VIEW(c) {
 }
 /** 22 — a patient: tabs — range of motion, pain history, workout reports, the coach's notebook, and (23) plan, limits + notes. */
 export function PATIENT_VIEW(p, tab = 'rom') {
-  const T = [['rom', 'טווחי תנועה'], ['pain', 'כאב'], ['reports', 'דוחות'], ['notebook', 'יומן המאמן'], ['plan', 'תוכנית ומגבלות']];
+  const T = [['rom', 'טווחי תנועה'], ['pain', 'כאב'], ['reports', 'דוחות'], ['notebook', 'יומן המאמן'], ['kudos', '💚 חיזוק'], ['plan', 'תוכנית ומגבלות']];
   const tabs = '<div class="row pv-tabs" style="gap:6px;flex-wrap:wrap;flex:none">' + T.map(([k, t]) => '<span class="chip' + (k === tab ? ' lime' : '') + '" data-pv="' + k + '" style="cursor:pointer;flex:none">' + t + '</span>').join('') + '</div>';
   let inner = '';
   if (tab === 'rom') inner = '<div class="card col" style="gap:12px">' + p.rom.map(r => '<div class="col" style="gap:4px"><div class="row between"><b style="font-size:14px">' + r[0] + '</b><span style="font-weight:800">' + r[2] + '°</span></div><div style="height:7px;border-radius:6px;background:rgba(255,255,255,.08)"><div style="height:100%;width:' + Math.round(r[2] / r[3] * 100) + '%;border-radius:6px;background:linear-gradient(270deg,#38bdf8,#a3e635)"></div></div><span class="tiny">בסריקה ' + r[1] + '° · ייחוס ' + r[3] + '°</span></div>').join('') + '</div>';
   if (tab === 'pain') inner = '<div class="card col" style="gap:8px">' + p.pain.map(x => '<div class="row" style="gap:10px;font-size:13px;align-items:center"><span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + (x[0] <= 3 ? '#a3e635' : x[0] <= 5 ? '#f59e0b' : '#ef4444') + '"></span><b>' + x[0] + ' מתוך 10</b><span>' + x[1] + '</span><span class="tiny" style="flex:1;min-width:0">' + x[2] + '</span><span class="tiny">' + x[3] + '</span></div>').join('') + '</div>';
   if (tab === 'reports') inner = p.reports.map(r => '<div class="card col" style="gap:5px"><div class="row between"><b style="font-size:14px">' + r[0] + '</b><span class="tiny">' + r[1] + '</span></div><span class="tiny">' + r[2] + '</span></div>').join('');
+  if (tab === 'kudos') inner = '<div class="card col pv-kudos" style="gap:8px;border-color:rgba(163,230,53,.45)"><div class="row between"><b style="font-size:15px">💚 חיזוק והעצמה למטופל</b>' + pDemo + '</div>'
+      + '<span class="tiny">מילה טובה שיראה בבולט בעמוד "המטפל שלי" ובהתראות</span>'
+      + '<div class="row" style="gap:6px;flex-wrap:wrap">' + ['כל הכבוד על ההתמדה השבוע', 'רואים שיפור גדול בטכניקה', 'אני גאה בך — ממשיכים כך'].map(t => '<span class="chip pv-kq" style="cursor:pointer">' + t + '</span>').join('') + '</div>'
+      + '<textarea class="input pv-kudos-in" dir="rtl" rows="3" maxlength="300" placeholder="כתוב למטופל משהו מחזק…" style="height:auto;min-height:72px;padding:10px 14px;resize:none;font:inherit;width:100%;line-height:1.5"></textarea>'
+      + '<div class="tiny pv-kudos-err" style="color:var(--amber);display:none">כתוב משהו לפני השליחה</div><div class="cta pv-kudos-send" style="height:44px;font-size:15px">שלח חיזוק</div></div>'
+      + '<b style="font-size:14px">נשלחו</b>' + ((p.kudos || []).length ? p.kudos.map(k => '<div class="card col" style="gap:3px;padding:10px 14px"><span style="font-size:14px;line-height:1.5">' + String(k.text).replace(/</g, '&lt;') + '</span><span class="tiny">' + k.when + '</span></div>').join('') : '<span class="tiny">עוד לא נשלחו חיזוקים</span>');
   if (tab === 'notebook') inner = '<div class="card col" style="gap:9px">' + p.notebook.map(n => '<div class="col" style="gap:2px"><span class="tiny">' + n[0] + '</span><span style="font-size:14px;line-height:1.5">' + n[1] + '</span></div>').join('') + '</div>';
   if (tab === 'plan') {
     // (owner 2026-12-23) three ways to build the plan (all DEMO): "משולבת עם AI" — an AI draft the clinician edits (sets / reps / rest,
@@ -640,6 +653,7 @@ export const DEMO_PORTAL = { name: 'מיכל לוי', patients: [
     pain: [[5, 'גדם', 'מסירות לקיר על קביים', '20.12'], [2, 'גב', 'בחימום', '18.12']],
     reports: [['20.12 · 3 תרגילים', 'דיוק 87%', 'עומס מופחת בתרגיל אחד אחרי כאב'], ['18.12 · 3 תרגילים', 'דיוק 84%', 'אימון מלא'], ['16.12 · 3 תרגילים', 'דיוק 81%', 'אימון מלא']],
     notebook: [['20.12', 'המיקוד הבא: קביים ברוחב הכתפיים. לשאול: האם הגדם רגיש אחרי בעיטות?'], ['18.12', 'שיפור בשליטה בכדור; הגב נשאר זקוף.']],
+    kudos: [{ text: 'דני, שבוע מצוין! 3 אימונים מלאים, והקביים כבר ברוחב הנכון. אני גאה בך 💪', when: '21.12' }],
     plan: [{ name: 'מסירות לקיר על קביים', sets: 2, reps: 8, rest: 60, note: 'קביים ברוחב הכתפיים', limit: 'לעצור בכאב בגדם מעל 3', ai: true }, { name: 'הרמות ברך בישיבה', sets: 3, reps: 10, rest: 45, limit: 'ברך ימין עד 110°', ai: true }, { name: 'גשר ישבן על רגל אחת', sets: 3, reps: 8, rest: 45 }],
     aiPlan: [{ name: 'מסירות לקיר על קביים', sets: 2, reps: 8, rest: 60, note: 'קצב איטי בסט הראשון', limit: 'לעצור בכאב בגדם מעל 3' }, { name: 'שליטה בכדור ברגל המתפקדת', sets: 2, reps: 10, rest: 45 }, { name: 'הרמות ברך בישיבה', sets: 3, reps: 10, rest: 45, limit: 'ברך ימין עד 110°' }, { name: 'פלאנק על הברכיים', sets: 3, reps: 20, rest: 40, note: 'שניות, לא חזרות' }], aiScore: 86, manual: [],
     limits: [['ברך ימין', 'עד 110°'], ['ירך שמאל', 'ללא'], ['גדם — עמידה', 'חסום']], forbidden: ['קפיצות', 'עמידה על הגדם'], gnote: '' },
@@ -778,7 +792,7 @@ export const PAGES = [
     ['08x', 'power', '🚀', `האם אתה רוצה לשפר כוח מתפרץ ב${LABEL[sportsFor(DEMO)[0]][1]}?`, 'האצות, קפיצות ותנועות חזקות ומהירות', 2],
     ['08b', 'strength', '💪', 'האם אחת המטרות שלך היא כוח?', 'ב"כן" נבחר יחד אילו קבוצות שרירים לחזק', 3],
     ['08d', 'aerobic', '🫁', 'האם אחת המטרות שלך היא כושר אירובי?', 'סיבולת, נשימה ויכולת להחזיק לאורך זמן', 4],
-    ['08e', 'weightLoss', '⚖️', 'האם אחת המטרות שלך היא ירידה במשקל?', 'אימונים שמעלים את ההוצאה האנרגטית', 5],
+    ['08e', 'weightLoss', '⚖️', 'האם אחת המטרות העיקריות שלך היא ירידה במשקל? ואם כן, כמה היית רוצה לרדת (<span dir="ltr" style="unicode-bidi:isolate">1–5</span>)?', 'אימונים שמעלים את ההוצאה האנרגטית', 5],
     ['08f', 'speed', '⚡', 'האם אחת המטרות שלך היא מהירות?', 'זריזות, תגובה ושינויי כיוון', 6],
     ['08g', 'flexibility', '🤸', 'האם אחת המטרות שלך היא גמישות?', 'טווחי תנועה וגמישות במפרקים', 7],
   ].map(([id, , icon, q, hint, n]) => ({ id, name: `מטרות — שאלה ${n}`, flow: 'פרופיל', bar: false, body: `${WIZ_CSS}
@@ -847,7 +861,7 @@ export const PAGES = [
   { id: '11', name: 'תוכנית האימונים', flow: 'אימונים', bar: 'אימונים', scrollBar: true, tall: 1060, body: PLAN_VIEW(planFor(DEMO_PLAN_INPUT)) },
 
   // 20 — the clinician page (the bar's "המטפל שלי")
-  { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS }) },
+  { id: '20', name: 'המטפל שלי', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS, kudos: { text: 'דני, שבוע מצוין! 3 אימונים מלאים, והקביים כבר ברוחב הנכון. אני גאה בך 💪', when: '21.12' } }) },
   { id: '20m', name: 'המטפל שלי — הודעה למטפל', flow: 'המטפל שלי', bar: 'המטפל שלי', scrollBar: true, scroll: true, body: CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES('קביים'), msgs: DEMO_MSGS, msgOpen: true }) },
 
   // (owner 2026-12-23) profile (the avatar), the community / game-mode stubs, the reset, the clinician entry, 12 / 13 / 14, the portal
@@ -862,6 +876,7 @@ export const PAGES = [
   { id: '14', name: 'תדריך', flow: 'אימונים', bar: false, body: BRIEF_VIEW(planFor(DEMO_PLAN_INPUT).week[0], 'קביים') },
   { id: '21', name: 'פורטל המטפלים', flow: 'פורטל המטפל', bar: false, scroll: true, body: PORTAL_VIEW({ ...DEMO_PORTAL, code: 'K7Q-4M2' }) },
   { id: '22', name: 'מטופל', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'rom') },
+  { id: '22k', name: 'מטופל — חיזוק', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'kudos') },
   { id: '23', name: 'מטופל — תוכנית משולבת עם AI', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW(DEMO_PORTAL.patients[0], 'plan') },
   { id: '23a', name: 'מטופל — תוכנית AI בלבד', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW({ ...DEMO_PORTAL.patients[0], mode: 'ai' }, 'plan') },
   { id: '23m', name: 'מטופל — תוכנית ידנית מלאה', flow: 'פורטל המטפל', bar: false, scroll: true, body: PATIENT_VIEW({ ...DEMO_PORTAL.patients[0], mode: 'manual', manual: [{ name: 'הליכה עם קביים במסדרון', sets: 2, reps: 10, rest: 60, note: 'צעדים קצרים', limit: 'בלי עומס על הגדם' }, { name: '', sets: 2, reps: 10, rest: 45 }] }, 'plan') },
@@ -873,11 +888,14 @@ export const PAGES = [
   // 25 — the progress page (the bar's "התקדמות")
   { id: '25', name: 'ההתקדמות שלי', flow: 'התקדמות', bar: 'התקדמות', scrollBar: true, scroll: true, body: PROGRESS_VIEW(DEMO_PROGRESS) },
 
-  { id: '09', name: 'בית', flow: 'בית', bar: 'בית', scrollBar: true, body: `
+  { id: '09', name: 'בית', flow: 'בית', bar: 'בית', scrollBar: true, scroll: true, tall: 960, body: `
     <div class="topbar"><div class="row"><div class="avatar">ד</div><div><b style="font-size:17px;white-space:nowrap">בוקר טוב, דני 👋</b><div class="tiny">האימון הבא שלך מוכן</div></div></div>
       <div class="row"><span class="chip amber">🔥 4 שבועות ברצף</span><div class="bell">🔔</div></div></div>
     <h2><span class="spark">✦</span> הסיכום שלך</h2>
     <div class="card col" style="gap:12px">
+      <div class="row hm-prog" style="gap:16px;align-items:center"><div class="ring" style="--p:42;width:96px;height:96px;flex:none"><div><b style="font-size:26px">42%</b></div></div>
+        <div class="col" style="gap:5px;flex:1;min-width:0"><b style="font-size:16px">ההתקדמות שלך בתוכנית</b><span class="tiny">שבוע 2 מתוך 4 · 5 מתוך 12 אימונים</span><div class="bar"><i style="width:42%"></i></div></div></div>
+      <div class="divider"></div>
       <div class="row" style="justify-content:space-around">
         <div class="col" style="align-items:center;gap:8px"><div class="ring" style="--p:75"><div><b>11</b><span>אימונים</span></div></div><span class="chip lime">3 השבוע · יעד: 4</span></div>
         <div class="col" style="align-items:center;gap:8px"><div class="ring sky" style="--p:25"><div><b>2.5</b><span>שעות</span></div></div><span class="chip sky">יעד חודשי: 10 שעות</span></div>
@@ -907,7 +925,8 @@ export const PAGES = [
   { id: '17', name: 'כואב לי', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW(painZones({ body: DEMO, aid: 'קביים' }), { level: 5, zone: 'stump' }) },
   { id: '17f', name: 'כואב לי — משוב', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86 }) + PAIN_VIEW([], { level: 5, out: painOutcome(5, { target: 8, zone: 'גדם' }) }) },
   // 18 — the rest between sets (the shot: set 1 of 2 done, a yellow report → +15 s); 18d — the exercise done; 19 — the summary
-  { id: '18', name: 'מנוחה בין סטים', flow: 'אימונים', bar: false, body: REST_VIEW({ set: 1, sets: 2, done: DEMO_TRAIN.exercises[0], clock: 52, extra: true, items: DEBRIEF({ aid: 'קביים', reps: 6 }) }) },
+  { id: '18', name: 'מנוחה בין סטים', flow: 'אימונים', bar: false, scroll: true, body: REST_VIEW({ set: 1, sets: 2, done: DEMO_TRAIN.exercises[0], clock: 52, extra: true, items: DEBRIEF({ aid: 'קביים', reps: 6 }) }) },
+  { id: '18n', name: 'מנוחה — הערה למאמן', flow: 'אימונים', bar: false, scroll: true, body: REST_VIEW({ set: 1, sets: 2, done: DEMO_TRAIN.exercises[0], clock: 52, items: DEBRIEF({ aid: 'קביים', reps: 8 }), noteOpen: true, notes: ['הקביים החליקו קצת בסט הראשון'] }) },
   { id: '18d', name: 'כל הסטים הושלמו', flow: 'אימונים', bar: false, body: DONE_VIEW({ exercise: DEMO_TRAIN.exercises[0], i: 0, n: 3, sets: [{ q: 'good' }, { q: 'perfect' }], items: DEBRIEF({ aid: 'קביים', reps: 8, lastSet: true }) }) },
   { id: '19', name: 'סיכום האימון', flow: 'אימונים', bar: 'אימונים', scrollBar: true, scroll: true, body: SUMMARY_VIEW({ name: 'דני', minutes: 24,
     exercises: [{ name: DEMO_TRAIN.exercises[0], repsTarget: 16, repsActual: 14, setsTarget: 2, setsDone: 2, acc: [82, 91], quality: 'good', lighter: true, problem: 'הקביים היו קרובים מדי לגוף', good: 'המשקל היה מעל רגל התמיכה, וקו הגוף נשאר ישר', times: 2 },
@@ -929,6 +948,11 @@ export const PAGES = [
   { id: '16l', name: 'אימון — צללית גדולה', flow: 'אימונים', bar: false, body: TRAIN_VIEW('ex', { ...DEMO_TRAIN, i: 0, rep: 3, target: 8, acc: 86, ghostMode: 'big' }) },
 ];
 
+// 08e — the 1–5 scale under the weight-loss question (dim until "כן"; the shot shows it lit, 3 chosen)
+export const WL_SCALE = (on, pick) => '<div class="col wz-scale" style="gap:8px;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid ' + (on ? 'rgba(163,230,53,.5)' : 'var(--line)') + ';opacity:' + (on ? 1 : .45) + ';transition:opacity .2s" dir="rtl">'
+  + '<span style="font-size:14px;font-weight:700">כמה היית רוצה לרדת? <span class="tiny" style="font-weight:400">(בק״ג)</span></span>'
+  + '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">' + [1, 2, 3, 4, 5].map(n => '<div class="wl-n" data-n="' + n + '" style="height:48px;border-radius:14px;display:grid;place-items:center;font-size:20px;font-weight:800;cursor:pointer;border:1px solid ' + (n === pick ? 'var(--lime)' : 'var(--line)') + ';background:' + (n === pick ? 'rgba(163,230,53,.18)' : 'var(--card2)') + ';color:' + (n === pick ? 'var(--lime)' : 'var(--text)') + '">' + n + '</div>').join('') + '</div></div>';
+{ const e8 = PAGES.find(p => p.id === '08e'); e8.body = e8.body.replace('<div style="flex:1"></div>', WL_SCALE(true, 3) + '<div style="flex:1"></div>'); }
 { const r7 = PAGES.find(p => p.id === '07r'); const seven = PAGES.find(p => p.id === '07'); r7.body = seven.body.replace(SPORT_LIST(sportsFor(DEMO), 'קביים', sportsFor(DEMO)[0], LABEL), SPORT_LIST(sportsFor(DEMO), 'קביים', 'rehab_sport', LABEL)) + RS_MODAL(sportsFor(DEMO), LABEL, true, 'footballAmputee'); }
 { const r = PAGES.find(p => p.id === '06r'); const six = PAGES.find(p => p.id === '06'); const text = 'אני קטוע ברגל ימין מעל הברך'; r.body = six.body + REPORT_MODAL(true, 'dani', { text, parsed: parseLimit(text) }); }
 

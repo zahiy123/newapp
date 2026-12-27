@@ -125,7 +125,11 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await tap('המשך'); await step('muscles → continue');
   await p.locator('section.cur .wz-back').click(); await p.waitForTimeout(150); await step('חזור');
   await tap('המשך'); await step('continue again');
-  for (const x of ['no', 'yes', 'no', 'yes']) { await p.locator('section.cur .wz-' + x).click(); await p.waitForTimeout(150); }
+  await p.locator('section.cur .wz-no').click(); await p.waitForTimeout(150);
+  log.push('  08e: "' + (await p.evaluate(() => document.querySelector('section.cur .wz-q').textContent)) + '" | the scale before "כן": opacity ' + (await p.evaluate(() => getComputedStyle(document.querySelector('section.cur .wz-scale')).opacity)));
+  await p.locator('section.cur .wz-yes').click(); await p.waitForTimeout(150); log.push('    "כן" → still ' + (await cur()) + ' · the scale opacity ' + (await p.evaluate(() => getComputedStyle(document.querySelector('section.cur .wz-scale')).opacity)) + ' · "' + (await p.evaluate(() => document.querySelector('section.cur .wz-auto').textContent)) + '"');
+  await p.locator('section.cur .wl-n[data-n="3"]').click(); await p.waitForTimeout(400); log.push('    3 → ' + (await cur()));
+  for (const x of ['no', 'yes']) { await p.locator('section.cur .wz-' + x).click(); await p.waitForTimeout(150); }
   await step('aerobic לא · weight כן · speed לא · flexibility כן');
   log.push('  summary: ' + (await summary()));
   log.push('  summary muscles: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .chip.lime')].map(c => c.textContent).join(', '))));
@@ -212,6 +216,11 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .tr-pain').click(); await p.locator('section.cur [data-lvl="5"]').click(); await p.locator('section.cur [data-zone="stump"]').click(); await p.locator('section.cur .pm-save').click(); await p.locator('section.cur .pm-resume').click();
   log.push('  16 ' + (await chips()) + ' · yellow → target ' + (await p.evaluate(() => document.querySelector('section.cur .tr-rep').parentNode.textContent)));
   await waitCur('18'); log.push('  REST 18 (between sets): ' + (await chips()) + ' | "' + (await p.evaluate(() => document.querySelector('section.cur .tr-title').textContent)) + '" | ' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent + ' ' + document.querySelector('section.cur .rest-clock').parentNode.querySelector('.tiny').textContent)));
+  log.push('    the rest buttons: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .cta, section.cur .btn')].map(x => x.textContent.trim()).join(' / '))) + ' | "כואב לי" here: ' + (await p.locator('section.cur .tr-pain').count()));
+  await p.locator('section.cur .rest-note-btn').click(); { const c1 = await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent); await p.waitForTimeout(1200); log.push('    "הערה למאמן" → the field open: ' + (await p.locator('section.cur .rest-note-in').isVisible()) + ' · the rest paused: ' + c1 + ' → ' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent))); }
+  await p.locator('section.cur .rest-note-save').click(); log.push('    empty save → "' + (await toast()) + '"');
+  await p.locator('section.cur .rest-note-in').fill('הקביים החליקו בסט הזה'); await p.locator('section.cur .rest-note-save').click(); await p.waitForTimeout(100);
+  log.push('    saved → "' + (await toast()) + '" | ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .rest-notes > .row')].map(r => r.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))) + ' | the field closed: ' + !(await p.locator('section.cur .rest-note-in').isVisible()));
   log.push('    first: ' + (await debrief()));
   await p.waitForTimeout(1400); log.push('    then: ' + (await debrief()));
   log.push('    clock ' + (await p.evaluate(() => document.querySelector('section.cur .rest-clock').textContent)) + ' | skip: "' + (await p.evaluate(() => document.querySelector('section.cur .rest-skip').textContent)) + '"');
@@ -328,6 +337,11 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('section.cur .th-name').fill('מיכל לוי'); await p.locator('section.cur .th-send').click(); log.push('    sent → ' + (await p.evaluate(() => document.querySelector('section.cur .th-pending b').textContent)));
   await p.locator('section.cur .th-check').click(); log.push('    בדוק שוב → "' + (await toast()) + '"'); await p.locator('section.cur .th-check').click(); await p.waitForTimeout(100); await step('    בדוק שוב (approved)');
   // 21 / 22 / 23 — the portal
+  { await p.locator('section.cur .pt-patient').first().click(); await p.waitForTimeout(100); await p.locator('section.cur [data-pv="kudos"]').click();
+    log.push('  22 💚 חיזוק: ' + (await p.evaluate(() => document.querySelector('section.cur .pv-kudos').innerText.split(String.fromCharCode(10)).slice(0, 5).join(' · '))));
+    await p.locator('section.cur .pv-kudos-send').click(); log.push('    empty send → "' + (await p.evaluate(() => document.querySelector('section.cur .pv-kudos-err').textContent)) + '"');
+    await p.locator('section.cur .pv-kq').nth(1).click(); await p.locator('section.cur .pv-kudos-in').fill('רואים שיפור גדול בטכניקה — המשך כך, דני!'); await p.locator('section.cur .pv-kudos-send').click();
+    log.push('    sent → "' + (await toast()) + '"'); await p.locator('section.cur .pv-back').click(); await p.waitForTimeout(80); }
   log.push('  21: ' + (await p.evaluate(() => [...document.querySelectorAll('section.cur .pt-patient')].map(x => x.innerText.split(String.fromCharCode(10)).join(' ')).join(' / '))));
   await p.locator('section.cur .pt-newcode').click(); log.push('    code → ' + (await p.evaluate(() => document.querySelector('section.cur .pt-code').textContent)));
   await p.locator('section.cur .pt-patient').first().click(); await p.waitForTimeout(100);
@@ -358,6 +372,14 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, 'demo',
   await p.locator('[data-plandone]').click(); await p.waitForTimeout(100); log.push('    the plan finished → ' + (await p.evaluate(() => document.querySelector('section.cur .pl-done').innerText.split(String.fromCharCode(10)).join(' · '))));
   await p.locator('section.cur .pl-new').click(); await p.waitForFunction(() => !!document.querySelector('section.cur .plan-day'), null, { timeout: 5000 }); log.push('    "צור תוכנית חדשה" → ' + (await p.evaluate(() => document.querySelector('section.cur .sub').textContent)));
   log.push('  STUBS left: ' + (await p.evaluate(() => [...document.querySelectorAll('[data-tap^="stub:"]')].map(x => x.textContent.trim().slice(0, 30)).join(' / '))));
+
+  // the kudos on the trainee's side + the bell; the home progress ring
+  await p.locator('[data-jump="09"]').click(); await p.waitForTimeout(100);
+  log.push('  09 progress ring: ' + (await p.evaluate(() => document.querySelector('section.cur .hm-prog').innerText.split(String.fromCharCode(10)).join(' · '))) + ' | rings in the summary: ' + (await p.locator('section.cur .ring').count()));
+  log.push('    the bell after the kudos: ' + (await p.evaluate(() => document.querySelector('section.cur .nt-n')?.textContent || 'none')));
+  await p.locator('section.cur .bell').click(); log.push('    → ' + (await p.evaluate(() => document.querySelector('section.cur .nt-item').innerText.split(String.fromCharCode(10)).join(' '))));
+  await p.locator('section.cur .nt-item').first().click(); await p.waitForTimeout(100);
+  log.push('  20 💚 card: ' + (await p.evaluate(() => document.querySelector('section.cur .ct-kudos').innerText.split(String.fromCharCode(10)).join(' · '))) + ' | position: ' + (await p.evaluate(() => [...document.querySelector('section.cur .screen').children].findIndex(x => x.classList.contains('ct-kudos')))));
 
   log.push('  page 10 gone: ' + ((await p.locator('section[data-id="10"]').count()) === 0));
   await p.screenshot({ path: require('path').join(__dirname, 'shots', 'demo_10.png') });

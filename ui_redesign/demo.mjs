@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES, PAIN_VIEW, REST_VIEW, DEBRIEF, DEBRIEF_CARD, DONE_VIEW, SUMMARY_VIEW, SUMMARY_DATA, CARE_VIEW, CARE_SHARED, DEMO_CARE, PROGRESS_VIEW, DEMO_PROGRESS, STATS_VIEW, DEMO_STATS, pTop, pRow, pDemo, STUB_VIEW, PROFILE_VIEW, DEMO_PROFILE, RESET_VIEW, THERAPIST_VIEW, TODAY_VIEW, CHECK_VIEW, BRIEF_VIEW, PORTAL_VIEW, PATIENT_VIEW, DEMO_PORTAL } from './build.mjs';
+import { PAGES, renderPhone, SCAN_SIMS, REPORT_MODAL, REPORT_ACK, POSTURE_OF, PARSE_VIEW, SPORT_LIST, RS_MODAL, PLAN_VIEW, CK_VIEW, TRAIN_VIEW, PHYSIO_VIEW, PHYSIO_NOTES, PAIN_VIEW, REST_VIEW, DEBRIEF, DEBRIEF_CARD, DONE_VIEW, SUMMARY_VIEW, SUMMARY_DATA, CARE_VIEW, CARE_SHARED, DEMO_CARE, PROGRESS_VIEW, DEMO_PROGRESS, STATS_VIEW, DEMO_STATS, pTop, pRow, pDemo, STUB_VIEW, PROFILE_VIEW, DEMO_PROFILE, RESET_VIEW, THERAPIST_VIEW, TODAY_VIEW, CHECK_VIEW, BRIEF_VIEW, PORTAL_VIEW, PATIENT_VIEW, DEMO_PORTAL, WL_SCALE } from './build.mjs';
 import { painZones, painOutcome } from './painFor.mjs';
 import { checkinFor } from './checkinFor.mjs';
 import { planFor } from './planFor.mjs';
@@ -69,7 +69,7 @@ export const GAPS = `# פערים בין הדמו (01 עד 10) לבין האפל
 
 | 21 | "סטטיסטיקות" היה stub | Stats.jsx ("סטטיסטיקות והתקדמות"): לשוניות אימון / מצב משחק; קוביות (סה"כ אימונים הושלמו / חלקי, קלוריות "דרוש חיבור לשעון", משך ממוצע, רצף); גרפי Chart.js (חזרות, קלוריות, משך, ציון AI); שיאים אישיים; סיכומי המאמן; ובמצב משחק משחקים, גולים, עבירות, משך, גולים למשחק והיסטוריה | **ב-preview (23.12):** דף 26 באותם חלקים: עמודות וקו פשוטים במקום Chart.js; **בלי "קלוריות לאורך זמן" ובלי קוביית הקלוריות כשאין שעון** (באפליקציה מופיע "דרוש חיבור לשעון"); מצב משחק מסומן כמוקפא (#130) עם מספרי דמו; הסרגל התחתון. נתוני דמו |
 
-| 22 | המסכים שנותרו (23.12) | באפליקציה: Login (איפוס סיסמה), ClinicianPortal / PatientView / PlanBuilder / ClinicalLimitsEditor, AnatomicScan (אישור המנח), DailyCheckIn (סגנון המאמן), Training (מטרת היום), Dashboard (אין תוכנית / סיום תוכנית); בלי עמוד פרופיל נפרד מהאווטר, בלי פעמון התראות, בלי קהילה או מצב משחק בסרגל, ובלי מסכי רשימת היום ובדיקת ציוד נפרדים | **ב-preview:** 02r, th, 06ב (כרטיס ב-06), 08ב ו-09ב (בתוך 11), 10ב (ב-10b), 12, 13, 14, pf, הפעמון, cm / gm, 21, 22, 23. **מסומן דמו / stub:** האימייל לא נשלח; אישור המטפל בבדיקה השנייה; הודעות הקהילה בפעמון; cm / gm ריקים (מוקפאים); נתוני הפורטל לדוגמה; השמירה בתוכנית / במגבלות נשארת בדף; "צור תוכנית חדשה" מחזיר את אותה תוכנית עם "תוכנית 2". **לא נבנו, בהחלטה:** 06ג (קיים ב-07), 09ג (במקומו pf), 24 (מנהל). **23 — בניית התוכנית (עודכן 23.12):** שלושה מצבים, משולבת עם AI / AI בלבד / ידנית מלאה, והערה ומגבלה קלינית לכל תרגיל. **כל ההצעות, ציון ההתאמה והשמירה הם דמו.** באפליקציה (PlanBuilder.jsx) יש תוכנית אוטומטית או משולבת עם תרגילים מהקטלוג ותרגילים "משלך", הערה לכל תרגיל (clinicianNote), ומגבלות קליניות כלליות (ClinicalLimitsEditor). **אין** באפליקציה "AI בלבד" עם ציון, **ואין** מגבלה קלינית ברמת תרגיל; ביישום יידרשו שדות חדשים ושינוי ב-PlanBuilder, באישור. ⚠ ביישום: עמוד פרופיל מהאווטר, פעמון, פריטי סרגל חדשים, ומסכי 12–14 נפרדים הם שינויים באפליקציה (Training.jsx / Dashboard / App.jsx: חוק הברזל), באישור |
+| 22 | המסכים שנותרו (23.12) | באפליקציה: Login (איפוס סיסמה), ClinicianPortal / PatientView / PlanBuilder / ClinicalLimitsEditor, AnatomicScan (אישור המנח), DailyCheckIn (סגנון המאמן), Training (מטרת היום), Dashboard (אין תוכנית / סיום תוכנית); בלי עמוד פרופיל נפרד מהאווטר, בלי פעמון התראות, בלי קהילה או מצב משחק בסרגל, ובלי מסכי רשימת היום ובדיקת ציוד נפרדים | **ב-preview:** 02r, th, 06ב (כרטיס ב-06), 08ב ו-09ב (בתוך 11), 10ב (ב-10b), 12, 13, 14, pf, הפעמון, cm / gm, 21, 22, 23. **מסומן דמו / stub:** האימייל לא נשלח; אישור המטפל בבדיקה השנייה; הודעות הקהילה בפעמון; cm / gm ריקים (מוקפאים); נתוני הפורטל לדוגמה; השמירה בתוכנית / במגבלות נשארת בדף; "צור תוכנית חדשה" מחזיר את אותה תוכנית עם "תוכנית 2". **לא נבנו, בהחלטה:** 06ג (קיים ב-07), 09ג (במקומו pf), 24 (מנהל). **27.12 — 4 עדכונים (כולם דמו):** עיגול התקדמות בבית; "הערה למאמן" במנוחה במקום "כואב לי"; "חיזוק" מהמטפל (22) שמוצג בבולט ב-20 ובפעמון; שאלת ירידה במשקל עם סקאלה 1–5. ⚠ ביישום: באפליקציה "כואב לי" קיים גם במנוחה (שם מנגנון הבטיחות), ולכן הסרתו דורשת החלטה. אין שדה הערות למאמן, אין ערוץ חיזוק מהמטפל, ואין כמות ק"ג ב-weightLoss (שינוי ב-trackGoals / PatientView / Training.jsx, באישור). **23 — בניית התוכנית (עודכן 23.12):** שלושה מצבים, משולבת עם AI / AI בלבד / ידנית מלאה, והערה ומגבלה קלינית לכל תרגיל. **כל ההצעות, ציון ההתאמה והשמירה הם דמו.** באפליקציה (PlanBuilder.jsx) יש תוכנית אוטומטית או משולבת עם תרגילים מהקטלוג ותרגילים "משלך", הערה לכל תרגיל (clinicianNote), ומגבלות קליניות כלליות (ClinicalLimitsEditor). **אין** באפליקציה "AI בלבד" עם ציון, **ואין** מגבלה קלינית ברמת תרגיל; ביישום יידרשו שדות חדשים ושינוי ב-PlanBuilder, באישור. ⚠ ביישום: עמוד פרופיל מהאווטר, פעמון, פריטי סרגל חדשים, ומסכי 12–14 נפרדים הם שינויים באפליקציה (Training.jsx / Dashboard / App.jsx: חוק הברזל), באישור |
 
 **הקהילה (6.0–6.8)** מוקפאת ולא נגענו בה. **client/** לא השתנה.
 `;
@@ -122,7 +122,7 @@ ${Object.entries(SCAN_SIMS).map(([k, v]) => `<button data-sim="${k}">${v.label}<
 <button data-watch="1">אין שעון מחובר</button>
 <h3 style="margin-top:14px">📅 תוכנית</h3><div class="tiny">מצב בדיקה: סיום התוכנית → "צור תוכנית חדשה" בדף 11</div>
 <button data-plandone="1">התוכנית פעילה</button></div>
-${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p.id === '07' ? { ...p, body: p.body + RS_MODAL([], LABEL) } : p)}</section>`).join('\n')}
+${pages.map(p => `<section data-id="${p.id}">${renderPhone(p.id === '08e' ? { ...p, body: p.body.replace(WL_SCALE(true, 3), WL_SCALE(false, 0)) } : p.id === '06' ? { ...p, body: p.body + REPORT_ACK + REPORT_MODAL(false) } : p.id === '07' ? { ...p, body: p.body + RS_MODAL([], LABEL) } : p)}</section>`).join('\n')}
 <div class="toast" id="toast"></div>
 <script>
 const WIRES = ${JSON.stringify(WIRES)}; const BAR_STUBS = ${JSON.stringify(BAR_STUBS)}; const WIZARD = ${JSON.stringify(WIZARD)}; const GOAL_HE = ${JSON.stringify(GOAL_HE)}; const SCREEN_GOAL = ${JSON.stringify(SCREEN_GOAL)};
@@ -133,7 +133,7 @@ const parseLimit = ${parseLimit.toString()}; const PARSE_VIEW = ${PARSE_VIEW.toS
 const SPORT_LIST = ${SPORT_LIST.toString()}; const PLAN_VIEW = ${PLAN_VIEW.toString()}; const CK_VIEW = ${CK_VIEW.toString()}; const TRAIN_VIEW = ${TRAIN_VIEW.toString()}; const PHYSIO_VIEW = ${PHYSIO_VIEW.toString()}; const PHYSIO_NOTES = ${PHYSIO_NOTES.toString()}; const PAIN_VIEW = ${PAIN_VIEW.toString()}; const REST_VIEW = ${REST_VIEW.toString()}; const DEBRIEF = ${DEBRIEF.toString()}; const DEBRIEF_CARD = ${DEBRIEF_CARD.toString()}; const DONE_VIEW = ${DONE_VIEW.toString()}; const SUMMARY_VIEW = ${SUMMARY_VIEW.toString()}; const SUMMARY_DATA = ${SUMMARY_DATA.toString()}; const CARE_VIEW = ${CARE_VIEW.toString()}; const CARE_SHARED = ${JSON.stringify(CARE_SHARED)}; const DEMO_CARE = ${JSON.stringify(DEMO_CARE)}; const PROGRESS_VIEW = ${PROGRESS_VIEW.toString()}; const STATS_VIEW = ${STATS_VIEW.toString()}; const DEMO_STATS = ${JSON.stringify(DEMO_STATS)};
 const pTop = ${pTop.toString()}; const pRow = ${pRow.toString()}; const pDemo = ${JSON.stringify(pDemo)};
 const STUB_VIEW = ${STUB_VIEW.toString()}; const PROFILE_VIEW = ${PROFILE_VIEW.toString()}; const DEMO_PROFILE = ${JSON.stringify(DEMO_PROFILE)}; const RESET_VIEW = ${RESET_VIEW.toString()}; const THERAPIST_VIEW = ${THERAPIST_VIEW.toString()};
-const TODAY_VIEW = ${TODAY_VIEW.toString()}; const CHECK_VIEW = ${CHECK_VIEW.toString()}; const BRIEF_VIEW = ${BRIEF_VIEW.toString()}; const PORTAL_VIEW = ${PORTAL_VIEW.toString()}; const PATIENT_VIEW = ${PATIENT_VIEW.toString()}; const DEMO_PORTAL = ${JSON.stringify(DEMO_PORTAL)}; const DEMO_PROGRESS = ${JSON.stringify(DEMO_PROGRESS)}; const painZones = ${painZones.toString()}; const painOutcome = ${painOutcome.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
+const TODAY_VIEW = ${TODAY_VIEW.toString()}; const CHECK_VIEW = ${CHECK_VIEW.toString()}; const BRIEF_VIEW = ${BRIEF_VIEW.toString()}; const PORTAL_VIEW = ${PORTAL_VIEW.toString()}; const PATIENT_VIEW = ${PATIENT_VIEW.toString()}; const DEMO_PORTAL = ${JSON.stringify(DEMO_PORTAL)}; const WL_SCALE = ${WL_SCALE.toString()}; const DEMO_PROGRESS = ${JSON.stringify(DEMO_PROGRESS)}; const painZones = ${painZones.toString()}; const painOutcome = ${painOutcome.toString()}; const checkinFor = ${checkinFor.toString()}; const planFor = ${planFor.toString()}; const RS_MODAL = ${RS_MODAL.toString()};
 const trackOfChoice = ${trackOfChoice.toString()}; const isSportTrack = ${isSportTrack.toString()}; const goalFlow = ${goalFlow.toString()}; const aimPresets = ${aimPresets.toString()};
 const WHEELCHAIR_SPORTS = ${JSON.stringify(WHEELCHAIR_SPORTS)}; const speedLabel = ${speedLabel.toString()}; const rehabGoals = ${rehabGoals.toString()}; const musclesFor = ${musclesFor.toString()}; const NON_SPORT = ${JSON.stringify(NON_SPORT)};
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -197,6 +197,8 @@ $$('.seg').forEach(g => $$(':scope > div', g).forEach(o => o.addEventListener('c
 
 // the goals questionnaire: yes / no → the next; strength yes → the muscles; back ↩
 const flowNow = () => goalFlow(state.track, state.aim);
+function wlScale(on) { const s = sec('08e'); s.querySelector('.wz-scale').outerHTML = WL_SCALE(on, state.wlKg || 0); const a = s.querySelector('.wz-auto'); a.textContent = on ? 'בחר כמה, ואז נמשיך לשאלה הבאה' : 'הבחירה עוברת אוטומטית לשאלה הבאה'; }
+sec('08e').addEventListener('click', (e) => { const n = e.target.closest('.wl-n'); if (!n) return; state.wlKg = Number(n.dataset.n); state.answers.weightLoss = true; wlScale(true); setTimeout(() => show(nextOf('08e')), 250); });
 const nextOf = (id) => { const f = flowNow(); const i = f.indexOf(id === '08c' ? '08b' : id); return f[i + 1] || '08h'; };
 $$('section[data-id="08m"] [data-aim]').forEach(o => o.addEventListener('click', () => {
   $$('section[data-id="08m"] [data-aim]').forEach(x => x.classList.toggle('on', x === o)); state.aim = o.dataset.aim; state.answers.aim = true;
@@ -212,8 +214,8 @@ function syncRehab() {
 sec('08r').querySelector('.r8-list').addEventListener('click', (e) => { const r = e.target.closest('.g8-row'); if (!r) return; const t = r.children[1].textContent.trim(); if (state.rehab.has(t)) state.rehab.delete(t); else state.rehab.add(t); syncRehab(); });
 for (const [id, [goal]] of Object.entries(WIZARD)) {
   const s = sec(id); if (!s) continue;
-  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; show(goal === 'strength' ? '08c' : nextOf(id)); });
-  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); show(nextOf(id)); });
+  s.querySelector('.wz-yes').addEventListener('click', () => { state.answers[goal] = true; if (id === '08e') return wlScale(true); show(goal === 'strength' ? '08c' : nextOf(id)); });
+  s.querySelector('.wz-no').addEventListener('click', () => { state.answers[goal] = false; if (goal === 'strength') state.muscles.clear(); if (id === '08e') { state.wlKg = null; wlScale(false); } show(nextOf(id)); });
 }
 $$('.wz-back').forEach(b => { b.dataset.tap = 'back'; b.addEventListener('click', back); });
 function syncMuscles() {
@@ -235,7 +237,7 @@ function renderSummary() {
   const AIM_HE = { mass: 'עלייה במסת שריר', tone: 'חיטוב', none: 'אף אחד מהם' };
   const rows = Object.keys(GOAL_HE).filter(k => ids.some(id => SCREEN_GOAL[id] === k)).map(k => {
     const e = GOAL_HE[k][0]; const t = k === 'speed' ? speedLabel(goalSport()) : GOAL_HE[k][1];
-    const v = k === 'aim' ? (AIM_HE[state.aim] || '—') : k === 'rehab' ? (state.rehab.size ? state.rehab.size + ' נבחרו' : 'לא') : state.answers[k] === true ? '✓ כן' : (k in state.answers ? 'לא' : '—');
+    const v = k === 'weightLoss' && state.answers[k] === true && state.wlKg ? '✓ כן · ' + state.wlKg + ' ק״ג' : k === 'aim' ? (AIM_HE[state.aim] || '—') : k === 'rehab' ? (state.rehab.size ? state.rehab.size + ' נבחרו' : 'לא') : state.answers[k] === true ? '✓ כן' : (k in state.answers ? 'לא' : '—');
     const on = k === 'aim' ? (state.aim && state.aim !== 'none') : k === 'rehab' ? state.rehab.size > 0 : state.answers[k] === true;
     return '<div class="wz-sum ' + (on ? 'on' : '') + '"><span class="e">' + e + '</span><span>' + t + '</span><span class="v">' + v + '</span></div>';
   }).join('');
@@ -325,8 +327,8 @@ function nextSet() { const t = state.tr; clearInterval(state.trT); t.set++; t.re
 function runRest() {
   const t = state.tr; if (!t) return;
   let left = 60 + (t.painHere === 'yellow' ? 15 : 0); let pending = true;
-  const view = () => { sec('18').querySelector('.screen').innerHTML = REST_VIEW({ set: t.set, sets: t.sets, done: t.exercises[t.i], clock: left, extra: t.painHere === 'yellow', items: t.lastItems, pending }); };
-  view(); setTimeout(() => { pending = false; if (document.querySelector('section.cur')?.dataset.id === '18') view(); }, 1200);
+  const view = () => { sec('18').querySelector('.screen').innerHTML = REST_VIEW({ set: t.set, sets: t.sets, done: t.exercises[t.i], clock: left, extra: t.painHere === 'yellow', items: t.lastItems, pending, notes: t.coachNotes || [] }); };
+  view(); setTimeout(() => { pending = false; const card = sec('18').querySelector('.rest-debrief'); if (card) card.outerHTML = DEBRIEF_CARD(t.lastItems, false); }, 1200);   // only the analysis card — an open note keeps its text
   state.trT = setInterval(() => { if (state.paused) return; left--; const c = sec('18').querySelector('.rest-clock'); if (c) c.textContent = left; if (left <= 0) nextSet(); }, 1000);
 }
 function renderDone() {
@@ -355,7 +357,7 @@ $$('[data-watch]').forEach(b => b.addEventListener('click', () => { state.watch 
 function renderCare() {
   const aid = (state.tr && state.tr.aid) || (state.cur && state.cur.aid) || 'קביים';
   const draft = sec('20').querySelector('.ct-msg-in')?.value || '';
-  sec('20').querySelector('.screen').innerHTML = CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES(aid), msgs: careMsgs.list, msgOpen: careMsgs.open });
+  sec('20').querySelector('.screen').innerHTML = CARE_VIEW({ ...DEMO_CARE, notes: PHYSIO_NOTES(aid), msgs: careMsgs.list, msgOpen: careMsgs.open, kudos: (state.portal.patients[0].kudos || [])[0] });
   const ta = sec('20').querySelector('.ct-msg-in'); ta.value = draft; if (careMsgs.editing) { sec('20').querySelector('.ct-send').textContent = 'שמור שינוי'; sec('20').querySelector('.ct-cancel-edit').style.display = ''; }
 }
 // 20's messages to the clinician — DEMO ONLY (no channel in the app): kept in the page's memory, and in this browser's storage when
@@ -435,7 +437,7 @@ sec('pf').addEventListener('click', (e) => {
 });
 
 // the bell — a badge + a small list: the clinician's notes (when there are any) + the community's messages (demo)
-function notes() { const n = []; if (state.physio) n.push(['🧑‍⚕️', 'מיכל עדכנה את ההנחיות הפעילות', '20']); n.push(['👥', 'קהילה: 2 הודעות חדשות (דמו)', 'cm']); return n; }
+function notes() { const n = []; if (state.kudosNew) n.push(['💚', 'מיכל שלחה לך חיזוק', '20']); if (state.physio) n.push(['🧑‍⚕️', 'מיכל עדכנה את ההנחיות הפעילות', '20']); n.push(['👥', 'קהילה: 2 הודעות חדשות (דמו)', 'cm']); return n; }
 function updateBell() { const bell = sec('09').querySelector('.bell'); if (!bell) return; const n = state.notesRead ? 0 : notes().length; bell.innerHTML = '🔔' + (n ? '<span class="nt-n" style="position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--amber);color:#0b111e;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px">' + n + '</span>' : ''); bell.classList.toggle('read', !n); }
 function toggleNotes(force) {
   const ph = sec('09').querySelector('.phone'); let s = ph.querySelector('.nt-sheet');
@@ -506,6 +508,9 @@ sec('22').addEventListener('click', (e) => {
   if (e.target.closest('.pt-out')) { state.stack = []; return show('01', false); }
   if (e.target.closest('.pv-back')) return show('21');
   const tb = e.target.closest('[data-pv]'); if (tb) { if (state.pvTab === 'plan') pvSync(pt); state.pvTab = tb.dataset.pv; return renderPatient(); }
+  const kq = e.target.closest('.pv-kq'); if (kq) { sec('22').querySelector('.pv-kudos-in').value = kq.textContent; return; }
+  if (e.target.closest('.pv-kudos-send')) { const ta = sec('22').querySelector('.pv-kudos-in'); const v = ta.value.trim(); if (!v) { sec('22').querySelector('.pv-kudos-err').style.display = 'block'; return; }
+    pt.kudos = [{ text: v, when: 'היום' }].concat(pt.kudos || []); if (state.pv === 0) { state.kudosNew = true; state.notesRead = false; } renderPatient(); return toast('החיזוק נשלח — המטופל יראה אותו ב"המטפל שלי" (דמו)'); }
   const md = e.target.closest('[data-mode]'); if (md) { pvSync(pt); pt.mode = md.dataset.mode; renderPatient(); return toast({ mixed: 'משולבת עם AI (דמו)', ai: 'AI בלבד — הצעה (דמו)', manual: 'ידנית מלאה (דמו)' }[pt.mode]); }
   const st = e.target.closest('.pv-step'); if (st) { pvSync(pt); const i = Number(st.closest('.pv-ex').dataset.i); const k = st.dataset.k; const lim = { sets: [1, 10, 1], reps: [1, 300, 1], rest: [0, 600, 15] }[k]; const L = pvList(pt); L[i][k] = Math.min(lim[1], Math.max(lim[0], L[i][k] + Number(st.dataset.d) * lim[2])); return renderPatient(); }
   if (e.target.closest('.pv-rm')) { pvSync(pt); pvList(pt).splice(Number(e.target.closest('.pv-ex').dataset.i), 1); return renderPatient(); }
@@ -528,6 +533,15 @@ function renderSummary19() {
 }
 for (const id of ['15', '16', '18', '18d']) sec(id).addEventListener('click', (e) => {
   if (e.target.closest('.rest-skip')) return nextSet();
+  if (e.target.closest('.rest-note-btn')) { const box = sec('18').querySelector('.rest-note'); const open = box.style.display === 'none'; box.style.display = open ? 'flex' : 'none'; state.paused = open; if (open) box.querySelector('textarea').focus(); return; }
+  if (e.target.closest('.rest-note-cancel')) { sec('18').querySelector('.rest-note').style.display = 'none'; state.paused = false; return; }
+  if (e.target.closest('.rest-note-save')) {
+    const ta = sec('18').querySelector('.rest-note-in'); const v = ta.value.trim(); if (!v) { ta.focus(); return toast('כתוב משהו לפני השמירה'); }
+    const t = state.tr; t.coachNotes = (t.coachNotes || []).concat(v); state.paused = false;
+    const list = '<div class="col rest-notes" style="gap:5px">' + t.coachNotes.map(n => '<div class="row" style="gap:8px;font-size:13px;padding:7px 10px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.3)"><span>📝</span><span style="flex:1;min-width:0">' + n.replace(/</g, '&lt;') + '</span><span class="tiny" style="flex:none">נשמר</span></div>').join('') + '</div>';
+    const scr = sec('18').querySelector('.screen'); scr.querySelector('.rest-notes')?.remove(); scr.querySelector('.rest-note').insertAdjacentHTML('beforebegin', list);
+    sec('18').querySelector('.rest-note').style.display = 'none'; ta.value = ''; return toast('ההערה נשמרה — המאמן יקבל אותה (דמו)');
+  }
   if (e.target.closest('.done-next')) { const t = state.tr; return t.i + 1 < t.exercises.length ? nextExercise() : show('19'); }
   // the Ghost cycles small → large → hidden → small (from the normal start); only the picture changes — the countdown / the reps go on
   if (e.target.closest('.tr-ghost')) { const NEXT = { normal: 'small', small: 'big', big: 'hidden', hidden: 'small' }; state.tr.ghostMode = NEXT[state.tr.ghostMode || 'normal'];
