@@ -215,8 +215,8 @@ EXERCISES = {
                                                   both("shoulder_flex", 25), both("elbow_flex", 70))),
 
     # ---------------- Sport skill (in the app's catalog) ----------------
-    "shadowKick":     dict(he="בעיטה בצל", group="sport", in_app=True, source="app", profile="footballKick"),
-    "shadowPass":     dict(he="מסירה בצל", group="sport", in_app=True, source="app", profile="shadowPass"),
+    "shadowKick":     dict(he="בעיטה בצל", group="sport", in_app=True, source="dofs", kind="strike", period_s=2.2, dof_fn=lambda t: strike_pose(t, "instep"), contact_t=0.5, support="L"),
+    "shadowPass":     dict(he="מסירה בצל", group="sport", in_app=True, source="dofs", kind="strike", period_s=2.0, dof_fn=lambda t: strike_pose(t, "inside"), contact_t=0.5, support="L"),
     "gkStance":       dict(he="עמידת שוער", group="sport", in_app=True, source="app", profile="gkStance"),
     "shadowStroke":   dict(peak_t=0.25, he="פורהנד בצל", group="sport", in_app=True, source="dofs", kind="cyclic", period_s=1.8,
                            dof_fn=lambda t: merge(stance(knee=15, lean=8), {"spine_twist": -40 * wave(t), "shoulder_flex_R": 45 + 35 * wave(t),
@@ -319,11 +319,16 @@ def shoot(t, jump=0.0, seat=False):
     if jump and not seat: a["root_up"] = jump * pulse(t, 0.4, 0.8)
     return merge(base, a)
 
-def push_rim(t, speed=1.0, lean=25):     # wheelchair push: hands from behind the hip to the front of the rim
+WHEEL = dict(center_f=-0.02, center_h=0.30, radius=0.28, out=0.27)   # matches the preview / app chair model
+def push_rim(t, speed=1.0, lean=25):     # wheelchair push: the hands ride the push rim — top-back → front-low, then back over it
     p = (t * speed) % 1
-    drive = ramp(p, 0.0, 0.45); back = ramp(p, 0.55, 1.0)
-    x = drive * (1 - back)
-    return merge(seated(trunk_lean=lean - 8 + 14 * x), arms(flex=-35 + 70 * x, elbow=95 - 80 * x, abd=12))
+    if p < 0.6: phi, off = -40 + 100 * ramp(p, 0.0, 0.6), 0.0
+    else: phi, off = 60 - 100 * ramp(p, 0.6, 1.0), 0.07 * pulse(p, 0.6, 1.0)
+    rr = WHEEL["radius"] + off
+    f = WHEEL["center_f"] + rr * math.sin(math.radians(phi)); h = WHEEL["center_h"] + rr * math.cos(math.radians(phi))
+    tgt = (f, WHEEL["out"], h)
+    lean_now = 0.45 * lean + 0.35 * lean * ramp(p, 0.0, 0.6) * (1 - ramp(p, 0.6, 1.0))
+    return merge(seated(trunk_lean=lean_now), {"_crutch": {"L": tgt, "R": tgt}, "_reach_abs": True, "_reach_len": 0.0})
 
 def gk_dive(t, side="L", arms_n=2, low=False):
     u = ramp(t, 0.15, 0.55) * (1 - ramp(t, 0.8, 1.0))
@@ -432,9 +437,11 @@ ex("dribbling", "דריבל", "sport", FB, DYN, lambda t: merge(stance(knee=30, 
 ex("shieldBall", "הגנה על הכדור", "sport", FB + BB, DYN, lambda t: merge(stance(knee=40, hip=30, ankle=18, lean=20), both("hip_abd", 15), {"root_x": 0.08 * wave(t), "side_bend": -6 * wave(t)}, arms(R=dict(shoulder_abd=60, elbow_flex=40), L=dict(shoulder_abd=20, elbow_flex=60))), kind="cyclic", period=2.0)
 ex("coneDrill", "תרגיל זריזות (קונוסים)", "sport", FB + BB + TN, DYN, lambda t: merge(stance(knee=35, hip=28, ankle=18, lean=22), {"root_x": 0.3 * math.sin(2 * math.pi * t), "root_y": 0.2 * math.sin(4 * math.pi * t),
    "_support": "L" if math.cos(2 * math.pi * t) > 0 else "R"}, arms(flex=30 * wave(t), elbow=80)), kind="cyclic", period=1.6)
-ex("quickTurns", "פניות מהירות", "sport", FB + BB, DYN, lambda t: merge(stance(knee=35, hip=28, ankle=16, lean=18), {"root_yaw": 180 * ramp(t, 0.2, 0.45) * (1 - ramp(t, 0.7, 0.95))}, arms(abd=30, elbow=60)), period=2.4)
-ex("kick_instep", "בעיטת גב כף רגל", "sport", FB, STAND, None, source_app="footballKick", cue_key="kick")
-ex("pass_outside", "מסירה חיצונית", "sport", FB, STAND, None, source_app="shadowPass", add={"thigh_twist_R": -30}, cue_key="pass")
+ex("quickTurns", "פניות מהירות", "sport", FB + BB, DYN, lambda t: merge(stance(knee=35, hip=28, ankle=16, lean=18), {"root_yaw": 180 * ramp(t, 0.12, 0.48) * (1 - ramp(t, 0.6, 0.96))}, arms(abd=30, elbow=60)), period=3.2)
+ex("kick_instep", "בעיטת גב כף רגל", "sport", FB, STAND, lambda t: strike_pose(t, "instep"), kind="strike", period=2.2, cue_key="kick", contact_t=0.5, support="L")
+ex("pass_outside", "מסירה חיצונית", "sport", FB, STAND, lambda t: strike_pose(t, "outside"), kind="strike", period=2.0, cue_key="pass", contact_t=0.5, support="L")
+ex("kick_chip", "צ'יפ / בעיטת קשת", "sport", FB, STAND, lambda t: strike_pose(t, "chip"), kind="strike", period=2.2, cue_key="kick", contact_t=0.5, support="L", new=True)
+ex("pass_low", "פס נמוך (בעיטה נמוכה)", "sport", FB, STAND, lambda t: strike_pose(t, "low"), kind="strike", period=2.0, cue_key="pass", contact_t=0.5, support="L", new=True)
 
 # ---------------- goalkeeper ----------------
 ex("gkDive", "צלילה לשער", "sport", GK, DYN, lambda t: gk_dive(t, "L", 2), period=2.6)
@@ -501,12 +508,57 @@ ex("wheelchairServe", "הגשה מכיסא גלגלים", "sport", WT, SEAT, lam
 ex("wcSmash", "סמאש מכיסא", "sport", WT, SEAT, lambda t: merge(serve_pose(t, seat=True), {"spine_flex": 30 * pulse(t, 0.45, 0.85)}), period=2.2, seated=True)
 
 # ---------------- amputee football — on crutches (stump = AMP_SIDE L; mirrored clips for R) ----------------
+
+# ---------------- strikes: one clear motion profile per kick / pass type (12-28: the trainee must SEE which part of the foot
+#                  strikes and how the body is set) — contact at t = 0.5 (the ball meets the foot there, see coach_preview BALL)
+STRIKE = {   # backswing / contact / follow hip flex, backswing / contact / follow knee, ankle, thigh twist, hip abduction at contact, trunk, plant knee
+    "instep":  dict(bh=-35, ch=15, fh=80, bk=110, ck=25, fk=10, ank=-40, tw=0,   abd=0,   trunk=14, plant=30),   # laces, pointed toes, over the ball
+    "inside":  dict(bh=-18, ch=10, fh=45, bk=70,  ck=15, fk=10, ank=8,   tw=45,  abd=6,   trunk=4,  plant=22),   # the inside of the foot, locked ankle
+    "outside": dict(bh=-20, ch=12, fh=40, bk=80,  ck=20, fk=15, ank=-28, tw=-28, abd=-12, trunk=8,  plant=24),   # the outside, foot turned in, across
+    "chip":    dict(bh=-22, ch=20, fh=85, bk=85,  ck=15, fk=5,  ank=15,  tw=10,  abd=0,   trunk=-8, plant=26),   # under the ball, leaning back, high finish
+    "low":     dict(bh=-28, ch=8,  fh=35, bk=100, ck=30, fk=25, ank=-35, tw=0,   abd=0,   trunk=20, plant=32),   # the knee over the ball, a short finish
+}
+def strike_pose(t, style, on_crutches=False, amount=1.0):
+    S = STRIKE[style]
+    back = ramp(t, 0.18, 0.42) * (1 - ramp(t, 0.42, 0.5))
+    hit = pulse(t, 0.42, 0.58)
+    fol = ramp(t, 0.5, 0.68) * (1 - ramp(t, 0.78, 0.98))
+    hipR = (S["bh"] * back + S["ch"] * hit + S["fh"] * fol) * amount
+    kneeR = (S["bk"] * back + S["ck"] * hit * (1 - back) + S["fk"] * fol) * amount + 8
+    setup = ramp(t, 0.25, 0.42) * (1 - ramp(t, 0.82, 0.98))
+    d = {"ankle_dorsi_R": S["ank"] * setup, "thigh_twist_R": S["tw"] * setup, "hip_abd_R": S["abd"] * hit,
+         "spine_twist": (-12 * back + 10 * fol) * amount}
+    trunk = S["trunk"] * ramp(t, 0.25, 0.5) * (1 - ramp(t, 0.85, 1.0))
+    if on_crutches:      # the body swings through between the planted crutches, the working leg strikes
+        d.update(crutch(t_tip=(0.35, 0.05, 0.0), _support=None, _ground="hold", trunk_lean=12 + trunk * 0.5 - 8 * fol))
+        d["hip_flex_R"] = d["trunk_lean"] + hipR
+    else:
+        sk = S["plant"] * ramp(t, 0.15, 0.45) * (1 - ramp(t, 0.75, 0.95)) + 8
+        d.update({"_support": "L", "trunk_lean": trunk, "hip_flex_L": trunk + sk * 0.5, "knee_flex_L": sk, "ankle_dorsi_L": sk * 0.5,
+                  "hip_flex_R": trunk + hipR,
+                  "shoulder_abd_L": 15 + 45 * setup, "shoulder_flex_L": 20, "elbow_flex_L": 40,
+                  "shoulder_flex_R": 15 * back - 20 * fol + 10, "shoulder_abd_R": 20, "elbow_flex_R": 50})
+    d["knee_flex_R"] = kneeR
+    return d
+
+def stepped_turn(u, total, steps):
+    """A turn in planted steps: the body turns while the crutches stay planted, then the crutches step to the new heading."""
+    u = max(0.0, min(1.0, u)); k = min(steps - 1, int(u * steps)); f = u * steps - k; a = total / steps
+    return a * (k + ramp(f, 0.0, 0.7)), a * (k + ramp(f, 0.7, 1.0)), 0.07 * pulse(f, 0.7, 1.0)
+
+def crutch_turn(t, total, steps):
+    if t < 0.5: body, tips, lift = stepped_turn(t * 2, total, steps)
+    else:
+        b, tp, lift = stepped_turn((t - 0.5) * 2, total, steps); body, tips = total - b, total - tp
+    tp = (0.25, 0.08, lift)
+    return crutch(t_tip={"L": tp, "R": tp}, root_yaw=body, _crutch_yaw=tips)
+
 def kick_crutch(t, amount=1.0):
     sw = -30 * ramp(t, 0.1, 0.35) * (1 - ramp(t, 0.35, 0.5)) + 75 * amount * pulse(t, 0.38, 0.85)
     return crutch(t_tip=(0.35, 0.05, 0.0), hip_flex_R=sw, knee_flex_R=90 * ramp(t, 0.1, 0.35) * (1 - ramp(t, 0.4, 0.55)) + 8, ankle_dorsi_R=-25,
                   _support=None, _ground="hold", trunk_lean=15 - 15 * pulse(t, 0.35, 0.85))
-ex("amputeeKick", "בעיטה בקביים", "sport", FA, ["standing", "crutches"], lambda t: kick_crutch(t), kind="strike", period=2.2, crutch=True)
-ex("amputeeKick_dribble", "בעיטת דריבל בקביים", "sport", FA, ["standing", "crutches"], lambda t: kick_crutch(t, 0.5), kind="strike", period=1.6, crutch=True, cue_key="amputeeKick")
+ex("amputeeKick", "בעיטה בקביים", "sport", FA, ["standing", "crutches"], lambda t: strike_pose(t, "instep", on_crutches=True), kind="strike", period=2.2, crutch=True, contact_t=0.5)
+ex("amputeeKick_dribble", "בעיטת דריבל בקביים", "sport", FA, ["standing", "crutches"], lambda t: strike_pose(t, "low", on_crutches=True, amount=0.55), kind="strike", period=1.6, crutch=True, cue_key="amputeeKick", contact_t=0.5)
 def crutch_gait(t, fast=1.0):
     # crutches swing forward (0–0.45) while the body stands on the foot, then the body swings through between them
     p = t % 1
@@ -516,14 +568,13 @@ def crutch_gait(t, fast=1.0):
     return crutch(t_tip=(tip_f, 0.02, lift), trunk_lean=18 * fast, hip_flex_R=-15 + 40 * ramp(p, 0.5, 0.95), knee_flex_R=10 + 35 * pulse(p, 0.45, 0.95),
                   hip_flex_L=25, knee_flex_L=35, _support="R", _ground=None if on_foot else "hold", root_up=0.04 * pulse(p, 0.5, 0.95))
 ex("amputeeSprint", "ריצה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch_gait(t), kind="cyclic", period=0.9, crutch=True)
-ex("crutchPass", "מסירה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip=(0.3, 0.05, 0.0), hip_flex_R=-10 * ramp(t, 0.1, 0.35) * (1 - ramp(t, 0.35, 0.5)) + 40 * pulse(t, 0.38, 0.85),
-   thigh_twist_R=40, knee_flex_R=20, _ground="hold"), kind="strike", period=1.8, crutch=True)
+ex("crutchPass", "מסירה בקביים", "sport", FA, ["standing", "crutches"], lambda t: strike_pose(t, "inside", on_crutches=True), kind="strike", period=1.8, crutch=True, contact_t=0.5)
 ex("crutchBalance", "איזון בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip=(0.25, 0.05, 0.0)), kind="hold", period=4.0, crutch=True)
-ex("crutchPivot", "פיבוט בקביים", "sport", FA, ["standing", "crutches"], lambda t: merge(crutch(t_tip=(0.25, 0.05, 0.0)), {"root_yaw": 90 * ramp(t, 0.2, 0.5) * (1 - ramp(t, 0.7, 1.0))}), period=2.6, crutch=True)
-ex("crutchTurn", "פנייה מהירה בקביים", "sport", FA, ["standing", "crutches"], lambda t: merge(crutch(t_tip=(0.25, 0.05, 0.0)), {"root_yaw": 180 * ramp(t, 0.15, 0.45) * (1 - ramp(t, 0.65, 0.95))}), period=2.2, crutch=True, cue_key="crutchPivot")
+ex("crutchPivot", "פיבוט בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch_turn(t, 90, 2), period=3.6, crutch=True)
+ex("crutchTurn", "פנייה מהירה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch_turn(t, 180, 4), period=4.4, crutch=True, cue_key="crutchPivot")
 ex("crutchDribble", "דריבלינג בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip=(0.3 - 0.15 * ramp(t % 0.5 * 2, 0.0, 1.0), 0.05, 0.05 * pulse(t % 0.5 * 2, 0.6, 1.0)),
    hip_flex_R=8 + 25 * pulse(t % 0.5 * 2, 0.1, 0.6), knee_flex_R=8 + 20 * pulse(t % 0.5 * 2, 0.1, 0.6), _ground="hold"), kind="cyclic", period=1.4, crutch=True)
-ex("crutchAgility", "זריזות בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip={"L": (0.25, 0.12, 0.0), "R": (0.25, 0.12, 0.0)}, root_x=0.22 * wave(t), side_bend=-8 * wave(t)), kind="cyclic", period=1.6, crutch=True)
+ex("crutchAgility", "זריזות בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip={"L": (0.25, 0.15, 0.0), "R": (0.25, 0.15, 0.0)}, root_x=0.18 * wave(t), side_bend=-8 * wave(t), _crutch_anchor=True), kind="cyclic", period=1.8, crutch=True)
 ex("crutchShield", "הגנה על כדור בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip={"L": (0.15, 0.3, 0.0), "R": (0.25, 0.1, 0.0)}, root_yaw=35, trunk_lean=18, root_x=0.05 * wave(t)), kind="cyclic", period=2.0, crutch=True)
 ex("crutchHeader", "נגיחה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip=(0.3, 0.05, 0.0), spine_flex=-20 * ramp(t, 0.2, 0.45) * (1 - ramp(t, 0.45, 0.55)) + 18 * pulse(t, 0.5, 0.85), neck_flex=25 * pulse(t, 0.5, 0.85), root_up=0.04 * pulse(t, 0.45, 0.8), _ground="hold"), period=1.8, crutch=True)
 ex("crutchChestControl", "שליטה בחזה בקביים", "sport", FA, ["standing", "crutches"], lambda t: crutch(t_tip=(0.3, 0.05, 0.0), spine_flex=-20 * up(t), trunk_lean=10 - 14 * up(t), neck_flex=15 * up(t)), period=2.0, crutch=True)
@@ -993,24 +1044,34 @@ def seat_root(rig):
     R = rig.data.bones[root.name].matrix_local.to_3x3().transposed()
     root.location = Vector(root.location) + R @ (FRAME["yaw"] * dz)
 
-def crutch_ik(rig, d, prev, ex_key, tips):
+def crutch_ik(rig, d, prev, ex_key, tips, frame_opt=None):
+    frame_opt = frame_opt or {}
     """tips: {side: (forward m, out m, lift m)} → shoulder flex / abd + elbow so the crutch tip lands there."""
     bpy.context.view_layer.update()
     keep = _root_loc(rig)
-    fwd, upv, left = FRAME["forward"], FRAME["yaw"], FRAME["pitch"]
+    upv = FRAME["yaw"]
+    yaw = frame_opt.get("yaw", d.get("root_yaw", 0))          # the tips turn with the body (or a planted, stepped turn)
+    Qy = Quaternion(upv, math.radians(yaw))
+    fwd, left = Qy @ FRAME["forward"], Qy @ FRAME["pitch"]
     hip = _hip_mid(rig)
+    if frame_opt.get("anchor"):                                # planted: under the body's REST position (the body hops, the tips stay)
+        hip = hip - FRAME["pitch"] * d.get("root_x", 0) - FRAME["forward"] * d.get("root_y", 0)
     tau = d.get("trunk_lean", 0) + d.get("spine_flex", 0)
     for side, (f, out, lift) in tips.items():
         sv = left if side == "L" else -left
         S = _p(rig, f"upperarm_{side}", "head")
-        T = hip + fwd * f + sv * (CRUTCH_SPREAD + out)
-        T = T - upv * (T.dot(upv) - (FRAME["floor"] + lift))
+        if frame_opt.get("abs"):    # (forward, sideways from the centre, height above the floor) — e.g. a point on a push rim
+            base = hip - upv * (hip.dot(upv) - FRAME["floor"])
+            T = base + fwd * f + sv * out + upv * lift
+        else:
+            T = hip + fwd * f + sv * (CRUTCH_SPREAD + out)
+            T = T - upv * (T.dot(upv) - (FRAME["floor"] + lift))
         v = T - S
         vl, vf, vz = v.dot(sv), v.dot(fwd), v.dot(upv)
         abd = math.degrees(math.atan2(vl, -vz)) if vz < 0 else 30
         down = math.hypot(vz, vl)
         L1 = rig.data.bones[BONES[f"upperarm_{side}"]].length
-        L2 = rig.data.bones[BONES[f"forearm_{side}"]].length + CRUTCH_LEN
+        L2 = rig.data.bones[BONES[f"forearm_{side}"]].length + frame_opt.get("len", CRUTCH_LEN)
         dist = min(L1 + L2 - 1e-4, math.hypot(vf, down))
         phi = math.degrees(math.atan2(vf, down))
         K = math.degrees(math.acos(max(-1, min(1, (L1 * L1 + L2 * L2 - dist * dist) / (2 * L1 * L2)))))
@@ -1019,12 +1080,15 @@ def crutch_ik(rig, d, prev, ex_key, tips):
         d[f"shoulder_abd_{side}"] = max(-10, min(45, abd))
         d[f"elbow_flex_{side}"] = 180 - K
         d[f"_target_{side}"] = T
+        last = prev.get(f"_arm_{side}")
+        if last:                                               # continuity: start where the last sample ended
+            d[f"shoulder_flex_{side}"], d[f"shoulder_abd_{side}"], d[f"elbow_flex_{side}"] = last
     apply_dofs(rig, d, prev, ex_key)
     _set_root_loc(rig, keep)
     # refine on the REAL tip (the forearm line from the wrist): Gauss–Newton on (flex, abduction, elbow), 4 steps
     def tip(side):
         bpy.context.view_layer.update()
-        f = pbone(rig, f"forearm_{side}"); return f.tail + (f.tail - f.head).normalized() * CRUTCH_LEN
+        f = pbone(rig, f"forearm_{side}"); return f.tail + (f.tail - f.head).normalized() * frame_opt.get("len", CRUTCH_LEN)
     for side in tips:
         T = d.pop(f"_target_{side}"); keys = [f"shoulder_flex_{side}", f"shoulder_abd_{side}", f"elbow_flex_{side}"]
         for it in range(10):
@@ -1045,6 +1109,14 @@ def crutch_ik(rig, d, prev, ex_key, tips):
             for i, k in enumerate(keys):
                 lo, hi = safe_range(k); d[k] = max(lo, min(hi, d[k] + max(-25, min(25, delta[i]))))
             apply_dofs(rig, d, prev, ex_key); _set_root_loc(rig, keep)
+    # no flips between samples: each arm angle moves at most 22° from the last sample, then it is remembered
+    for side in tips:
+        keys = (f"shoulder_flex_{side}", f"shoulder_abd_{side}", f"elbow_flex_{side}")
+        last = prev.get(f"_arm_{side}")
+        if last:
+            for k, l in zip(keys, last): d[k] = max(l - 22, min(l + 22, d[k]))
+        prev[f"_arm_{side}"] = tuple(d[k] for k in keys)
+    apply_dofs(rig, d, prev, ex_key); _set_root_loc(rig, keep)
 
 def _level(rig, d, prev, ex_key, a, b, lo, hi, plane="root_pitch"):
     """Turn the whole body (root pitch or roll) until points a and b are at the same height (quadruped, side plank)."""
@@ -1058,6 +1130,7 @@ def solve_extra(rig, ex_key, d, prev, lift):
         return False
     seated = d.pop("_seated", False); ground = d.pop("_ground", None); lvl = d.pop("_level", None)
     cr = d.pop("_crutch", None); floors = d.pop("_floor", {}); support = d.pop("_support", None)
+    cr_opt = {k: v for k, v in (("yaw", d.pop("_crutch_yaw", None)), ("anchor", d.pop("_crutch_anchor", None)), ("abs", d.pop("_reach_abs", None)), ("len", d.pop("_reach_len", None))) if v is not None}
     d.pop("_ik_back", None)
     if seated:
         for S in ("L", "R"):
@@ -1090,7 +1163,7 @@ def solve_extra(rig, ex_key, d, prev, lift):
         no_sink(rig)
     prev["_root_keep"] = _root_loc(rig)
     if cr:
-        crutch_ik(rig, d, prev, ex_key, cr)
+        crutch_ik(rig, d, prev, ex_key, cr, cr_opt)
     return True
 
 # =============================================================================================
@@ -1116,9 +1189,11 @@ def mirror_dofs(d):
         elif k == "_level": out[k] = tuple((p[0][:-1] + _other(p[0][-1]), p[1]) if isinstance(p, tuple) and p[0][-2:] in ("_L", "_R") else p for p in v)
         elif k.endswith("_L"): out[k[:-2] + "_R"] = v
         elif k.endswith("_R"): out[k[:-2] + "_L"] = v
-        elif k in ("spine_twist", "side_bend", "root_yaw", "root_x"): out[k] = -v
+        elif k in ("spine_twist", "side_bend", "root_yaw", "root_x", "_crutch_yaw"): out[k] = -v
         else: out[k] = v
     return out
+
+CRUTCH_TIPS = {"deadlift": (0.55, 0.08, 0.0), "singleLegLunge": (0.35, 0.06, 0.0)}
 
 def pose_at(ex_key, ex, t, var):
     if ex["source"] == "app":
@@ -1140,7 +1215,8 @@ def pose_at(ex_key, ex, t, var):
     if var.get("crutch"):
         amp = var["crutch"]; snd = _other(amp)
         d = {k: v for k, v in d.items() if not k.startswith(("shoulder_", "elbow_", "_support", "_ik_back", "upperarm_", "forearm_")) and not k.endswith("_" + amp)}
-        d.update({f"hip_flex_{amp}": 20, f"knee_flex_{amp}": 25, "_support": snd, "_crutch": {"L": (0.25, 0.05, 0.0), "R": (0.25, 0.05, 0.0)}})
+        tp = CRUTCH_TIPS.get(ex_key, (0.25, 0.05, 0.0))     # leaning drills plant the crutches further forward
+        d.update({f"hip_flex_{amp}": 20, f"knee_flex_{amp}": 25, "_support": snd, "_crutch": {"L": tp, "R": tp}})
         d["trunk_lean"] = d.get("trunk_lean", 0) + 6
     if ex.get("crutch") and ex.get("_stump") and ex["_stump"] != AMP_SIDE and not var.get("mirror"):
         pass
@@ -1156,7 +1232,7 @@ def exercise_meta(ex):
 APP_KIND = globals().get("APP_KIND_SYNC", {})  # profile → kind (reps / hold / cyclic / strike), from the sync
 
 UNILATERAL = {"lunge", "singleLegSquat", "singleLegLunge", "kneeUpBalance", "shadowKick", "shadowPass", "quadStretch", "shadowStroke",
-              "kick_instep", "pass_outside", "firstTouch", "juggle", "deadlift", "stepUp", "layup", "hookShot", "gkDive", "gkDive_one",
+              "kick_instep", "pass_outside", "kick_chip", "pass_low", "firstTouch", "juggle", "deadlift", "stepUp", "layup", "hookShot", "gkDive", "gkDive_one",
               "rehabElbowExt", "rehabExtRot", "rehabPronSup", "rehabReach", "rehabPendulum", "rehabSLR", "rehabKneeFlex", "singleArmCircle",
               "stumpQuadSet", "stumpKneeExt", "heelSlide", "clamshell", "ankleMobility", "stepDown", "proneHipExt", "sideLyingAbd",
               "volley", "serve", "smash", "stroke_drop", "stroke_slice", "shooting", "shooting_jump", "wheelchairStroke", "wheelchairServe"}
@@ -1391,8 +1467,9 @@ def build_action(rig, ex_key, ex, var=None, name=None):
     ad.action = None; ad.use_nla = False                 # nothing may override the pose while solving
 
     # 1) solve every sample pose first (needs depsgraph updates — no action assigned yet)
-    samples, prev = [], {}
-    fr = list(range(0, frames + 1, SAMPLE_EVERY))
+    samples, prev, qa_tips = [], {}, []
+    step = 1 if frames < 40 else SAMPLE_EVERY      # fast cycles (running, butt kicks, skips, jumps): a key every frame — no jerky blends
+    fr = list(range(0, frames + 1, step))
     if fr[-1] != frames:
         fr.append(frames)
     for f in fr:
@@ -1401,7 +1478,29 @@ def build_action(rig, ex_key, ex, var=None, name=None):
         d = pose_at(ex_key, ex, t, var)
         solve_pose(rig, ex_key, ex, d, prev)
         samples.append((f, {r: (tuple(pb.rotation_euler), tuple(pb.location)) for r in BONES if (pb := pbone(rig, r))}))
+        tips_now = {}
+        if ex.get("crutch") or (var or {}).get("crutch"):
+            bpy.context.view_layer.update()
+            for sd in ("L", "R"):
+                fa = pbone(rig, f"forearm_{sd}")
+                if fa: tips_now[sd] = (fa.tail + (fa.tail - fa.head).normalized() * CRUTCH_LEN).copy()
+        qa_tips.append(tips_now)
 
+    # QA: the largest joint turn between two samples (a spin / flip), the largest crutch-tip jump
+    from mathutils import Euler
+    worst, wbone = 0.0, ""
+    for (f0, p0), (f1, p1) in zip(samples, samples[1:]):
+        for role in p0:
+            q0 = Euler(p0[role][0], "XYZ").to_quaternion(); q1 = Euler(p1[role][0], "XYZ").to_quaternion()
+            ang = math.degrees(q0.rotation_difference(q1).angle)
+            if ang > worst: worst, wbone = ang, role
+    tipj = 0.0
+    for a_, b_ in zip(qa_tips, qa_tips[1:]):
+        for sd in a_:
+            if sd in b_: tipj = max(tipj, (a_[sd] - b_[sd]).length)
+    qa = {"max_turn_deg": round(worst, 1), "bone": wbone, "tip_jump_m": round(tipj, 3)}
+    if worst > 40 or tipj > 0.2:
+        REPORT.setdefault("qa", []).append(f"{name}: {qa}")
     # 2) write the action
     old = bpy.data.actions.get(name)
     if old is not None:
@@ -1428,6 +1527,8 @@ def build_action(rig, ex_key, ex, var=None, name=None):
         events = [("hold_start", 1), ("hold_end", frames + 1)]
     elif g and g.get("contactT") is not None:
         events.append(("contact", 1 + round(g["contactT"] * frames)))
+    elif ex.get("contact_t") is not None:
+        events.append(("contact", 1 + round(ex["contact_t"] * frames)))
     elif (g or ex).get("alternate"):
         events += [("stride_A", 1), ("stride_B", 1 + frames // 2)]
     else:
@@ -1451,6 +1552,7 @@ def build_action(rig, ex_key, ex, var=None, name=None):
                  "fps": FPS, "frames": frames + 1, "period_s": round(period, 3), "loop": kind != "strike",
                  "events": [{"name": n, "frame": f_} for n, f_ in events], "variant": var or None,
                  "support": _clip_support(ex, g, kind, var),
+                 "qa": qa,
                  "crutch": bool(ex.get("crutch") or (var or {}).get("crutch")), "seated": bool(ex.get("seated") or (var or {}).get("seated")),
                  "stump": ((var or {}).get("crutch") or ((_other(AMP_SIDE) if (var or {}).get("mirror") else AMP_SIDE) if ex.get("crutch") else None)),
                  "prop": ex.get("prop"), "new": bool(ex.get("new")), "sports": ex.get("sports"), "needs": ex.get("needs"), "cue_key": ex.get("cue_key"), "warmup": bool(ex.get("warmup"))}
@@ -1551,7 +1653,7 @@ def _cli():
 
 def main():
     save, dry = _cli()
-    REPORT["missing"].clear(); REPORT["clamped"].clear(); REPORT["warnings"].clear()
+    REPORT["missing"].clear(); REPORT["clamped"].clear(); REPORT["warnings"].clear(); REPORT["qa"] = []
     rig = get_rig()
     if not APP_GHOSTS:
         raise RuntimeError("APP_GHOSTS is empty — run: node blender/sync_from_app.mjs")
@@ -1600,6 +1702,9 @@ def main():
         print(f"  clamped (safety range) {k}: " + ", ".join(f"{d} {v[0]:.0f}..{v[1]:.0f} → [{v[2]},{v[3]}]" for d, v in sorted(c.items())))
     for w in REPORT["warnings"]:
         print("  ⚠", w)
+    for q in REPORT.get("qa", []):
+        print("  QA", q)
+    print("  QA flagged:", len(REPORT.get("qa", [])))
     if save:
         bpy.ops.wm.save_mainfile()
         print("  saved", bpy.data.filepath)

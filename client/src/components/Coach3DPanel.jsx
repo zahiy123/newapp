@@ -106,10 +106,9 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
           }
         }
         // ---------- the sport ball (the same code as coach_preview/page.html) ----------
-        // ---------- the ball (the sport's ball, driven by the coach's own hands / feet / head and the clip's phase) ----------
         const BALL_MODE = {
           dribbling: 'footDribble', crutchDribble: 'footDribble', coneDrill: 'footDribble', quickTurns: 'footDribble', shieldBall: 'shield', crutchShield: 'shield',
-          shadowKick: 'kick', kick_instep: 'kick', amputeeKick: 'kick', amputeeKick_dribble: 'kick', shadowPass: 'kick', pass_outside: 'kick', crutchPass: 'kick',
+          shadowKick: 'kick', kick_instep: 'kick', amputeeKick: 'kick', amputeeKick_dribble: 'kick', shadowPass: 'kick', pass_outside: 'kick', crutchPass: 'kick', kick_chip: 'kick', pass_low: 'kick',
           firstTouch: 'receiveFoot', juggle: 'juggle', headers: 'head', crutchHeader: 'head', chestControl: 'chest', crutchChestControl: 'chest',
           gkDive: 'catch', gkDive_one: 'catch', gkDive_low: 'catch', gkCatchHigh: 'catch', gkReaction: 'catch', gkDistribution: 'throw', gkQuickRelease: 'roll',
           handDribble: 'handDribble', dribble_behind: 'handDribble', crossover: 'handDribble', spinMove: 'handDribble', wheelchairDribble: 'handDribble', postMoves: 'hold',
@@ -147,7 +146,11 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
         let ballPlan = null;
         const wpos = (b) => (b ? b.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3());
         const handOf = (s) => wpos(bones['Socket_Crutch_' + sfx(s)]);
-        const toeOf = (s) => wpos(bones['Foot_' + sfx(s)]).addScaledVector(A.fwd, 0.12);
+        const toeOf = (s) => { const b = bones['ball_' + sfx(s).toLowerCase()]; return b ? wpos(b) : wpos(bones['Foot_' + sfx(s)]).addScaledVector(A.fwd, 0.12); };
+        const KICK_STYLE = { shadowKick: 'instep', kick_instep: 'instep', amputeeKick: 'instep', shadowPass: 'inside', crutchPass: 'inside', pass_outside: 'outside',
+          kick_chip: 'chip', pass_low: 'low', amputeeKick_dribble: 'low' };
+        const FLIGHT = { instep: { speed: 9, lift: 2.6, curve: 0 }, inside: { speed: 4.5, lift: 0, curve: 0 }, outside: { speed: 5, lift: 0.4, curve: 1.4 },
+          chip: { speed: 4.2, lift: 4.8, curve: 0 }, low: { speed: 8, lift: 0.6, curve: 0 } };
         const headOf = () => wpos(bones.Head).addScaledVector(A.up, 0.12).addScaledVector(A.fwd, 0.06);
         const chestOf = () => wpos(bones.Neck).addScaledVector(A.up, -0.18).addScaledVector(A.fwd, 0.16);
         const workSide = () => (S.who === 'crutches' || S.who === 'prosthesis') ? (S.side === 'L' ? 'R' : 'L') : null;
@@ -168,11 +171,24 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
           const fwdOf = (p) => p.dot(A.fwd), argmax = (fn) => smp.reduce((b, s) => (fn(s) > fn(b) ? s : b), smp[0]);
           const ev = Object.fromEntries(clipInfo.events.map(e => [e.name, (e.frame - 1) / Math.max(1, clipInfo.frames - 1)]));
           const plan = { mode, r, smp };
+          const sampleAt = (tt) => {   // the limbs at EXACTLY the contact time (the ball goes where the foot / hand / head really is then)
+            action.time = dur * tt; mixer.update(0); adaptBody();
+            const o = { hL: handOf('L'), hR: handOf('R'), fL: toeOf('L'), fR: toeOf('R'), aL: wpos(bones['Foot_' + sfx('L')]), aR: wpos(bones['Foot_' + sfx('R')]), head: headOf(), chest: chestOf() };
+            action.time = 0; mixer.update(0); return o;
+          };
           if (mode === 'kick') {   // the striking foot = the one that travels furthest forward
             const side = ['L', 'R'].reduce((b, s) => (Math.max(...smp.map(x => fwdOf(x['f' + s]))) - Math.min(...smp.map(x => fwdOf(x['f' + s]))) > Math.max(...smp.map(x => fwdOf(x['f' + b]))) - Math.min(...smp.map(x => fwdOf(x['f' + b]))) ? s : b), 'R');
             const c = argmax(x => fwdOf(x['f' + side]));
-            plan.hitT = ev.contact ?? c.t; plan.at = c['f' + side].clone().addScaledVector(A.fwd, r * 0.8).setY(r); plan.side = side;
-            plan.speed = /pass|Pass/.test(S.ex) ? 4 : 7; plan.lift = /pass|Pass/.test(S.ex) ? 0.2 : 2.2;
+            plan.hitT = ev.contact ?? c.t; plan.side = side;
+            const style = KICK_STYLE[S.ex] || (/pass|Pass/.test(S.ex) ? 'inside' : 'instep'), z = sampleAt(plan.hitT);
+            const toe = z['f' + side], ank = z['a' + side], med = side === 'R' ? A.left.clone() : A.left.clone().negate();
+            let at;   // the part of the foot that strikes
+            if (style === 'inside') at = ank.clone().lerp(toe, 0.5).addScaledVector(med, r + 0.04);
+            else if (style === 'outside') at = ank.clone().lerp(toe, 0.6).addScaledVector(med, -(r + 0.04));
+            else if (style === 'chip') at = toe.clone().addScaledVector(A.fwd, r * 0.7);
+            else at = ank.clone().lerp(toe, 0.7).addScaledVector(A.fwd, r * 0.9);   // instep / low: in front of the laces
+            plan.at = at.setY(r); plan.style = style;
+            const F = FLIGHT[style]; plan.speed = F.speed; plan.lift = F.lift; plan.curve = F.curve * (side === 'R' ? -1 : 1);
           } else if (mode === 'shoot' || mode === 'throw') {
             const side = 'R', top = argmax(x => x['h' + side].y);
             plan.hitT = top.t; plan.side = side; plan.speed = 4.5; plan.lift = 4.2;
@@ -185,7 +201,8 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
             const key = mode === 'head' ? 'head' : mode === 'chest' ? 'chest' : null;
             const c = key ? argmax(x => fwdOf(x[key]) + x[key].y * 0.2) : mode === 'receiveFoot' ? argmax(x => x.fR.y) : argmax(x => (x.hL.y + x.hR.y) / 2);
             plan.hitT = ev.peak ?? c.t;
-            plan.at = key ? c[key].clone().addScaledVector(A.fwd, r) : mode === 'receiveFoot' ? c.fR.clone().addScaledVector(A.fwd, r).setY(r) : c.hL.clone().add(c.hR).multiplyScalar(0.5).addScaledVector(A.fwd, r);
+            const z = sampleAt(plan.hitT);
+            plan.at = key ? z[key].clone().addScaledVector(A.fwd, r) : mode === 'receiveFoot' ? z.fR.clone().addScaledVector(A.fwd, r).setY(r) : z.hL.clone().add(z.hR).multiplyScalar(0.5).addScaledVector(A.fwd, r);
           } else if (mode === 'roll') {
             const c = argmax(x => fwdOf(x.hR)); plan.hitT = c.t; plan.side = 'R'; plan.speed = 3; plan.lift = 0;
           }
@@ -194,7 +211,7 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
 
         function crutchSegs() {
           if (!(S.who === 'crutches' && clipInfo && clipInfo.crutch)) return [];
-          return ['L', 'R'].map(s => { const h = handOf(s), e = wpos(bones['Forearm_' + sfx(s)]); return [h, h.clone().add(h.clone().sub(e).normalize().multiplyScalar(IDX.crutchLen || 0.78))]; });
+          return ['L', 'R'].map(s => { const h = handOf(s), e = wpos(bones['Forearm_' + sfx(s)]); return [h, h.clone().add(h.clone().sub(e).normalize().multiplyScalar(D.crutchLen || 0.78))]; });
         }
         function keepClear(p, r) {
           // never inside a crutch shaft, the wheelchair or the floor
@@ -228,7 +245,13 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
               p = toeOf(s).addScaledVector(A.fwd, 0.16).setY(r); break;
             }
             case 'shield': p = wpos(bones.Root).addScaledVector(A.fwd, 0.35).addScaledVector(A.left, -0.22).setY(r); break;
-            case 'kick': p = t < P.hitT ? P.at.clone() : flight(P.at, P.hitT, t, P.speed, P.lift, r); break;
+            case 'kick':
+              if (t < P.hitT) p = P.at.clone();
+              else {
+                p = flight(P.at, P.hitT, t, P.speed, P.lift, r);
+                if (P.curve) { const dt = (t - P.hitT) * clips[clipName].duration * 0.6 / Math.max(0.2, action.timeScale); p.addScaledVector(A.left, P.curve * dt * dt); }
+              }
+              break;
             case 'juggle': { const f = toeOf('R'); p = f.clone().setY(f.y + r + 0.5 * Math.abs(Math.cos(Math.PI * t))); break; }
             case 'handDribble': {
               const s = S.ex === 'crossover' ? (hL.y < hR.y ? 'L' : 'R') : 'R', h = handOf(s);

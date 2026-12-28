@@ -50,6 +50,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.1,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -86,6 +91,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -122,6 +132,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.2,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -158,6 +173,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.4,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -194,6 +214,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.8,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -230,6 +255,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.4,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -266,6 +296,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.6,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -302,6 +337,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.5,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -338,6 +378,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.5,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -374,6 +419,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 12.9,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -410,6 +460,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.0,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -446,6 +501,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.6,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -482,6 +542,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 18.8,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -514,6 +579,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -550,6 +620,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.1,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -586,6 +661,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 68.7,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -622,6 +702,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 3.7,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -658,6 +743,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 4.0,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -690,6 +780,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -730,6 +825,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 15.6,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -762,6 +862,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -798,6 +903,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.7,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -834,6 +944,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.9,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -874,6 +989,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 34.9,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -914,6 +1034,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 34.9,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -954,6 +1079,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 63.9,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -994,6 +1124,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 33.5,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1034,6 +1169,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 40.1,
+    "bone": "foot_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1070,6 +1210,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.6,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1087,8 +1232,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 61,
-   "period_s": 2.0,
+   "frames": 67,
+   "period_s": 2.2,
    "loop": false,
    "events": [
     {
@@ -1097,15 +1242,20 @@
     },
     {
      "name": "contact",
-     "frame": 30
+     "frame": 34
     },
     {
      "name": "rep_end",
-     "frame": 61
+     "frame": 67
     }
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 40.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1123,8 +1273,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 55,
-   "period_s": 1.8,
+   "frames": 61,
+   "period_s": 2.0,
    "loop": false,
    "events": [
     {
@@ -1133,15 +1283,20 @@
     },
     {
      "name": "contact",
-     "frame": 27
+     "frame": 31
     },
     {
      "name": "rep_end",
-     "frame": 55
+     "frame": 61
     }
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 31.3,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1174,6 +1329,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1210,6 +1370,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.3,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1246,6 +1411,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.9,
+    "bone": "pelvis",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1278,6 +1448,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1314,6 +1489,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.7,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1350,6 +1530,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.9,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1386,6 +1571,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.6,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1426,6 +1616,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.2,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1466,6 +1661,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1508,6 +1708,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1548,6 +1753,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1589,6 +1799,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.2,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1630,6 +1845,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.2,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1671,6 +1891,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.4,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1712,6 +1937,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 14.9,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1753,6 +1983,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.5,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1793,6 +2028,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 13.5,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1834,6 +2074,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 61.7,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1875,6 +2120,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 48.8,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1916,6 +2166,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 39.1,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1957,6 +2212,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.4,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -1998,6 +2258,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 19.6,
+    "bone": "pelvis",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2040,6 +2305,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.9,
+    "bone": "foot_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2081,6 +2351,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 4.4,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2121,6 +2396,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.3,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2162,6 +2442,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.0,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2203,6 +2488,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.7,
+    "bone": "clav_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2243,6 +2533,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 20.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2283,6 +2578,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.4,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2323,6 +2623,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.9,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2365,6 +2670,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.0,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2405,6 +2715,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.3,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2445,6 +2760,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.2,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2485,6 +2805,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2526,6 +2851,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 10.5,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2566,6 +2896,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.1,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2602,6 +2937,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2642,6 +2982,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.4,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2682,6 +3027,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 18.7,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2723,6 +3073,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 22.6,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2764,6 +3119,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.3,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2800,6 +3160,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2836,6 +3201,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2876,6 +3246,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 12.0,
+    "bone": "root",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2916,6 +3291,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.6,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2956,6 +3336,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.7,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -2996,6 +3381,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.7,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3036,6 +3426,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.1,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3076,6 +3471,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -3114,6 +3514,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.5,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3154,6 +3559,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.7,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3194,6 +3604,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.8,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3234,6 +3649,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 7.3,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3274,6 +3694,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.4,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3314,6 +3739,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.3,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3355,6 +3785,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.7,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3395,6 +3830,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.4,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3436,6 +3876,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 10.0,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3476,6 +3921,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 4.9,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3516,6 +3966,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 17.8,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3557,6 +4012,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.3,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3597,6 +4057,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.8,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3638,6 +4103,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.2,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3680,6 +4150,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 7.8,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3704,8 +4179,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 73,
-   "period_s": 2.4,
+   "frames": 97,
+   "period_s": 3.2,
    "loop": true,
    "events": [
     {
@@ -3714,15 +4189,20 @@
     },
     {
      "name": "peak",
-     "frame": 37
+     "frame": 49
     },
     {
      "name": "rep_end",
-     "frame": 73
+     "frame": 97
     }
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 15.6,
+    "bone": "root",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3746,8 +4226,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 61,
-   "period_s": 2.0,
+   "frames": 67,
+   "period_s": 2.2,
    "loop": false,
    "events": [
     {
@@ -3756,15 +4236,20 @@
     },
     {
      "name": "contact",
-     "frame": 30
+     "frame": 34
     },
     {
      "name": "rep_end",
-     "frame": 61
+     "frame": 67
     }
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 40.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3786,8 +4271,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 55,
-   "period_s": 1.8,
+   "frames": 61,
+   "period_s": 2.0,
    "loop": false,
    "events": [
     {
@@ -3796,20 +4281,115 @@
     },
     {
      "name": "contact",
-     "frame": 27
+     "frame": 31
     },
     {
      "name": "rep_end",
-     "frame": 55
+     "frame": 61
     }
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 34.5,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
    "prop": null,
    "new": false,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "pass",
+   "warmup": false
+  },
+  "EX_kick_chip": {
+   "key": "kick_chip",
+   "he": "צ'יפ / בעיטת קשת",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": null,
+   "support": "L",
+   "qa": {
+    "max_turn_deg": 33.9,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "new": true,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "kick",
+   "warmup": false
+  },
+  "EX_pass_low": {
+   "key": "pass_low",
+   "he": "פס נמוך (בעיטה נמוכה)",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": null,
+   "support": "L",
+   "qa": {
+    "max_turn_deg": 40.7,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "new": true,
    "sports": [
     "football"
    ],
@@ -3845,6 +4425,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 25.5,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3887,6 +4472,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 25.5,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3929,6 +4519,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 17.6,
+    "bone": "root",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -3971,6 +4566,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 44.2,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4012,6 +4612,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 20.2,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4054,6 +4659,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 19.4,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4095,6 +4705,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 30.7,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4137,6 +4752,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.5,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4179,6 +4799,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 32.4,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4220,6 +4845,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 32.4,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4261,6 +4891,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.3,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4302,6 +4937,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.7,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4343,6 +4983,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 23.2,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4384,6 +5029,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.8,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4425,6 +5075,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4466,6 +5121,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 12.9,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4507,6 +5167,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 22.9,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4548,6 +5213,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 27.2,
+    "bone": "root",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4589,6 +5259,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 25.2,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4630,6 +5305,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 13.2,
+    "bone": "root",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4671,6 +5351,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.2,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4711,6 +5396,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.4,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4751,6 +5441,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 31.0,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4792,6 +5487,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.6,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4832,6 +5532,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 34.4,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4873,6 +5578,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.5,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4915,6 +5625,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.6,
+    "bone": "foot_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4953,6 +5668,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -4994,6 +5714,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 14.8,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -5035,6 +5760,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 22.0,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5076,6 +5806,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 22.0,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5116,6 +5851,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 22.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5157,6 +5897,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 16.7,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5197,6 +5942,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 22.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5238,6 +5988,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 32.4,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5278,6 +6033,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 23.2,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5318,6 +6078,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.3,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5358,6 +6123,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 7.7,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5398,6 +6168,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5438,6 +6213,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 12.9,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5478,6 +6258,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 12.9,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5518,6 +6303,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 25.2,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5558,6 +6348,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.3,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5598,6 +6393,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.6,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5638,6 +6438,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 7.2,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5678,6 +6483,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.7,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5718,6 +6528,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 31.0,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5758,6 +6573,11 @@
    ],
    "variant": null,
    "support": null,
+   "qa": {
+    "max_turn_deg": 34.4,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -5788,7 +6608,7 @@
      "frame": 1
     },
     {
-     "name": "peak",
+     "name": "contact",
      "frame": 34
     },
     {
@@ -5798,6 +6618,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 40.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.007
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -5829,7 +6654,7 @@
      "frame": 1
     },
     {
-     "name": "peak",
+     "name": "contact",
      "frame": 25
     },
     {
@@ -5839,6 +6664,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 20.5,
+    "bone": "shin_R",
+    "tip_jump_m": 0.006
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -5880,6 +6710,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 40.0,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.157
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -5911,7 +6746,7 @@
      "frame": 1
     },
     {
-     "name": "peak",
+     "name": "contact",
      "frame": 28
     },
     {
@@ -5921,6 +6756,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 34.3,
+    "bone": "shin_R",
+    "tip_jump_m": 0.009
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -5958,6 +6798,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -5980,8 +6825,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 79,
-   "period_s": 2.6,
+   "frames": 109,
+   "period_s": 3.6,
    "loop": true,
    "events": [
     {
@@ -5990,15 +6835,20 @@
     },
     {
      "name": "peak",
-     "frame": 40
+     "frame": 55
     },
     {
      "name": "rep_end",
-     "frame": 79
+     "frame": 109
     }
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 14.5,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.13
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6021,8 +6871,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 67,
-   "period_s": 2.2,
+   "frames": 133,
+   "period_s": 4.4,
    "loop": true,
    "events": [
     {
@@ -6031,15 +6881,20 @@
     },
     {
      "name": "peak",
-     "frame": 34
+     "frame": 67
     },
     {
      "name": "rep_end",
-     "frame": 67
+     "frame": 133
     }
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 21.2,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.204
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6081,6 +6936,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 19.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.149
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6103,8 +6963,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 49,
-   "period_s": 1.6,
+   "frames": 55,
+   "period_s": 1.8,
    "loop": true,
    "events": [
     {
@@ -6113,15 +6973,20 @@
     },
     {
      "name": "peak",
-     "frame": 25
+     "frame": 28
     },
     {
      "name": "rep_end",
-     "frame": 49
+     "frame": 55
     }
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 3.3,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.013
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6163,6 +7028,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.01
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6204,6 +7074,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 13.6,
+    "bone": "torso",
+    "tip_jump_m": 0.005
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6245,6 +7120,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 2.6,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.006
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6286,6 +7166,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 1.6,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.039
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6327,6 +7212,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 1.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6368,6 +7258,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 4.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -6407,6 +7302,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 5.2,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6448,6 +7348,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 1.9,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6489,6 +7394,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 4.3,
+    "bone": "foot_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -6528,6 +7438,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 3.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6569,6 +7484,11 @@
    ],
    "variant": null,
    "support": "L",
+   "qa": {
+    "max_turn_deg": 1.4,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6610,6 +7530,11 @@
    ],
    "variant": null,
    "support": "R",
+   "qa": {
+    "max_turn_deg": 2.4,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6653,6 +7578,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.1,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -6692,6 +7622,11 @@
     "mirror": false
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.9,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.009
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -6731,6 +7666,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.9,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.009
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -6769,6 +7709,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.9,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6807,6 +7752,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -6845,6 +7795,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.6,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6883,6 +7838,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.2,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -6921,6 +7881,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.7,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -6959,6 +7924,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 5.4,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -6997,6 +7967,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.9,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7035,6 +8010,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.8,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -7073,6 +8053,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.2,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7111,6 +8096,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.4,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -7149,6 +8139,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7187,6 +8182,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.6,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -7225,6 +8225,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.3,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7263,6 +8268,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 6.5,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -7301,6 +8311,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 12.9,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -7339,6 +8354,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.0,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7377,6 +8397,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.3,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7415,6 +8440,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 18.8,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7453,6 +8483,11 @@
     "range": 0.5
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 12.6,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7491,6 +8526,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.5,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7529,6 +8569,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 68.7,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7567,6 +8612,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 3.7,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7605,6 +8655,11 @@
     "range": 0.5
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 3.7,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7644,6 +8699,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 3.7,
+    "bone": "shin_R",
+    "tip_jump_m": 0.01
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -7683,6 +8743,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 3.7,
+    "bone": "shin_L",
+    "tip_jump_m": 0.01
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -7721,6 +8786,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 4.0,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7759,6 +8829,11 @@
     "range": 0.5
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 4.0,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7798,6 +8873,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 4.0,
+    "bone": "shin_R",
+    "tip_jump_m": 0.01
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -7837,6 +8917,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 4.0,
+    "bone": "shin_L",
+    "tip_jump_m": 0.01
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -7871,6 +8956,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -7906,6 +8996,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -7941,6 +9036,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -7979,6 +9079,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.3,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8017,6 +9122,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.9,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8034,8 +9144,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 61,
-   "period_s": 2.0,
+   "frames": 67,
+   "period_s": 2.2,
    "loop": false,
    "events": [
     {
@@ -8044,17 +9154,22 @@
     },
     {
      "name": "contact",
-     "frame": 30
+     "frame": 34
     },
     {
      "name": "rep_end",
-     "frame": 61
+     "frame": 67
     }
    ],
    "variant": {
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 40.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8072,8 +9187,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 55,
-   "period_s": 1.8,
+   "frames": 61,
+   "period_s": 2.0,
    "loop": false,
    "events": [
     {
@@ -8082,17 +9197,22 @@
     },
     {
      "name": "contact",
-     "frame": 27
+     "frame": 31
     },
     {
      "name": "rep_end",
-     "frame": 55
+     "frame": 61
     }
    ],
    "variant": {
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 31.3,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8131,6 +9251,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.3,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8169,6 +9294,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.3,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8203,6 +9333,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8241,6 +9376,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.7,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8279,6 +9419,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.9,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8317,6 +9462,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.6,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8359,6 +9509,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.2,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8401,6 +9556,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8443,6 +9603,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8486,6 +9651,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 14.9,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8529,6 +9699,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 11.5,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8572,6 +9747,11 @@
     "mirror": false
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 3.0,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.031
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -8616,6 +9796,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 3.0,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.031
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -8659,6 +9844,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 4.4,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8702,6 +9892,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 9.2,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.046
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -8745,6 +9940,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 9.2,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.046
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -8787,6 +9987,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.7,
+    "bone": "clav_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8829,6 +10034,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 20.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8871,6 +10081,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.4,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8913,6 +10128,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.4,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -8955,6 +10175,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.8,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -8997,6 +10222,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.7,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9039,6 +10269,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.4,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9081,6 +10316,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.7,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -9123,6 +10363,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.1,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9165,6 +10410,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.6,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9207,6 +10457,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.1,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -9249,6 +10504,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -9289,6 +10549,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.2,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -9329,6 +10594,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 0.2,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9371,6 +10641,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.7,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9413,6 +10688,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.8,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9455,6 +10735,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.8,
+    "bone": "forearm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -9497,6 +10782,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 7.3,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9539,6 +10829,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.7,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9581,6 +10876,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 7.3,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -9623,6 +10923,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.4,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9665,6 +10970,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.2,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9707,6 +11017,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 3.1,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9750,6 +11065,11 @@
     "range": 0.5
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 2.4,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9792,6 +11112,11 @@
     "seated": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.7,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -9834,6 +11159,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 10.0,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -9877,6 +11207,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -9920,6 +11255,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -9962,6 +11302,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 4.9,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10005,6 +11350,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -10048,6 +11398,11 @@
     "mirror": false
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -10069,8 +11424,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 61,
-   "period_s": 2.0,
+   "frames": 67,
+   "period_s": 2.2,
    "loop": false,
    "events": [
     {
@@ -10079,17 +11434,22 @@
     },
     {
      "name": "contact",
-     "frame": 30
+     "frame": 34
     },
     {
      "name": "rep_end",
-     "frame": 61
+     "frame": 67
     }
    ],
    "variant": {
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 40.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10111,8 +11471,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 55,
-   "period_s": 1.8,
+   "frames": 61,
+   "period_s": 2.0,
    "loop": false,
    "events": [
     {
@@ -10121,22 +11481,121 @@
     },
     {
      "name": "contact",
-     "frame": 27
+     "frame": 31
     },
     {
      "name": "rep_end",
-     "frame": 55
+     "frame": 61
     }
    ],
    "variant": {
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 34.5,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
    "prop": null,
    "new": false,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "pass",
+   "warmup": false
+  },
+  "EX_kick_chip__mirror": {
+   "key": "kick_chip",
+   "he": "צ'יפ / בעיטת קשת",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 67,
+   "period_s": 2.2,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 34
+    },
+    {
+     "name": "rep_end",
+     "frame": 67
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R",
+   "qa": {
+    "max_turn_deg": 33.9,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "new": true,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": "kick",
+   "warmup": false
+  },
+  "EX_pass_low__mirror": {
+   "key": "pass_low",
+   "he": "פס נמוך (בעיטה נמוכה)",
+   "kind": "strike",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 61,
+   "period_s": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "contact",
+     "frame": 31
+    },
+    {
+     "name": "rep_end",
+     "frame": 61
+    }
+   ],
+   "variant": {
+    "mirror": true
+   },
+   "support": "R",
+   "qa": {
+    "max_turn_deg": 40.7,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
+   "crutch": false,
+   "seated": false,
+   "stump": null,
+   "prop": null,
+   "new": true,
    "sports": [
     "football"
    ],
@@ -10174,6 +11633,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 25.5,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10218,6 +11682,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 25.5,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10262,6 +11731,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 32.4,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10305,6 +11779,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 32.4,
+    "bone": "forearm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10348,6 +11827,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 23.2,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10391,6 +11875,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 25.2,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10434,6 +11923,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 4.2,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10476,6 +11970,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 8.4,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10518,6 +12017,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 31.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10561,6 +12065,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 1.6,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10603,6 +12112,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 34.4,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -10646,6 +12160,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 9.3,
+    "bone": "torso",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -10688,6 +12207,11 @@
     "mirror": true
    },
    "support": null,
+   "qa": {
+    "max_turn_deg": 31.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -10718,7 +12242,7 @@
      "frame": 1
     },
     {
-     "name": "peak",
+     "name": "contact",
      "frame": 34
     },
     {
@@ -10730,6 +12254,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 40.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.007
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -10761,7 +12290,7 @@
      "frame": 1
     },
     {
-     "name": "peak",
+     "name": "contact",
      "frame": 25
     },
     {
@@ -10773,6 +12302,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 20.5,
+    "bone": "shin_L",
+    "tip_jump_m": 0.006
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -10816,6 +12350,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 40.0,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.157
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -10847,7 +12386,7 @@
      "frame": 1
     },
     {
-     "name": "peak",
+     "name": "contact",
      "frame": 28
     },
     {
@@ -10859,6 +12398,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 34.3,
+    "bone": "shin_L",
+    "tip_jump_m": 0.009
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -10898,6 +12442,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.0
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -10920,8 +12469,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 79,
-   "period_s": 2.6,
+   "frames": 109,
+   "period_s": 3.6,
    "loop": true,
    "events": [
     {
@@ -10930,17 +12479,22 @@
     },
     {
      "name": "peak",
-     "frame": 40
+     "frame": 55
     },
     {
      "name": "rep_end",
-     "frame": 79
+     "frame": 109
     }
    ],
    "variant": {
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 14.5,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.13
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -10963,8 +12517,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 67,
-   "period_s": 2.2,
+   "frames": 133,
+   "period_s": 4.4,
    "loop": true,
    "events": [
     {
@@ -10973,17 +12527,22 @@
     },
     {
      "name": "peak",
-     "frame": 34
+     "frame": 67
     },
     {
      "name": "rep_end",
-     "frame": 67
+     "frame": 133
     }
    ],
    "variant": {
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 21.2,
+    "bone": "upperarm_R",
+    "tip_jump_m": 0.204
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11027,6 +12586,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 19.0,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.149
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11049,8 +12613,8 @@
    "group": "sport",
    "in_app": true,
    "fps": 30,
-   "frames": 49,
-   "period_s": 1.6,
+   "frames": 55,
+   "period_s": 1.8,
    "loop": true,
    "events": [
     {
@@ -11059,17 +12623,22 @@
     },
     {
      "name": "peak",
-     "frame": 25
+     "frame": 28
     },
     {
      "name": "rep_end",
-     "frame": 49
+     "frame": 55
     }
    ],
    "variant": {
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 3.3,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.013
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11113,6 +12682,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.0,
+    "bone": "",
+    "tip_jump_m": 0.01
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11156,6 +12730,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 13.6,
+    "bone": "torso",
+    "tip_jump_m": 0.005
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11199,6 +12778,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 2.6,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.006
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11242,6 +12826,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 1.6,
+    "bone": "upperarm_L",
+    "tip_jump_m": 0.039
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11285,6 +12874,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 1.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11328,6 +12922,11 @@
     "range": 0.5
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.7,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11371,6 +12970,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 4.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -11412,6 +13016,11 @@
     "range": 0.5
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 2.2,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -11453,6 +13062,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 5.2,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11496,6 +13110,11 @@
     "range": 0.5
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 2.6,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11539,6 +13158,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 1.9,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11582,6 +13206,11 @@
     "range": 0.5
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 0.9,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11625,6 +13254,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 4.3,
+    "bone": "foot_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": true,
    "stump": null,
@@ -11666,6 +13300,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 3.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11709,6 +13348,11 @@
     "range": 0.5
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 1.7,
+    "bone": "shin_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11753,6 +13397,11 @@
     "mirror": false
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 3.4,
+    "bone": "shin_R",
+    "tip_jump_m": 0.027
+   },
    "crutch": true,
    "seated": false,
    "stump": "L",
@@ -11797,6 +13446,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 3.4,
+    "bone": "shin_L",
+    "tip_jump_m": 0.027
+   },
    "crutch": true,
    "seated": false,
    "stump": "R",
@@ -11840,6 +13494,11 @@
     "mirror": true
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 1.4,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11883,6 +13542,11 @@
     "range": 0.5
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 0.7,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11926,6 +13590,11 @@
     "mirror": true
    },
    "support": "L",
+   "qa": {
+    "max_turn_deg": 2.4,
+    "bone": "thigh_L",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
@@ -11969,6 +13638,11 @@
     "range": 0.5
    },
    "support": "R",
+   "qa": {
+    "max_turn_deg": 1.2,
+    "bone": "thigh_R",
+    "tip_jump_m": 0.0
+   },
    "crutch": false,
    "seated": false,
    "stump": null,
