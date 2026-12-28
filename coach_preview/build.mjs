@@ -80,4 +80,15 @@ const page = readFileSync(join(here, 'page.html'), 'utf8')
 writeFileSync(join(here, 'index.html'), page);
 // the model as base64 text — artifact pages serve no .glb (the page decodes it)
 writeFileSync(join(here, 'coach.glb.txt'), readFileSync(join(here, 'coach.glb')).toString('base64'));
+// the app's clip index (coach3d branch): which clip each exercise / name / warm-up move plays — written next to the app's code
+if (process.env.COACH_INDEX_OUT) {
+  const MOVES = { arm_circles: 'armCircles', single_arm_circle: 'singleArmCircle', twist: 'trunkRotation', side_steps: 'lateralShuffle', single_knee: 'kneeLiftMarch',
+    high_knees: 'highKnees', kick: 'shadowKick', punches: 'punches', chest_pass: 'shadowChestPass', idle: 'idle' };
+  const PROFILE = { footballKick: 'shadowKick' };
+  const idx = { fps: ev.fps, sides: ev.sides, axes: ev.axes, clips: Object.fromEntries(Object.entries(clips).map(([k, c]) => [k, { kind: c.kind, frames: c.frames, events: c.events, support: c.support, crutch: c.crutch, seated: c.seated, stump: c.stump }])),
+    exercises: Object.fromEntries(Object.entries(exercises).map(([k, e]) => [k, { sports: e.sports, needs: e.needs, seated: e.seated, crutch: e.crutch, prop: e.prop }])),
+    nameClip: NAME_CLIP, cueAlias: CUE_ALIAS, moves: MOVES, profiles: PROFILE };
+  writeFileSync(process.env.COACH_INDEX_OUT, JSON.stringify(idx));
+  console.log('clip index →', process.env.COACH_INDEX_OUT);
+}
 console.log('coach preview:', Object.keys(exercises).length, 'exercises,', Object.keys(clips).length, 'clips,', names.length, 'app names,', missing.length, 'without a clip', missing.map(n => n.name + '/' + n.cue).join(', '));

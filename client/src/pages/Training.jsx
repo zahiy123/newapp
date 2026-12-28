@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCamera } from '../hooks/useCamera';
@@ -14,6 +14,10 @@ import { planWarmUp, needsBallQuestion } from '../engine/warmupPlanner';
 import { getLimbProfile, trainingLimbs } from '../engine/limbProfile';
 import WarmupGhostPanel from '../components/WarmupGhostPanel';
 import GhostOverlay from '../components/GhostOverlay';
+import { coach3dEnabled } from '../engine/coach3d/flag';
+import { clipFor } from '../engine/coach3d/clipFor';
+// the 3D coach — a candidate behind a flag (OFF by default); three.js loads only when it is shown
+const Coach3DPanel = lazy(() => import('../components/Coach3DPanel'));
 import ExecutionHud from '../components/ExecutionHud';
 import { viewPromptText } from '../engine/training/viewPrompts';
 import { useExpertExecution, buildExecutionProfile } from '../hooks/training/useExpertExecution';
@@ -1039,6 +1043,18 @@ export default function Training() {
     // never no Ghost: an exercise without its own demonstration still gets a standing guide figure
     return spec || (currentExercise ? { move: 'idle' } : null);
   }, [demoGhostPhase, demoProfile, exerciseCueKey, currentExercise?.catalogId, currentExercise?.sideSwitch, currentExercise?.splitMode, splitHalf, limbProfile]);
+  // the 3D coach (flag, OFF by default): the clip for this exercise and this trainee, or null → the Ghost
+  const coach3dOn = useMemo(() => coach3dEnabled(), []);
+  const [coach3dFailed, setCoach3dFailed] = useState(false);
+  const coachPick = useMemo(() => {
+    if (!coach3dOn || coach3dFailed || !currentExercise || currentExercise.manual) return null;
+    return clipFor({ catalogId: currentExercise.catalogId, cueKey: exerciseCueKey, name: currentExercise.name }, limbProfile);
+  }, [coach3dOn, coach3dFailed, currentExercise?.catalogId, currentExercise?.name, currentExercise?.manual, exerciseCueKey, limbProfile]);
+  const coachWarmPick = useMemo(() => {
+    if (!coach3dOn || coach3dFailed || !ghostSpec) return null;
+    return clipFor({ move: ghostSpec.move || null, catalogId: ghostSpec.catalogId || null }, limbProfile);
+  }, [coach3dOn, coach3dFailed, ghostSpec, limbProfile]);
+  const onCoach3dError = useCallback((e) => { console.warn('[coach3d] → the Ghost', e); setCoach3dFailed(true); }, []);
   // before the warm-up, the opening screen previews the first warm-up move
   const demoSpecShown = idlePreview && !warmUpDone && currentIdx === 0 && warmUpExercises[0]?.ghost
     ? warmUpExercises[0].ghost : demoGhostSpec;
@@ -3973,8 +3989,9 @@ export default function Training() {
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full object-contain" style={{ transform: 'scaleX(-1)', visibility: phase === PHASE.RESTING || phase === PHASE.EXERCISE_DONE ? 'hidden' : 'visible' }} />
 
         {/* Warm-up demo figure (Ghost): own canvas, always visible, not stretched, not covered by the banner */}
-        {phase === PHASE.WARM_UP && warmUpGhostOn && ghostSpec && !overlayActive && (
-          <WarmupGhostPanel spec={ghostSpec} limbProfile={limbProfile} isHe={isHe} />
+        {phase === PHASE.WARM_UP && warmUpGhostOn && ghostSpec && !overlayActive && (coachWarmPick
+          ? <Suspense fallback={null}><Coach3DPanel pick={coachWarmPick} isHe={isHe} onError={onCoach3dError} /></Suspense>
+          : <WarmupGhostPanel spec={ghostSpec} limbProfile={limbProfile} isHe={isHe} />
         )}
         {/* Full-size Ghost overlay on the body (opt-in; falls back to the panel on any error) */}
         {phase === PHASE.WARM_UP && warmUpGhostOn && ghostSpec && overlayActive && (
@@ -3989,8 +4006,11 @@ export default function Training() {
         {/* Exercise Ghost generated from the Expert Execution Profile (Stage 3.1): shown from the
             briefing (top, above the instructions card) through calibration and the exercise —
             the panel, or the full overlay on the body for standing exercises */}
-        {demoGhostPhase && showDemoGhost && !demoOnBody && phase !== PHASE.RESTING && (
-          <WarmupGhostPanel
+        {demoGhostPhase && showDemoGhost && !demoOnBody && phase !== PHASE.RESTING && (coachPick && demoSpecShown === demoGhostSpec
+          ? <Suspense fallback={null}><Coach3DPanel pick={coachPick} isHe={isHe} onError={onCoach3dError}
+              placement={phase === PHASE.BRIEFING || phase === PHASE.CHECKING_EQUIPMENT ? 'top' : 'middle'}
+              size={demoLarge ? 'large' : 'small'} label={demoLabel} /></Suspense>
+          : <WarmupGhostPanel
             spec={demoSpecShown} limbProfile={limbProfile} isHe={isHe}
             placement={phase === PHASE.BRIEFING || phase === PHASE.CHECKING_EQUIPMENT || phase === PHASE.RESTING ? 'top' : 'middle'}
             size={demoLarge ? 'large' : 'small'}
