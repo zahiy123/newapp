@@ -48,6 +48,12 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
         const D = { exercises: IDX.exercises };
         const S = { ex: null, who: 'regular', side: null };
         const bones = {}, rest = {}, meshes = {}, clips = {};
+        model.traverse(o => {
+        if (o.isMesh && o.material && o.material.isMeshStandardMaterial) {   // MPFB exports every material as BLEND → sorting garbage
+          const cut = /short0|hair|eyebrow|eyelash/i.test(o.name);
+          o.material.transparent = false; o.material.depthWrite = true; o.material.alphaTest = cut ? 0.5 : 0; o.material.needsUpdate = true;
+        }
+        });
         model.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh || /^Coach_Crutch_[LR]$/.test(o.name)) meshes[o.name] = o; if (/^Coach_HipBall_/.test(o.name)) o.visible = false; });
         model.updateMatrixWorld(true);
         for (const [n, b] of Object.entries(bones)) rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), worldQ: b.getWorldQuaternion(new THREE.Quaternion()) };
@@ -66,13 +72,33 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
           const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.45, 0.04), m); back.position.set(0, 0.72, -0.17); chair.add(back);
           for (const x of [-0.29, 0.29]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 12, 48), metal); w.rotation.y = Math.PI / 2; w.position.set(x, 0.3, -0.02); chair.add(w); }
           chair.visible = false; scene.add(chair); }
+        const prosMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: .75, roughness: .3 });
+        const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 12), prosMat); pylon.visible = false; scene.add(pylon);
+        const socketCup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0x3a4250, roughness: .6 })); socketCup.visible = false; scene.add(socketCup);
+        const pFoot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.24), new THREE.MeshStandardMaterial({ color: 0x2b3140, roughness: .7 })); pFoot.visible = false; scene.add(pFoot);
+        function prosthesis(side) {   // the leg is already a stump; the pylon goes from the stump end to the real ankle (measured before the stump)
+          const on = !!side; pylon.visible = socketCup.visible = pFoot.visible = on; if (!on) return;
+          const b = sfx(side), ankle = prosAnkle, end = bones['Foot_' + b].getWorldPosition(new THREE.Vector3());
+          const up = new THREE.Vector3(0, 1, 0), dir = end.clone().sub(ankle), len = dir.length();
+          pylon.position.copy(end).add(ankle).multiplyScalar(0.5); pylon.scale.set(1, len, 1); pylon.quaternion.setFromUnitVectors(up, dir.normalize());
+          socketCup.position.copy(end); socketCup.quaternion.copy(pylon.quaternion);
+          const yawQ = bones.Root.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Root.worldQ.clone().invert());
+          pFoot.position.copy(ankle).addScaledVector(A.fwd.clone().applyQuaternion(yawQ), 0.06).setY(Math.max(0.025, ankle.y - 0.04));
+          pFoot.rotation.set(0, Math.atan2(A.fwd.x, A.fwd.z) + new THREE.Euler().setFromQuaternion(yawQ, 'YXZ').y, 0);
+        }
+        let prosAnkle = new THREE.Vector3();
         let action = null, clipName = '', clipInfo = null;
         const setTint = (names, mat) => { for (const n of names) { const m = meshes[n]; if (!m) continue; m.userData.orig = m.userData.orig || m.material; m.material = mat || m.userData.orig; } };
         function adaptBody() {
-          for (const s of ['L', 'R']) { const b = sfx(s); bones['Shin_' + b].scale.set(1, 1, 1); bones['Foot_' + b].scale.set(1, 1, 1); bones['Forearm_' + b].scale.set(1, 1, 1); }
-          if (S.who === 'crutches') { const b = sfx(S.side); bones['Shin_' + b].scale.setComponent(rest['Shin_' + b].axis, 0.4); bones['Foot_' + b].scale.setScalar(0.001); }
-          if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); }
+          for (const s of ['L', 'R']) { const b = sfx(s); bones['Shin_' + b].scale.set(1, 1, 1); bones['Foot_' + b].scale.set(1, 1, 1); bones['Forearm_' + b].scale.set(1, 1, 1); if (bones['Hand_' + b]) bones['Hand_' + b].scale.set(1, 1, 1); }
+          if (S.who === 'crutches' || S.who === 'prosthesis') {
+            const b = sfx(S.side);
+            if (S.who === 'prosthesis') { model.updateMatrixWorld(true); prosAnkle = bones['Foot_' + b].getWorldPosition(new THREE.Vector3()); }
+            bones['Shin_' + b].scale.setComponent(rest['Shin_' + b].axis, 0.45); bones['Foot_' + b].scale.setScalar(0.001);
+          }
+          if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); if (bones['Hand_' + b]) bones['Hand_' + b].scale.setScalar(0.001); }
           model.updateMatrixWorld(true);
+          prosthesis(S.who === 'prosthesis' ? S.side : null);
           if (chair.visible) {
             const r = bones.Root, p = r.getWorldPosition(new THREE.Vector3());
             const q = r.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Root.worldQ.clone().invert());
@@ -168,7 +194,7 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
 
         function crutchSegs() {
           if (!(S.who === 'crutches' && clipInfo && clipInfo.crutch)) return [];
-          return ['L', 'R'].map(s => { const h = handOf(s), e = wpos(bones['Forearm_' + sfx(s)]); return [h, h.clone().add(h.clone().sub(e).normalize().multiplyScalar(0.78))]; });
+          return ['L', 'R'].map(s => { const h = handOf(s), e = wpos(bones['Forearm_' + sfx(s)]); return [h, h.clone().add(h.clone().sub(e).normalize().multiplyScalar(IDX.crutchLen || 0.78))]; });
         }
         function keepClear(p, r) {
           // never inside a crutch shaft, the wheelchair or the floor
@@ -243,6 +269,7 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
           const bx = new THREE.Box3(), v = new THREE.Vector3(), dur = clips[clipName].duration;
           for (let k = 0; k <= 6; k++) { action.time = dur * k / 6; mixer.update(0); adaptBody(); for (const b of Object.values(bones)) bx.expandByPoint(b.getWorldPosition(v)); }
           action.time = 0; mixer.update(0);
+          bx.max.y += 0.22; bx.expandByScalar(0.05);   // the head / hair / hands past the bones
           const c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3());
           const r = Math.max(sz.y * 0.6, sz.z * 0.6, sz.x * 0.55, 0.7) + 0.15;
           const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.05 / Math.max(camera.aspect, .5) : 0.95);

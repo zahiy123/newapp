@@ -73,7 +73,7 @@ const names = table.map(r => {
 });
 const missing = names.filter(n => !n.clip);
 const sports = Object.values(SPORT_LIBRARY).map(s => ({ id: s.id, he: s.name.he, tempo: s.tempoScale || 1, family: s.family }));
-const data = { fps: ev.fps, sides: ev.sides, axes: ev.axes, exercises, clips, names, sports };
+const data = { fps: ev.fps, sides: ev.sides, axes: ev.axes, crutchLen: ev.crutch_len || 0.78, exercises, clips, names, sports };
 const page = readFileSync(join(here, 'page.html'), 'utf8')
   .replace('__DATA__', () => JSON.stringify(data))
   .replace('__FITS__', () => patternFitsBody.toString());
@@ -85,7 +85,7 @@ if (process.env.COACH_INDEX_OUT) {
   const MOVES = { arm_circles: 'armCircles', single_arm_circle: 'singleArmCircle', twist: 'trunkRotation', side_steps: 'lateralShuffle', single_knee: 'kneeLiftMarch',
     high_knees: 'highKnees', kick: 'shadowKick', punches: 'punches', chest_pass: 'shadowChestPass', idle: 'idle' };
   const PROFILE = { footballKick: 'shadowKick' };
-  const idx = { fps: ev.fps, sides: ev.sides, axes: ev.axes, clips: Object.fromEntries(Object.entries(clips).map(([k, c]) => [k, { kind: c.kind, frames: c.frames, events: c.events, support: c.support, crutch: c.crutch, seated: c.seated, stump: c.stump }])),
+  const idx = { fps: ev.fps, sides: ev.sides, axes: ev.axes, crutchLen: ev.crutch_len || 0.78, clips: Object.fromEntries(Object.entries(clips).map(([k, c]) => [k, { kind: c.kind, frames: c.frames, events: c.events, support: c.support, crutch: c.crutch, seated: c.seated, stump: c.stump }])),
     exercises: Object.fromEntries(Object.entries(exercises).map(([k, e]) => [k, { sports: e.sports, needs: e.needs, seated: e.seated, crutch: e.crutch, prop: e.prop }])),
     nameClip: NAME_CLIP, cueAlias: CUE_ALIAS, moves: MOVES, profiles: PROFILE };
   writeFileSync(process.env.COACH_INDEX_OUT, JSON.stringify(idx));

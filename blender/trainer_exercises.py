@@ -686,8 +686,21 @@ def pbone(rig, role):
     return pb
 
 FRAME = {}   # the body's anatomical axes in armature space: left / back / up
+NEUTRAL = {}  # role → the local pre-rotation that brings an A / T rest pose to the hanging neutral
+NEUTRAL_W = {}  # role → that rotation in armature space (the children's anatomical axes are expressed in the NEUTRAL frame)
+
+def _carried_by(rig, name):
+    """The armature-space neutral rotation of the nearest corrected ancestor (an A-pose upper arm carries the forearm)."""
+    inv = {v: k for k, v in BONES.items()}
+    b = rig.data.bones[name].parent
+    while b is not None:
+        role = inv.get(b.name)
+        if role in NEUTRAL_W: return NEUTRAL_W[role]
+        b = b.parent
+    return None
 
 def calibrate(rig):
+    global CRUTCH_LEN
     """Measure the body's axes from the rest pose (no assumptions about the export axes)."""
     B = rig.data.bones
     BONES.clear(); BONES.update(BONES_RAW)
@@ -695,6 +708,9 @@ def calibrate(rig):
     upv = Vector((0, 0, 1))
     if head("pelvis") and head("head"):
         upv = (head("head") - head("pelvis")).normalized()
+        j = max(range(3), key=lambda k: abs(upv[k]))          # a slightly leaning rest pose → the rig's vertical
+        if abs(upv[j]) > 0.97:
+            sg = 1.0 if upv[j] > 0 else -1.0; upv = Vector((0.0, 0.0, 0.0)); upv[j] = sg
     # forward = where the FACE looks (from the middle of the head bone to the nose, horizontal)
     fwd, src = None, ""
     nose = bpy.data.objects.get(FACE_OBJECT) if FACE_OBJECT else None
@@ -724,9 +740,27 @@ def calibrate(rig):
         if (fb.tail_local - fb.head_local).dot(fwd) < 0:
             print("  note: the foot bones point to the heel — harmless, every motion is computed on the body's axes")
     FRAME.update(pitch=left, roll=back, yaw=upv, forward=fwd, swap=swap, facing=src)
+    # every DOF assumes the arms HANG at rest; an A / T rest pose (MPFB: ~45°) → a neutral pre-rotation per upper arm
+    NEUTRAL.clear(); NEUTRAL_W.clear()
+    for S in ("L", "R"):
+        b = B.get(BONES.get(f"upperarm_{S}", ""))
+        if not b: continue
+        d = (b.tail_local - b.head_local).normalized()
+        side = left if S == "L" else -left
+        t = (-upv * math.cos(math.radians(5)) + side * math.sin(math.radians(5))).normalized()
+        ang = math.degrees(d.angle(t))
+        if ang > 10:
+            qa = d.rotation_difference(t); Rq = b.matrix_local.to_3x3().to_quaternion()
+            NEUTRAL[f"upperarm_{S}"] = Rq.inverted() @ qa @ Rq
+            NEUTRAL_W[f"upperarm_{S}"] = qa            # the same, in armature space — the bones below it are carried by it
+            print(f"  neutral: {b.name} rests {ang:.0f}° away from hanging → pre-rotated")
     floor = min((B[BONES[r]].tail_local.z, B[BONES[r]].head_local.z) for r in ("foot_L", "foot_R") if BONES.get(r) in B)
     FRAME["floor"] = min(floor)
     FRAME["unit"] = (B[BONES["thigh_L"]].length / 0.9) if BONES.get("thigh_L") in B else 0.456   # app body unit
+    ua, fa = B.get(BONES.get("upperarm_L", "")), B.get(BONES.get("forearm_L", ""))
+    if ua and fa:
+        CRUTCH_LEN = round(ua.head_local.dot(upv) - ua.length - fa.length - FRAME["floor"] + 0.11, 3)   # + the reach: tips planted forward / out, the elbow a little bent
+        print(f"  crutch length for this body: {CRUTCH_LEN} m (the hanging wrist to the floor)")
     if PRINT_BONES:
         print("\n=== axis map (anatomical axis → each bone's local axis) ===")
         print(f"  facing from {src}: forward={tuple(round(v, 3) for v in fwd)}  left={tuple(round(v, 3) for v in left)}  up={tuple(round(v, 3) for v in upv)}")
@@ -793,11 +827,15 @@ def apply_dofs(rig, d, prev_eulers, ex_key):
         if pb is None:
             continue
         R = rig.data.bones[pb.name].matrix_local.to_3x3().transposed()
+        carry = _carried_by(rig, pb.name)          # under a corrected bone: the axes as in the neutral pose
         q = Quaternion()
-        for plane in ("twist", "pitch", "roll", "yaw"):        # own-axis twist first, then flex, abduction, turn
+        for plane in ("twist", "neutral", "pitch", "roll", "yaw"):   # own-axis twist, the rest → neutral, then flex, abduction, turn
+            if plane == "neutral":
+                if role in NEUTRAL: q = NEUTRAL[role] @ q
+                continue
             for p, deg in rot.get(role, []):
                 if p == plane:
-                    axis = Vector((0, 1, 0)) if plane == "twist" else R @ FRAME[plane]
+                    axis = Vector((0, 1, 0)) if plane == "twist" else R @ ((carry.inverted() @ FRAME[plane]) if carry else FRAME[plane])
                     q = Quaternion(axis, math.radians(deg)) @ q
         e = q.to_euler("XYZ", prev_eulers[role]) if role in prev_eulers else q.to_euler("XYZ")
         pb.rotation_euler = e
@@ -829,11 +867,12 @@ def no_sink(rig, keep_floor=True):
     """The final safety pass: no body point under the floor (the whole body lifts to it)."""
     bpy.context.view_layer.update()
     zs = []
-    for role in BONES:
-        if role == "root": continue
-        pb = pbone(rig, role)
-        if pb is None: continue
-        zs += [pb.head.z, pb.tail.z] if not role.startswith("foot") else [pb.head.z, pb.tail.z, _toe(rig, pb).z]
+    for pb in rig.pose.bones:
+        if pb.name == BONES.get("root") or pb.name.startswith("Socket_"): continue
+        zs += [pb.head.z, pb.tail.z]
+    for s in ("L", "R"):
+        pb = pbone(rig, f"foot_{s}")
+        if pb: zs.append(_toe(rig, pb).z)
     if not zs: return
     dz = FRAME["floor"] - 0.005 - min(zs)
     if dz > 0:
@@ -928,6 +967,7 @@ def solve_pose(rig, ex_key, ex, d, prev):
 # 9b. Extra solvers (12-27 round 3): seated, crutches as a rigid part of the forearm (arm IK so the
 #     tips land where the motion says), quadruped / side-lying levelling, per-foot floor heights.
 # ---------------------------------------------------------------------------------------------
+DEBUG_IK = False
 SEAT_H = 0.50            # hip-joint height when seated (wheelchair / chair)
 CRUTCH_LEN = 0.78        # hand (wrist) → crutch tip, along the forearm line (forearm crutches)
 CRUTCH_SPREAD = 0.30     # crutch tips: sideways from the hip centre (+ the motion's "out")
@@ -978,8 +1018,33 @@ def crutch_ik(rig, d, prev, ex_key, tips):
         d[f"shoulder_flex_{side}"] = (phi - al) + tau
         d[f"shoulder_abd_{side}"] = max(-10, min(45, abd))
         d[f"elbow_flex_{side}"] = 180 - K
+        d[f"_target_{side}"] = T
     apply_dofs(rig, d, prev, ex_key)
     _set_root_loc(rig, keep)
+    # refine on the REAL tip (the forearm line from the wrist): Gauss–Newton on (flex, abduction, elbow), 4 steps
+    def tip(side):
+        bpy.context.view_layer.update()
+        f = pbone(rig, f"forearm_{side}"); return f.tail + (f.tail - f.head).normalized() * CRUTCH_LEN
+    for side in tips:
+        T = d.pop(f"_target_{side}"); keys = [f"shoulder_flex_{side}", f"shoulder_abd_{side}", f"elbow_flex_{side}"]
+        for it in range(10):
+            p0 = tip(side); err = T - p0
+            if DEBUG_IK: print('   ik', side, it, round(err.length, 3), [round(d[k], 1) for k in keys])
+            if err.length < 0.01: break
+            J = []
+            for k in keys:
+                d[k] += 2.0; apply_dofs(rig, d, prev, ex_key); _set_root_loc(rig, keep)
+                J.append((tip(side) - p0) / 2.0); d[k] -= 2.0
+            apply_dofs(rig, d, prev, ex_key); _set_root_loc(rig, keep)
+            # least squares: (JᵀJ + λI) Δ = Jᵀ err
+            import mathutils
+            A = mathutils.Matrix([[J[i].dot(J[j]) + (1e-5 if i == j else 0) for j in range(3)] for i in range(3)])
+            g = mathutils.Vector([J[i].dot(err) for i in range(3)])
+            try: delta = A.inverted() @ g
+            except ValueError: break
+            for i, k in enumerate(keys):
+                lo, hi = safe_range(k); d[k] = max(lo, min(hi, d[k] + max(-25, min(25, delta[i]))))
+            apply_dofs(rig, d, prev, ex_key); _set_root_loc(rig, keep)
 
 def _level(rig, d, prev, ex_key, a, b, lo, hi, plane="root_pitch"):
     """Turn the whole body (root pitch or roll) until points a and b are at the same height (quadruped, side plank)."""
@@ -1415,6 +1480,7 @@ def export_glb(rig, path, meta):
                 export_force_sampling=True, export_frame_step=1, export_anim_slide_to_zero=True,
                 export_optimize_animation_size=True, export_reset_pose_bones=True, export_def_bones=False,
                 export_extras=True, export_skins=True, export_yup=True, use_selection=False, export_apply=True,
+                export_image_format="WEBP", export_image_quality=80,   # PNG textures were 90% of the file; WebP keeps the alpha (hair / brows)
                 export_anim_single_armature=True, export_bake_animation=False)
     args = {k: v for k, v in want.items() if k in props}
     dropped = sorted(set(want) - set(args))
@@ -1441,12 +1507,21 @@ def export_glb(rig, path, meta):
         for o in hidden:
             o.hide_set(True)
     print(f"  GLB → {path}")
+    try:   # the constant-at-rest channels out (the exporter writes TRS for every node of every clip): same poses, ~1/3 the size
+        import importlib.util as _u
+        _sp = _u.spec_from_file_location("glb_slim", os.path.join(os.path.dirname(os.path.abspath(__file__)), "glb_slim.py"))
+        _gs = _u.module_from_spec(_sp); _sp.loader.exec_module(_gs)
+        _j, _b = _gs.read_glb(path); _j, _b, _k, _d = _gs.slim(_j, _b); _gs.write_glb(path, _j, _b)
+        print(f"  slimmed: {_d} constant channels out, {_k} kept, {os.path.getsize(path) / 1e6:.2f} MB")
+    except Exception as e:
+        print("  (glb_slim skipped:", e, ")")
     if EVENTS_JSON:
         with open(os.path.splitext(path)[0] + ".events.json", "w", encoding="utf-8") as fh:
             gl = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
             json.dump({"rig": RIG_NAME, "fps": FPS,
                        "sides": {s: BONES[f"thigh_{s}"].rsplit("_", 1)[1] for s in ("L", "R")},   # coach's side → bone / mesh suffix
                        "axes": {"left": gl(FRAME["pitch"]), "forward": gl(FRAME["forward"]), "up": gl(FRAME["yaw"])},
+                       "crutch_len": CRUTCH_LEN,
                        "actions": meta}, fh, ensure_ascii=False, indent=1)
         print(f"  events → {os.path.splitext(path)[0]}.events.json")
 

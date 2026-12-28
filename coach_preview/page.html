@@ -281,6 +281,21 @@ const PROPS = {
   table: () => placed(box(0.7, 0.05, 0.5), 0.55, 0.15, 0.74),
   bar: () => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 12), metal); o.rotation.z = Math.PI / 2; o.rotation.y = yaw; o.position.set(0, 2.25, 0); o.userData.bar = true; return o; },
 };
+const prosMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: .75, roughness: .3 });
+const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 12), prosMat); pylon.visible = false; scene.add(pylon);
+const socketCup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0x3a4250, roughness: .6 })); socketCup.visible = false; scene.add(socketCup);
+const pFoot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.24), new THREE.MeshStandardMaterial({ color: 0x2b3140, roughness: .7 })); pFoot.visible = false; scene.add(pFoot);
+function prosthesis(side) {   // the leg is already a stump; the pylon goes from the stump end to the real ankle (measured before the stump)
+  const on = !!side; pylon.visible = socketCup.visible = pFoot.visible = on; if (!on) return;
+  const b = sfx(side), ankle = prosAnkle, end = bones['Foot_' + b].getWorldPosition(new THREE.Vector3());
+  const up = new THREE.Vector3(0, 1, 0), dir = end.clone().sub(ankle), len = dir.length();
+  pylon.position.copy(end).add(ankle).multiplyScalar(0.5); pylon.scale.set(1, len, 1); pylon.quaternion.setFromUnitVectors(up, dir.normalize());
+  socketCup.position.copy(end); socketCup.quaternion.copy(pylon.quaternion);
+  const yawQ = bones.Root.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Root.worldQ.clone().invert());
+  pFoot.position.copy(ankle).addScaledVector(A.fwd.clone().applyQuaternion(yawQ), 0.06).setY(Math.max(0.025, ankle.y - 0.04));
+  pFoot.rotation.set(0, Math.atan2(A.fwd.x, A.fwd.z) + new THREE.Euler().setFromQuaternion(yawQ, 'YXZ').y, 0);
+}
+let prosAnkle = new THREE.Vector3();
 let prop = null;
 // ---------- the ball (the sport's ball, driven by the coach's own hands / feet / head and the clip's phase) ----------
 const BALL_MODE = {
@@ -370,7 +385,7 @@ function planBall() {
 
 function crutchSegs() {
   if (!(S.who === 'crutches' && clipInfo && clipInfo.crutch)) return [];
-  return ['L', 'R'].map(s => { const h = handOf(s), e = wpos(bones['Forearm_' + sfx(s)]); return [h, h.clone().add(h.clone().sub(e).normalize().multiplyScalar(0.78))]; });
+  return ['L', 'R'].map(s => { const h = handOf(s), e = wpos(bones['Forearm_' + sfx(s)]); return [h, h.clone().add(h.clone().sub(e).normalize().multiplyScalar(D.crutchLen || 0.78))]; });
 }
 function keepClear(p, r) {
   // never inside a crutch shaft, the wheelchair or the floor
@@ -458,6 +473,10 @@ const onModel = (g) => {
   model = g.scene; scene.add(model);
   model.traverse(o => {
     if (o.isBone) bones[o.name] = o;
+      if (o.isMesh && o.material && o.material.isMeshStandardMaterial) {   // MPFB exports every material as BLEND → sorting garbage
+        const cut = /short0|hair|eyebrow|eyelash/i.test(o.name);
+        o.material.transparent = false; o.material.depthWrite = true; o.material.alphaTest = cut ? 0.5 : 0; o.material.needsUpdate = true;
+      }
     if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; meshes[o.name] = o;
       const m = o.material; if (m && m.isMeshStandardMaterial) { m.roughness = Math.max(m.roughness ?? 0.6, 0.55); m.envMapIntensity = 0.7; } }
   });
@@ -515,10 +534,15 @@ function play() {
 }
 
 function adaptBody() {
-  for (const s of ['L', 'R']) { const b = sfx(s); bones['Shin_' + b].scale.set(1, 1, 1); bones['Foot_' + b].scale.set(1, 1, 1); bones['Forearm_' + b].scale.set(1, 1, 1); }
-  if (S.who === 'crutches') { const b = sfx(S.side); bones['Shin_' + b].scale.setComponent(rest['Shin_' + b].axis, 0.4); bones['Foot_' + b].scale.setScalar(0.001); }
-  if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); }
+  for (const s of ['L', 'R']) { const b = sfx(s); bones['Shin_' + b].scale.set(1, 1, 1); bones['Foot_' + b].scale.set(1, 1, 1); bones['Forearm_' + b].scale.set(1, 1, 1); if (bones['Hand_' + b]) bones['Hand_' + b].scale.set(1, 1, 1); }
+  if (S.who === 'crutches' || S.who === 'prosthesis') {
+    const b = sfx(S.side);
+    if (S.who === 'prosthesis') { model.updateMatrixWorld(true); prosAnkle = bones['Foot_' + b].getWorldPosition(new THREE.Vector3()); }
+    bones['Shin_' + b].scale.setComponent(rest['Shin_' + b].axis, 0.45); bones['Foot_' + b].scale.setScalar(0.001);
+  }
+  if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); if (bones['Hand_' + b]) bones['Hand_' + b].scale.setScalar(0.001); }
   model.updateMatrixWorld(true);
+  prosthesis(S.who === 'prosthesis' ? S.side : null);
   if (chair.visible) {   // the chair follows the root (position on the floor + the turn)
     const r = bones.Root, p = r.getWorldPosition(new THREE.Vector3());
     const q = r.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Root.worldQ.clone().invert());
@@ -558,6 +582,7 @@ function frameView(jump) {
     const f = wpos(bones['Foot_' + sfx(side)]).addScaledVector(A.fwd, 0.05);
     prop.position.set(f.x, prop.position.y, f.z); action.time = 0; mixer.update(0);
   }
+  bx.max.y += 0.22; bx.expandByScalar(0.05);   // the head / hair / hands past the bones
   const c = bx.getCenter(new THREE.Vector3()), size = bx.getSize(new THREE.Vector3());
   const r = Math.max(size.y * 0.62, size.z * 0.6, size.x * 0.55, 0.75) + 0.2;
   const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.12 / Math.max(camera.aspect, .6) : 0.95);
