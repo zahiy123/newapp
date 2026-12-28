@@ -7768,6 +7768,84 @@
    "cue_key": null,
    "warmup": false
   },
+  "EX_singleLegLunge__crutchL": {
+   "key": "singleLegLunge",
+   "he": "מכרע על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "new": false,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_singleLegLunge__crutchR": {
+   "key": "singleLegLunge",
+   "he": "מכרע על רגל אחת",
+   "kind": "reps",
+   "group": "lower",
+   "in_app": true,
+   "fps": 30,
+   "frames": 109,
+   "period_s": 3.6,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 55
+    },
+    {
+     "name": "rep_end",
+     "frame": 109
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "new": false,
+   "sports": null,
+   "needs": null,
+   "cue_key": null,
+   "warmup": false
+  },
   "EX_kneeUpBalance__mirror": {
    "key": "kneeUpBalance",
    "he": "שיווי משקל עם ברך למעלה",
@@ -9769,6 +9847,92 @@
    "cue_key": null,
    "warmup": false
   },
+  "EX_firstTouch__crutchL": {
+   "key": "firstTouch",
+   "he": "שליטה ראשונית",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "new": false,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_firstTouch__crutchR": {
+   "key": "firstTouch",
+   "he": "שליטה ראשונית",
+   "kind": "reps",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 55,
+   "period_s": 1.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 28
+    },
+    {
+     "name": "rep_end",
+     "frame": 55
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
+   "prop": null,
+   "new": false,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
   "EX_juggle__mirror": {
    "key": "juggle",
    "he": "ג'אגלינג",
@@ -9800,6 +9964,92 @@
    "crutch": false,
    "seated": false,
    "stump": null,
+   "prop": null,
+   "new": false,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_juggle__crutchL": {
+   "key": "juggle",
+   "he": "ג'אגלינג",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 25,
+   "period_s": 0.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 13
+    },
+    {
+     "name": "rep_end",
+     "frame": 25
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": true
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": null,
+   "new": false,
+   "sports": [
+    "football"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_juggle__crutchR": {
+   "key": "juggle",
+   "he": "ג'אגלינג",
+   "kind": "cyclic",
+   "group": "sport",
+   "in_app": true,
+   "fps": 30,
+   "frames": 25,
+   "period_s": 0.8,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 13
+    },
+    {
+     "name": "rep_end",
+     "frame": 25
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": false
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
    "prop": null,
    "new": false,
    "sports": [
@@ -11461,6 +11711,94 @@
    "crutch": false,
    "seated": false,
    "stump": null,
+   "prop": "step",
+   "new": true,
+   "sports": [
+    "rehab",
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_stepDown__crutchL": {
+   "key": "stepDown",
+   "he": "ירידה ממדרגה (Step-down)",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 103,
+   "period_s": 3.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 52
+    },
+    {
+     "name": "rep_end",
+     "frame": 103
+    }
+   ],
+   "variant": {
+    "crutch": "L",
+    "mirror": false
+   },
+   "support": "R",
+   "crutch": true,
+   "seated": false,
+   "stump": "L",
+   "prop": "step",
+   "new": true,
+   "sports": [
+    "rehab",
+    "footballAmputee"
+   ],
+   "needs": [
+    "standing"
+   ],
+   "cue_key": null,
+   "warmup": false
+  },
+  "EX_stepDown__crutchR": {
+   "key": "stepDown",
+   "he": "ירידה ממדרגה (Step-down)",
+   "kind": "reps",
+   "group": "rehab",
+   "in_app": true,
+   "fps": 30,
+   "frames": 103,
+   "period_s": 3.4,
+   "loop": true,
+   "events": [
+    {
+     "name": "rep_start",
+     "frame": 1
+    },
+    {
+     "name": "peak",
+     "frame": 52
+    },
+    {
+     "name": "rep_end",
+     "frame": 103
+    }
+   ],
+   "variant": {
+    "crutch": "R",
+    "mirror": true
+   },
+   "support": "L",
+   "crutch": true,
+   "seated": false,
+   "stump": "R",
    "prop": "step",
    "new": true,
    "sports": [

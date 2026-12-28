@@ -145,6 +145,7 @@ canvas { display: block; width: 100% !important; height: 100% !important; touch-
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const D = window.COACH, FPS = D.fps;
 const $ = (id) => document.getElementById(id);
@@ -170,11 +171,22 @@ function whyNot(key) {
   if (S.who === 'wheelchair') return ex.seated || has('EX_' + key + '__seated') ? null : (n.includes('crutches') ? NEED_HE.crutches : 'אין גרסה בישיבה');
   if (n.includes('seated')) return NEED_HE.seated;
   if (n.includes('crutches')) return S.who === 'crutches' ? null : NEED_HE.crutches;
-  if (S.who === 'crutches' && has('EX_' + key + '__crutch' + S.side)) return null;
+  if (S.who === 'crutches') {   // support first: a crutch drill, a crutch version, the floor, or seated on a chair — never standing on one leg without the crutches
+    if (CRUTCH_ALIAS[key] || has('EX_' + key + '__crutch' + S.side)) return null;
+    const lp = limbProfile(), body = n.filter(x => x !== 'seated');
+    if (isFloor(key) && patternFitsBody({ needs: body }, lp)) return null;
+    if (ex.seated || has('EX_' + key + '__seated')) return null;
+    return 'אין גרסה על קביים או בישיבה';
+  }
   const lp = limbProfile(), body = n.filter(x => x !== 'seated' && x !== 'crutches');
   if (patternFitsBody({ needs: body }, lp)) return null;
   return body.filter(x => !patternFitsBody({ needs: [x] }, lp)).map(x => NEED_HE[x] || x).join(' · ') || 'לא מתאים';
 }
+// on crutches: the app's football drills with a ball → the dedicated crutch drill (crutches stay planted, the ball is played by the working leg)
+const CRUTCH_ALIAS = { shadowKick: 'amputeeKick', kick_instep: 'amputeeKick', shadowPass: 'crutchPass', pass_outside: 'crutchPass', dribbling: 'crutchDribble',
+  headers: 'crutchHeader', chestControl: 'crutchChestControl', shieldBall: 'crutchShield', coneDrill: 'crutchAgility', quickTurns: 'crutchTurn',
+  runInPlace: 'amputeeSprint', footwork: 'crutchAgility', gkStance: 'crutchBlock', highKnees: 'amputeeSprint' };
+const isFloor = (k) => (D.exercises[k].needs || []).includes('floor');
 const sportOk = (key) => S.sport === 'all' || (D.exercises[key].sports || []).includes(S.sport);
 const sportTempo = () => (D.sports.find(s => s.id === S.sport) || {}).tempo || 1;
 
@@ -185,11 +197,14 @@ function pickClip(key) {
   if (S.who === 'wheelchair') {
     if (!ex.seated && has(base + '__seated')) name = base + '__seated';
     notes.push('בישיבה בכיסא');
-  } else if (S.who === 'crutches' && ex.crutch) {
-    if (D.clips[base].stump !== S.side && has(base + '__mirror')) name = base + '__mirror';
-    notes.push('תרגיל קביים ייעודי', 'בועט ועומד ברגל ' + (S.side === 'L' ? 'ימין' : 'שמאל'));
+  } else if (S.who === 'crutches' && (ex.crutch || CRUTCH_ALIAS[key])) {
+    const k2 = ex.crutch ? key : CRUTCH_ALIAS[key], b2 = 'EX_' + k2;
+    name = D.clips[b2].stump !== S.side && has(b2 + '__mirror') ? b2 + '__mirror' : b2;
+    notes.push(ex.crutch ? 'תרגיל קביים ייעודי' : 'גרסת קביים: ' + D.exercises[k2].he, 'הרגל העובדת: ' + (S.side === 'L' ? 'ימין' : 'שמאל'));
   } else if (S.who === 'crutches' && has(base + '__crutch' + S.side)) {
     name = base + '__crutch' + S.side; notes.push('על קביים · עומד על רגל ' + (S.side === 'L' ? 'ימין' : 'שמאל'));
+  } else if (S.who === 'crutches' && !isFloor(key) && (ex.seated || has(base + '__seated'))) {
+    name = ex.seated ? base : base + '__seated'; notes.push('בישיבה על כיסא · הקביים מונחים בצד');
   } else {
     if (S.range === 'partial' && has(base + '__partial')) { name = base + '__partial'; notes.push('טווח חלקי'); }
     const sup = D.clips[name].support;
@@ -201,7 +216,7 @@ function pickClip(key) {
       notes.push(strike ? 'בועט ברגל ' + (s2 === 'L' ? 'ימין' : 'שמאל') : lying ? 'הרגל העובדת: ' + (s2 === 'L' ? 'שמאל' : 'ימין') : 'עומד על רגל ' + (s2 === 'L' ? 'שמאל' : 'ימין'));
     }
     if (S.who === 'arm' && S.side === 'R' && has(base + '__mirror') && !D.clips[base].support) { name = base + '__mirror'; notes.push('עובד ביד שמאל'); }
-    if (S.who === 'crutches') notes.push('הקביים מונחים בצד');
+    if (S.who === 'crutches') notes.push('על הרצפה · הקביים מונחים לצד הגוף');
     if (S.who === 'prosthesis') notes.push('פרוטזה ב' + (S.side === 'L' ? 'שמאל' : 'ימין'));
     if (S.who === 'arm') notes.push('קטיעה ביד ' + (S.side === 'L' ? 'שמאל' : 'ימין'));
   }
@@ -215,14 +230,18 @@ const stage = $('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minDistance = 1.6; controls.maxDistance = 10; controls.maxPolarAngle = Math.PI * 0.495;
-scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1a2333, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;   // soft studio reflections
+scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1a2333, 0.55));
+const sun = new THREE.DirectionalLight(0xfff4e8, 1.5); sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xcfe0ff, 0.45); fill.position.set(-3, 2.2, -2.5); scene.add(fill);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshStandardMaterial({ color: 0x1a2740, roughness: 1 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.2, 96), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: .25 }));
@@ -439,10 +458,12 @@ const onModel = (g) => {
   model = g.scene; scene.add(model);
   model.traverse(o => {
     if (o.isBone) bones[o.name] = o;
-    if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; meshes[o.name] = o; }
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; meshes[o.name] = o;
+      const m = o.material; if (m && m.isMeshStandardMaterial) { m.roughness = Math.max(m.roughness ?? 0.6, 0.55); m.envMapIntensity = 0.7; } }
   });
   // the crutch meshes are separate objects in the glb (their mesh may be a child) — find them by name
   model.traverse(o => { if (/^Coach_Crutch_[LR]$/.test(o.name)) meshes[o.name] = o; });
+  model.traverse(o => { if (/^Coach_HipBall_/.test(o.name)) o.visible = false; });   // the shorts read fuller without them
   model.updateMatrixWorld(true);
   for (const [n, b] of Object.entries(bones)) rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), worldQ: b.getWorldQuaternion(new THREE.Quaternion()) };
   for (const s of ['L', 'R']) for (const [limb, child] of [['Shin_', 'Foot_'], ['Forearm_', 'Socket_Crutch_']]) {
@@ -483,11 +504,8 @@ function play() {
   chair.visible = S.who === 'wheelchair';
   const rigid = S.who === 'crutches' && clipInfo.crutch;
   for (const s of ['L', 'R']) setVisible('Coach_Crutch_' + sfx(s), rigid);
-  for (const [i, s] of ['L', 'R'].entries()) {
-    const c = parked[i]; c.visible = S.who === 'crutches' && !rigid;
-    c.position.copy(A.left.clone().multiplyScalar(0.62 * (s === 'L' ? 1 : -1))).setY(0.02); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), A.fwd);
-  }
-  setProp(ex.prop);
+  for (const c of parked) c.visible = S.who === 'crutches' && !rigid;
+  setProp(ex.prop || (clipInfo.seated && S.who !== 'wheelchair' ? 'chair' : null));
   planBall();
   // the app's instructions
   $('insName').textContent = ex.steps.length ? '' : 'אין הנחיות כתובות לתרגיל הזה באפליקציה';
@@ -525,6 +543,15 @@ function frameView(jump) {
     action.time = 0; mixer.update(0);
   } else bx.setFromCenterAndSize(new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(0.8, 1.8, 0.4));
   if (prop && prop.userData.bar) prop.position.y = handTop + 0.03;
+  if (parked[0].visible && action) {
+    let lo = Infinity, hi = -Infinity, f0 = Infinity, f1 = -Infinity; const dur = clips[clipName].duration;
+    for (let k = 0; k <= 8; k++) { action.time = dur * k / 8; mixer.update(0); adaptBody();
+      for (const b of Object.values(bones)) { const p = b.getWorldPosition(v); const l = p.dot(A.left), f = p.dot(A.fwd); lo = Math.min(lo, l); hi = Math.max(hi, l); f0 = Math.min(f0, f); f1 = Math.max(f1, f); } }
+    action.time = 0; mixer.update(0);
+    const fm = (f0 + f1) / 2;
+    parked.forEach((c, i) => { const lat = i === 0 ? hi + 0.24 : lo - 0.24;
+      c.position.copy(A.left.clone().multiplyScalar(lat).addScaledVector(A.fwd, fm)).setY(0.016); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), A.fwd); });
+  }
   if (prop && ['box', 'step'].includes(D.exercises[S.ex].prop) && action) {   // under the foot that stands on it (the anatomical right; mirrored → left)
     const side = clipName.includes('__mirror') ? 'L' : 'R', dur = clips[clipName].duration;
     action.time = dur * 0.5; mixer.update(0); adaptBody();
@@ -614,5 +641,21 @@ for (const [id, v] of [['vSide', 'side'], ['vFront', 'front'], ['v34', '34']]) $
   S.view = v; for (const x of ['vSide', 'vFront', 'v34']) $(x).setAttribute('aria-pressed', String(x === id)); frameView(false);
 });
 $('play').addEventListener('click', () => { S.playing = !S.playing; if (action) action.paused = !S.playing; $('play').textContent = S.playing ? '⏸' : '▶'; $('play').setAttribute('aria-label', S.playing ? 'עצור' : 'נגן'); });
-window.__coach = { S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
+function checkClip() {
+  const out = { floor: 0, tipsBelow: 0, tipsTouch: !(S.who === 'crutches' && clipInfo.crutch), ballInCrutch: 0, ballInChair: 0, parkedHit: 0 };
+  const dur = clips[clipName].duration, v = new THREE.Vector3();
+  for (let k = 0; k <= 16; k++) {
+    action.time = dur * k / 16; mixer.update(0); adaptBody(); updateBall();
+    for (const [n, b] of Object.entries(bones)) if (n !== 'Root' && b.getWorldPosition(v).y < -0.04) { out.floor++; (out.below = out.below || new Set()).add(n); }
+    if (S.who === 'crutches' && clipInfo.crutch) for (const [a, e] of crutchSegs()) { if (e.y < -0.04) out.tipsBelow++; if (e.y < 0.09) out.tipsTouch = true;
+      if (ball.visible) { const ab = e.clone().sub(a), t = Math.max(0, Math.min(1, ball.position.clone().sub(a).dot(ab) / ab.lengthSq())), q = a.clone().addScaledVector(ab, t);
+        const d = ball.position.clone().sub(q); d.y = 0; if (d.length() < ballPlan.r - 0.005 && Math.abs(ball.position.y - q.y) < ballPlan.r) out.ballInCrutch++; } }
+    if (chair.visible && ball.visible) { const d = ball.position.clone().sub(chair.position); d.y = 0; if (d.length() < 0.45 && ball.position.y < 0.75) out.ballInChair++; }
+    if (parked[0].visible) for (const c of parked) for (const b of Object.values(bones)) { const p = b.getWorldPosition(v); if (Math.abs(p.clone().sub(c.position).dot(A.left)) < 0.1 && p.y < 0.15) out.parkedHit++; }
+  }
+  action.time = 0; mixer.update(0);
+  if (out.below) out.below = [...out.below].join("/");
+  return out;
+}
+window.__coach = { check: checkClip, fits: () => Object.keys(D.exercises).filter(k => !whyNot(k)), S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
 </script>
