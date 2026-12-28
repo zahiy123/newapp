@@ -87,6 +87,19 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
           pFoot.rotation.set(0, Math.atan2(A.fwd.x, A.fwd.z) + new THREE.Euler().setFromQuaternion(yawQ, 'YXZ').y, 0);
         }
         let prosAnkle = new THREE.Vector3();
+        // the grip: in a crutch clip the fingers wrap the handle (MPFB finger bones; curled about their own X axis), thumb across
+        const FINGER_CURL = { '01': 58, '02': 72, '03': 52 }, THUMB_CURL = { '01': 18, '02': 32, '03': 30 };
+        let fingerNames = null;
+        function grip(on) {
+          if (!fingerNames) fingerNames = Object.keys(bones).filter(n => /^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(n));
+          for (const n of fingerNames) {
+            const b = bones[n]; b.quaternion.copy(rest[n].q);
+            if (!on) continue;
+            const seg = n.split('_')[1], deg = (n.startsWith('thumb') ? THUMB_CURL : FINGER_CURL)[seg] * GRIP_SIGN;
+            b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(deg)));
+          }
+        }
+        let GRIP_SIGN = 1;
         let action = null, clipName = '', clipInfo = null;
         const setTint = (names, mat) => { for (const n of names) { const m = meshes[n]; if (!m) continue; m.userData.orig = m.userData.orig || m.material; m.material = mat || m.userData.orig; } };
         function adaptBody() {
@@ -99,6 +112,7 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
           if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); if (bones['Hand_' + b]) bones['Hand_' + b].scale.setScalar(0.001); }
           model.updateMatrixWorld(true);
           prosthesis(S.who === 'prosthesis' ? S.side : null);
+          grip(S.who === 'crutches' && !!(clipInfo && clipInfo.crutch)); model.updateMatrixWorld(true);
           if (chair.visible) {
             const r = bones.Root, p = r.getWorldPosition(new THREE.Vector3());
             const q = r.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Root.worldQ.clone().invert());

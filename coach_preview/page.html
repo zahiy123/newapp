@@ -296,6 +296,19 @@ function prosthesis(side) {   // the leg is already a stump; the pylon goes from
   pFoot.rotation.set(0, Math.atan2(A.fwd.x, A.fwd.z) + new THREE.Euler().setFromQuaternion(yawQ, 'YXZ').y, 0);
 }
 let prosAnkle = new THREE.Vector3();
+// the grip: in a crutch clip the fingers wrap the handle (MPFB finger bones; curled about their own X axis), thumb across
+const FINGER_CURL = { '01': 58, '02': 72, '03': 52 }, THUMB_CURL = { '01': 18, '02': 32, '03': 30 };
+let fingerNames = null;
+function grip(on) {
+  if (!fingerNames) fingerNames = Object.keys(bones).filter(n => /^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(n));
+  for (const n of fingerNames) {
+    const b = bones[n]; b.quaternion.copy(rest[n].q);
+    if (!on) continue;
+    const seg = n.split('_')[1], deg = (n.startsWith('thumb') ? THUMB_CURL : FINGER_CURL)[seg] * GRIP_SIGN;
+    b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(deg)));
+  }
+}
+let GRIP_SIGN = 1;
 let prop = null;
 // ---------- the ball (the sport's ball, driven by the coach's own hands / feet / head and the clip's phase) ----------
 const BALL_MODE = {
@@ -567,6 +580,7 @@ function adaptBody() {
   if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); if (bones['Hand_' + b]) bones['Hand_' + b].scale.setScalar(0.001); }
   model.updateMatrixWorld(true);
   prosthesis(S.who === 'prosthesis' ? S.side : null);
+  grip(S.who === 'crutches' && !!(clipInfo && clipInfo.crutch)); model.updateMatrixWorld(true);
   if (chair.visible) {   // the chair follows the root (position on the floor + the turn)
     const r = bones.Root, p = r.getWorldPosition(new THREE.Vector3());
     const q = r.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Root.worldQ.clone().invert());
@@ -712,5 +726,5 @@ function checkClip() {
   if (out.below) out.below = [...out.below].join("/");
   return out;
 }
-window.__coach = { hands: () => { chair.updateMatrixWorld(true); return ["L", "R"].map(sd => chair.worldToLocal(handOf(sd)).toArray().map(v => +v.toFixed(3))); }, seek: (u) => { const d = clips[clipName].duration; action.paused = true; action.time = d * u; mixer.update(0); adaptBody(); updateBall(); }, check: checkClip, fits: () => Object.keys(D.exercises).filter(k => !whyNot(k)), S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
+window.__coach = { zoomAt: (bone, dist = 0.6) => { const h = bones[bone].getWorldPosition(new THREE.Vector3()); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.fwd, dist).addScaledVector(A.left, dist * 0.5).addScaledVector(A.up, dist * 0.2); controls.update(); }, gripSign: (v) => { GRIP_SIGN = v; }, zoomHand: (sd, dist = 0.45) => { const h = handOf(sd); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.left, sd === 'L' ? dist : -dist).addScaledVector(A.fwd, dist * 0.6).addScaledVector(A.up, dist * 0.3); controls.update(); }, hands: () => { chair.updateMatrixWorld(true); return ["L", "R"].map(sd => chair.worldToLocal(handOf(sd)).toArray().map(v => +v.toFixed(3))); }, seek: (u) => { const d = clips[clipName].duration; action.paused = true; action.time = d * u; mixer.update(0); adaptBody(); updateBall(); }, check: checkClip, fits: () => Object.keys(D.exercises).filter(k => !whyNot(k)), S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
 </script>

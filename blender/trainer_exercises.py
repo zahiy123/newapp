@@ -527,7 +527,8 @@ def strike_pose(t, style, on_crutches=False, amount=1.0):
     kneeR = (S["bk"] * back + S["ck"] * hit * (1 - back) + S["fk"] * fol) * amount + 8
     setup = ramp(t, 0.25, 0.42) * (1 - ramp(t, 0.82, 0.98))
     d = {"ankle_dorsi_R": S["ank"] * setup, "thigh_twist_R": S["tw"] * setup, "hip_abd_R": S["abd"] * hit,
-         "spine_twist": (-12 * back + 10 * fol) * amount}
+         "spine_twist": (-12 * back + 10 * fol) * amount,
+         "neck_flex": 24 * ramp(t, 0.2, 0.42) * (1 - ramp(t, 0.6, 0.85))}    # eyes on the ball through the contact, then up to the target
     trunk = S["trunk"] * ramp(t, 0.25, 0.5) * (1 - ramp(t, 0.85, 1.0))
     if on_crutches:      # the body swings through between the planted crutches, the working leg strikes
         d.update(crutch(t_tip=(0.35, 0.05, 0.0), _support=None, _ground="hold", trunk_lean=12 + trunk * 0.5 - 8 * fol))
@@ -1193,6 +1194,7 @@ def mirror_dofs(d):
         else: out[k] = v
     return out
 
+TWO_FOOT_GROUND = {"dribbling", "coneDrill", "defensiveSlide", "gkFootwork", "footwork", "footwork_net", "crossover", "shieldBall", "jump_skater"}
 CRUTCH_TIPS = {"deadlift": (0.55, 0.08, 0.0), "singleLegLunge": (0.35, 0.06, 0.0)}
 
 def pose_at(ex_key, ex, t, var):
@@ -1205,6 +1207,7 @@ def pose_at(ex_key, ex, t, var):
         if var.get("range", 1.0) != 1.0:
             rest = ex["dof_fn"](0.0)
             d = {k: (rest.get(k, 0) + (v - rest.get(k, 0)) * var["range"]) if isinstance(v, (int, float)) and not isinstance(v, bool) else v for k, v in d.items()}
+    if ex_key in TWO_FOOT_GROUND: d.pop("_support", None)
     for k, v in (ex.get("add") or {}).items():
         d[k] = d.get(k, 0) + v
     if var.get("mirror"):
@@ -1486,6 +1489,33 @@ def build_action(rig, ex_key, ex, var=None, name=None):
                 if fa: tips_now[sd] = (fa.tail + (fa.tail - fa.head).normalized() * CRUTCH_LEN).copy()
         qa_tips.append(tips_now)
 
+    # smoothing: two passes of a [1/4, 1/2, 1/4] filter over the samples (quaternions, hemisphere-aligned; the root position),
+    # wrapped for loops, clamped at the ends of a strike — the pelvis / shoulders / knees / head never jump between frames
+    from mathutils import Euler as _E, Quaternion as _Q
+    loop = kind != "strike"
+    nS = len(samples)
+    if nS > 4:
+        roles = list(samples[0][1].keys())
+        for _ in range(2):
+            qs = {r: [_E(samples[i][1][r][0], "XYZ").to_quaternion() for i in range(nS)] for r in roles}
+            ls = {r: [Vector(samples[i][1][r][1]) for i in range(nS)] for r in roles}
+            out = []
+            for i in range(nS):
+                if loop: a_, c_ = (i - 1) % (nS - 1) if i == 0 else i - 1, (i + 1) % (nS - 1) if i == nS - 1 else i + 1
+                else: a_, c_ = max(0, i - 1), min(nS - 1, i + 1)
+                pose = {}
+                for r in roles:
+                    q0, q1, q2 = qs[r][a_].copy(), qs[r][i], qs[r][c_].copy()
+                    if q0.dot(q1) < 0: q0.negate()
+                    if q2.dot(q1) < 0: q2.negate()
+                    q = _Q((0.25 * q0.w + 0.5 * q1.w + 0.25 * q2.w, 0.25 * q0.x + 0.5 * q1.x + 0.25 * q2.x,
+                            0.25 * q0.y + 0.5 * q1.y + 0.25 * q2.y, 0.25 * q0.z + 0.5 * q1.z + 0.25 * q2.z)).normalized()
+                    e = q.to_euler("XYZ", _E(samples[i][1][r][0], "XYZ"))
+                    lo = ls[r][a_] * 0.25 + ls[r][i] * 0.5 + ls[r][c_] * 0.25
+                    pose[r] = (tuple(e), tuple(lo))
+                out.append((samples[i][0], pose))
+            if loop: out[-1] = (out[-1][0], out[0][1])            # a seamless loop
+            samples = out
     # QA: the largest joint turn between two samples (a spin / flip), the largest crutch-tip jump
     from mathutils import Euler
     worst, wbone = 0.0, ""
@@ -1498,8 +1528,10 @@ def build_action(rig, ex_key, ex, var=None, name=None):
     for a_, b_ in zip(qa_tips, qa_tips[1:]):
         for sd in a_:
             if sd in b_: tipj = max(tipj, (a_[sd] - b_[sd]).length)
-    qa = {"max_turn_deg": round(worst, 1), "bone": wbone, "tip_jump_m": round(tipj, 3)}
-    if worst > 40 or tipj > 0.2:
+    rz = [Vector(p[1]["root"][1]).length for p in samples] if "root" in samples[0][1] else [0]
+    rootj = max((abs(a_ - b_) for a_, b_ in zip(rz, rz[1:])), default=0)
+    qa = {"max_turn_deg": round(worst, 1), "bone": wbone, "tip_jump_m": round(tipj, 3), "root_jump_m": round(rootj, 3)}
+    if worst > 40 or tipj > 0.2 or rootj > 0.05:
         REPORT.setdefault("qa", []).append(f"{name}: {qa}")
     # 2) write the action
     old = bpy.data.actions.get(name)
