@@ -108,7 +108,7 @@ for clip in CLIPS:
     rows = []; heel0 = {}
     for f in range(f0, f1, step):
         sc.frame_set(f); vl.update()
-        dg = bpy.context.evaluated_depsgraph_get(); bvh = BVHTree.FromObject(base, dg)
+        dg = bpy.context.evaluated_depsgraph_get(); bvh = BVHTree.FromObject(base, dg)   # (base sits at the origin: local = world)
         r = {"f": f}
         torso_up = (WT("Torso") - W("Pelvis")).normalized()
         for S in ("L", "R"):
@@ -221,7 +221,7 @@ if "--raise" in argv:
             want = Vector((sx * math.sin(math.radians(e)), 0, -math.cos(math.radians(e))))
             R = cur.rotation_difference(want).to_matrix().to_4x4()
             pb.matrix = Matrix.Translation(M.translation) @ R @ Matrix.Translation(-M.translation) @ M; vl.update()
-        dg = bpy.context.evaluated_depsgraph_get(); bvh = BVHTree.FromObject(base, dg)
+        dg = bpy.context.evaluated_depsgraph_get(); bvh = BVHTree.FromObject(base, dg)   # (base sits at the origin: local = world)
         inside = {}
         for i, p in enumerate(evaluated(suit)):
             loc, nrm, _, dist = bvh.find_nearest(p)

@@ -60,11 +60,21 @@ shoes = {S: next((o for o in bpy.data.objects if o.type == "MESH" and "shoes" in
 for S, o in shoes.items():
     if o: o.hide_viewport = o.hide_render = (S == STUMP)
 crutch = {S: bpy.data.objects.get(f"Coach_Crutch_{S}") for S in ("L", "R")}
+if "--probe-fingers" in argv:
+    sc.frame_set(f0); vl.update()
+    for n in ("index", "middle", "ring", "pinky", "thumb"):
+        b1, b2, b3 = (rig.pose.bones[f"{n}_0{i}_r"] for i in (1, 2, 3))
+        a12 = math.degrees((b1.tail - b1.head).angle(b2.tail - b2.head)); a23 = math.degrees((b2.tail - b2.head).angle(b3.tail - b3.head))
+        palm = (rig.pose.bones["Hand_R"].tail - rig.pose.bones["Hand_R"].head)
+        print(f"FINGER {n}: 01→02 {a12:.0f}°, 02→03 {a23:.0f}°, 01 vs the hand {math.degrees(palm.angle(b1.tail - b1.head)):.0f}°, rot {tuple(round(x, 2) for x in b2.rotation_quaternion)}")
+    raise SystemExit
 base = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Coach.body")
 for m in base.modifiers:
     if m.type == "MASK": m.show_viewport = False
 base.hide_render = True
 body = next(o for o in bpy.data.objects if o.type == "MESH" and "male_generic" in o.name)
+for m in body.modifiers:   # measured with the mesh's own vertex indices (the feet mask removes vertices → shifts them); the render keeps it
+    if m.type == "MASK": m.show_viewport = False
 suit = next(o for o in bpy.data.objects if o.type == "MESH" and "casualsuit" in o.name)
 sg = {vg.index: vg.name for vg in suit.vertex_groups}; bgn = {vg.index: vg.name for vg in body.vertex_groups}
 BONES = {b.name for b in rig.data.bones}
@@ -74,6 +84,7 @@ def dom(v, names):
 sleeve_ids = [v.index for v in suit.data.vertices if dom(v, sg).startswith(("UpperArm", "Shoulder"))]
 stump_ids = [v.index for v in body.data.vertices if dom(v, bgn) in (f"Shin_{STUMP}", f"Foot_{STUMP}")]
 hand_ids = {v.index for v in body.data.vertices if dom(v, bgn).startswith(("Hand_",) + FING)}
+fist_ids = {S: [v.index for v in body.data.vertices if dom(v, bgn) in [f"{f}_0{i}_{S.lower()}" for f in ("index", "middle", "ring", "pinky") for i in (1, 2)]] for S in ("L", "R")}
 
 W = lambda n: rig.matrix_world @ rig.pose.bones[n].head
 WT = lambda n: rig.matrix_world @ rig.pose.bones[n].tail
@@ -81,7 +92,9 @@ def ev_pts(o):
     dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
     pts = [o.matrix_world @ v.co for v in me.vertices]; nrm = [(o.matrix_world.to_3x3() @ v.normal).normalized() for v in me.vertices]
     e.to_mesh_clear(); return pts, nrm
-def bvh(o): return BVHTree.FromObject(o, bpy.context.evaluated_depsgraph_get())
+def bvh(o):   # in WORLD space (FromObject gives the object's local space — wrong for the bone-parented crutches)
+    dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
+    t = BVHTree.FromPolygons([o.matrix_world @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); e.to_mesh_clear(); return t
 def inside(b, p, tol=0.003):
     loc, n, _, _ = b.find_nearest(p)
     return loc is not None and (p - loc).dot(n) < -tol
@@ -157,6 +170,10 @@ for f in range(f0, f1):
     r["skin_through_cloth"] = sum(1 for i, p in enumerate(bp) if i not in hand_ids and cl.ray_cast(p - bn[i] * 0.0005, -bn[i], 0.03)[0] is not None)
     for S in ("L", "R"):
         r[f"arm_raise_{S}"] = round(math.degrees(Vector((0, 0, -1)).angle(WT(f"UpperArm_{S}") - W(f"UpperArm_{S}"))))
+    for S in ("L", "R"):   # the elbow bend; the handle in the fist (the fist's centre → the nearest crutch surface)
+        r[f"elbow_{S}"] = round(math.degrees((WT(f"UpperArm_{S}") - W(f"UpperArm_{S}")).angle(WT(f"Forearm_{S}") - W(f"Forearm_{S}"))))
+        fc = sum((bp[i] for i in fist_ids[S] if i < len(bp)), Vector()) / max(1, len(fist_ids[S]))
+        loc = cb_[S].find_nearest(fc)[0]; r[f"fist_to_handle_{S}_cm"] = round((loc - fc).length * 100, 1) if loc is not None else None
     r["knee_kick"] = round(math.degrees((WT(f"Thigh_{KICK}") - W(f"Thigh_{KICK}")).angle(WT(f"Shin_{KICK}") - W(f"Shin_{KICK}"))))
     rows.append(r)
 
@@ -171,7 +188,7 @@ for k, f in KEYS.items():
     r = by_f.get(f) or min(rows, key=lambda x: abs(x["f"] - f))
     print(f"  {k:<16} f{r['f']:>3}  tips L {r['tip_L_cm']:>5} R {r['tip_R_cm']:>5} cm | sole {r['sole_cm']:>5} cm | stump shoe {r['stump_shoe_remnant']} | "
           f"ball∩foot {r['ball_in_foot']} ∩crutch {r['ball_in_crutch']} ∩stump {r['ball_in_stump']} | stump∩crutch {r['stump_in_crutch']} | "
-          f"support {r['support']} pelvis off {r['support_off_cm']} cm | sleeve in body {r['sleeve_in_body']} skin through {r['skin_through_cloth']} | arm {r['arm_raise_L']}/{r['arm_raise_R']}° knee {r['knee_kick']}°")
+          f"support {r['support']} pelvis off {r['support_off_cm']} cm | elbow {r['elbow_L']}/{r['elbow_R']}° fist→handle {r['fist_to_handle_L_cm']}/{r['fist_to_handle_R_cm']} cm | sleeve in body {r['sleeve_in_body']} skin through {r['skin_through_cloth']} | arm {r['arm_raise_L']}/{r['arm_raise_R']}° knee {r['knee_kick']}°")
 mx = lambda k: max((r[k] for r in rows if r.get(k) is not None), default=0)
 mn = lambda k: min((r[k] for r in rows if r.get(k) is not None), default=0)
 print("  whole clip: tips %s..%s / %s..%s cm, tip slide max %s / %s cm, sole %s..%s cm | stump shoe max %s | ball∩foot max %s ∩crutch max %s ∩stump max %s | "
@@ -202,6 +219,16 @@ if RENDER:
     cam.location = tgt + v * 3.9; cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
     for k, f in KEYS.items():
         sc.frame_set(f); sc.render.filepath = os.path.join(OUT, f"{k}_f{f:03d}.png"); bpy.ops.render.render(write_still=True)
+    if "--pose-shots" in argv:   # one stance pose (the plant frame): the front, the side, the hand close up
+        sc.frame_set(f0); vl.update()
+        P0 = W("Pelvis"); tg = Vector((P0.x, P0.y, 0.9))
+        bp0, _ = ev_pts(body); HANDC = sum((bp0[i] for i in fist_ids[KICK] if i < len(bp0)), Vector()) / max(1, len(fist_ids[KICK]))
+        for nm, v_, dist, tgt_, lens in (("front", FWD + Vector((0, 0, 0.1)), 3.4, tg, 45), ("side", OUTW + Vector((0, 0, 0.1)), 3.4, tg, 45),
+                                          ("hand", (FWD * 0.5 + OUTW).normalized() + Vector((0, 0, 0.15)), 0.5, HANDC, 50),
+                                          ("hand_in", (FWD * 0.6 - OUTW).normalized() + Vector((0, 0, 0.25)), 0.5, HANDC, 50)):
+            cam.data.lens = lens; cam.location = tgt_ + v_.normalized() * dist
+            cam.rotation_euler = (tgt_ - cam.location).to_track_quat("-Z", "Y").to_euler()
+            sc.render.filepath = os.path.join(OUT, f"pose_{nm}.png"); bpy.ops.render.render(write_still=True)
     if "--video" in argv:   # the whole clip, every frame (a loop): frames → <out>/video/f_####.png
         sc.render.resolution_percentage = 75; sc.cycles.samples = max(16, SAMPLES // 2)
         sc.frame_start, sc.frame_end = f0, f1 - 1

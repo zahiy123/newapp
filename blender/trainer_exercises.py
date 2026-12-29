@@ -33,7 +33,7 @@ import json
 import math
 import os
 import sys
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 # =============================================================================================
 # 1. CONFIG — change freely
@@ -820,7 +820,21 @@ def calibrate(rig):
     ua, fa = B.get(BONES.get("upperarm_L", "")), B.get(BONES.get("forearm_L", ""))
     if ua and fa:
         CRUTCH_LEN = round(ua.head_local.dot(upv) - ua.length - fa.length - FRAME["floor"] + 0.11, 3)   # + the reach: tips planted forward / out, the elbow a little bent
-        print(f"  crutch length for this body: {CRUTCH_LEN} m (the hanging wrist to the floor)")
+        th_l, th_r = B.get(BONES.get("thigh_L", "")), B.get(BONES.get("thigh_R", ""))
+        if CRUTCH_ELBOW and th_l and th_r:   # 12-29: the length that leaves the elbow CRUTCH_ELBOW° bent with the tips at the stance spot
+            hipc = (th_l.head_local + th_r.head_local) / 2
+            T = hipc + fwd * 0.22 + left * CRUTCH_SPREAD; T = T - upv * (T.dot(upv) - FRAME["floor"])
+            sh = hipc + Quaternion(left, math.radians(CRUTCH_STANCE_LEAN)) @ (ua.head_local - hipc)   # the shoulder, the trunk leaning forward
+            D_ = (T - sh).length; L1 = ua.length; c = math.cos(math.radians(CRUTCH_ELBOW))
+            L2 = -L1 * c + math.sqrt(max(0.0, L1 * L1 * c * c - L1 * L1 + D_ * D_))
+            CRUTCH_LEN = round(L2 - fa.length, 3)
+            # this rig's forearm rests BENT (MPFB: ~43°) — "elbow_flex 0" is not straight: let the elbow open to a geometric 15°
+            # (only a pose that asks for less than the rest bend uses it — the crutch / rim IK)
+            rest_bend = math.degrees((ua.tail_local - ua.head_local).angle(fa.tail_local - fa.head_local))
+            if rest_bend > 15:
+                SAFE["elbow_flex"] = (-(rest_bend - 15), SAFE["elbow_flex"][1])
+                print(f"  elbow: this rig's forearm rests {rest_bend:.0f}° bent → the elbow may open to 15° (elbow_flex ≥ {-(rest_bend - 15):.0f})")
+        print(f"  crutch length for this body: {CRUTCH_LEN} m (the wrist to the tip; the elbow ~{CRUTCH_ELBOW}° bent in the stance)")
     if PRINT_BONES:
         print("\n=== axis map (anatomical axis → each bone's local axis) ===")
         print(f"  facing from {src}: forward={tuple(round(v, 3) for v in fwd)}  left={tuple(round(v, 3) for v in left)}  up={tuple(round(v, 3) for v in upv)}")
@@ -1031,6 +1045,8 @@ DEBUG_IK = False
 SEAT_H = 0.50            # hip-joint height when seated (wheelchair / chair)
 CRUTCH_LEN = 0.78        # hand (wrist) → crutch tip, along the forearm line (forearm crutches)
 CRUTCH_SPREAD = 0.30     # crutch tips: sideways from the hip centre (+ the motion's "out")
+CRUTCH_STANCE_LEAN = 12  # the trunk's forward lean in the crutch stance / kick (the shoulder comes forward + down)
+CRUTCH_ELBOW = 20        # the elbow bend (degrees) the crutch length is chosen for (a real grip: the arm holds, it does not hang straight)
 AMP_SIDE = "L"           # crutch drills are authored for this stump side (the owner: left); mirrors = the other
 
 def _hip_mid(rig):
@@ -1364,13 +1380,91 @@ def _tube(p0, p1, r, segs=10):
     fs_.append(tuple(range(segs))[::-1]); fs_.append(tuple(range(segs, 2 * segs)))
     return vs, fs_
 
+def _fit_hand(rig, S, curl):
+    """The fist and the forearm, measured on the SKIN in the grip pose (the skin can sit a few cm off its bones): the fist's
+    centre, the handle's axis (across the knuckles, pinky → index), the palm side; the forearm's section ~7 cm below the elbow."""
+    body = next((o for o in rig.children if o.type == "MESH" and "male_generic" in o.name), None)
+    s = S.lower(); fingers = [f"{f}_0{i}_{s}" for f in ("index", "middle", "ring", "pinky") for i in (1, 2)]
+    if not body or any(n not in rig.pose.bones for n in fingers + [f"thumb_01_{s}"]): return None
+    reset_pose(rig)
+    for pb in rig.pose.bones:
+        pr = pb.name.split("_")
+        if pr[0] in ("index", "middle", "ring", "pinky", "thumb") and pb.name.endswith("_" + s) and len(pr) >= 3:
+            deg = (curl[1] if pr[0] == "thumb" else curl[0]).get(pr[1], 0)
+            pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = Matrix.Rotation(math.radians(-deg), 4, "X").to_quaternion()
+    masks = [m for m in body.modifiers if m.type == "MASK" and m.show_viewport]
+    for m in masks: m.show_viewport = False                      # the evaluated vertices keep the mesh's own indices
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
+    names = {vg.index: vg.name for vg in body.vertex_groups}; bones = set(rig.data.bones.keys())
+    def dom(v):
+        gs = [g for g in v.groups if names.get(g.group, "") in bones]
+        return names[max(gs, key=lambda g: g.weight).group] if gs else ""
+    P = {v.index: rig.matrix_world.inverted() @ (body.matrix_world @ me.vertices[v.index].co) for v in body.data.vertices if v.index < len(me.vertices)}
+    fist = [P[v.index] for v in body.data.vertices if v.index in P and dom(v) in fingers]
+    prox = [P[v.index] for v in body.data.vertices if v.index in P and dom(v) in [f"{f}_01_{s}" for f in ("index", "middle", "ring", "pinky")]]
+    fa = rig.data.bones[BONES_RAW[f"forearm_{S}"]]; d = (fa.tail_local - fa.head_local); k_cuff = min(0.45, 0.07 / d.length)
+    # the forearm's skin ring at the cuff, on the SKIN (the arm skin can sit cm off its bone): the forearm's own vertices,
+    # their elbow end along the forearm's direction, the ring 7 cm from it
+    dn_ = d.normalized()
+    fore = [P[v.index] for v in body.data.vertices if v.index in P and dom(v) == fa.name]
+    if fore:
+        k0 = min(p.dot(dn_) for p in fore); kc = k0 + 0.07
+        arm = [p for p in fore if abs(p.dot(dn_) - kc) < 0.012]
+    else: arm = []
+    pb = rig.pose.bones
+    across = (pb[f"index_01_{s}"].head - pb[f"pinky_01_{s}"].head).normalized()
+    def circ(a, b, c):   # the centre of the circle through three points (the curled finger's knuckle, middle joint, tip)
+        ab, ac = b - a, c - a; n = ab.cross(ac)
+        if n.length < 1e-9: return (a + c) / 2
+        return a + (n.cross(ab) * ac.length_squared + ac.cross(n) * ab.length_squared) / (2 * n.length_squared)
+    holes = [circ(pb[f"{f}_01_{s}"].head, pb[f"{f}_02_{s}"].head, pb[f"{f}_03_{s}"].tail) for f in ("index", "middle", "ring", "pinky")]
+    hole_bone = sum(holes, Vector()) / 4
+    fist_bone = sum(((pb[n].head + pb[n].tail) / 2 for n in fingers), Vector()) / len(fingers)
+    tipc = (pb[f"middle_02_{s}"].tail - pb[f"middle_01_{s}"].head)     # the curled middle finger points to the palm side
+    ev.to_mesh_clear(); reset_pose(rig)
+    for m in masks: m.show_viewport = True
+    bpy.context.view_layer.update()
+    if len(fist) < 20 or len(arm) < 8:
+        print(f"  crutch {S}: the fist / forearm not found on the skin ({len(fist)} / {len(arm)} vertices) — the straight crutch"); return None
+    palm = (tipc - across * tipc.dot(across)).normalized()
+    # the hole of the fist: the centre of the curled fingers' arcs (on the bones), moved by the skin's own offset from its bones
+    c = hole_bone + (sum(fist, Vector()) / len(fist) - fist_bone)
+    ac = sum(arm, Vector()) / len(arm); dn = d.normalized()
+    rad = max(((p - ac) - dn * (p - ac).dot(dn)).length for p in arm)
+    palm = (tipc - across * tipc.dot(across)).normalized()
+    return dict(fist=c, across=across, palm=palm, cuff=ac, cuff_r=rad + 0.006, dir=dn)
+
+def _arc(center, axis, r, tube, open_dir, span=250, segs=24, ring=8):
+    """A C-shaped cuff: a torus arc around `axis`, open toward `open_dir`."""
+    axis = axis.normalized(); u = (open_dir - axis * open_dir.dot(axis)).normalized(); w = axis.cross(u)
+    vs, fs_ = [], []
+    a0 = math.radians(180 - span / 2)
+    for i in range(segs + 1):
+        th = a0 + math.radians(span) * i / segs
+        cp = center + (u * math.cos(th) + w * math.sin(th)) * r; rn = (cp - center).normalized()
+        for j in range(ring):
+            ph = 2 * math.pi * j / ring; vs.append(cp + (rn * math.cos(ph) + axis * math.sin(ph)) * tube)
+    for i in range(segs):
+        for j in range(ring):
+            a, b = i * ring + j, i * ring + (j + 1) % ring
+            fs_.append((a, b, b + ring, a + ring))
+    return vs, fs_
+
+GRIP_CURL = ({"01": 58, "02": 72, "03": 52}, {"01": 18, "02": 32, "03": 30})   # the preview's crutch grip (finger, thumb)
 def add_crutches(rig):
-    """Forearm crutches as part of the coach: a shaft along the forearm line from the cuff to the tip, a grip,
-    bone-parented to Socket_Crutch_* (the preview shows them only for a trainee on crutches)."""
+    """Forearm crutches as part of the coach, bone-parented to Socket_Crutch_* (the preview shows them only for a trainee on crutches).
+    12-29: fitted to the body — the handle runs through the fist (measured on the skin in the grip pose), the shaft at the handle's
+    back end, the upper shaft bends to a C-cuff hugging the forearm ~7 cm below the elbow; the tip stays exactly where the crutch IK
+    puts it (the wrist + the forearm line × CRUTCH_LEN), so it stays planted. Falls back to the straight crutch for other rigs."""
     mat = bpy.data.materials.get("Coach_Crutch") or bpy.data.materials.new("Coach_Crutch")
     mat.diffuse_color = (0.72, 0.75, 0.80, 1)
     if mat.use_nodes and mat.node_tree.nodes.get("Principled BSDF"):
         bs = mat.node_tree.nodes["Principled BSDF"]; bs.inputs["Base Color"].default_value = (0.72, 0.75, 0.80, 1); bs.inputs["Metallic"].default_value = 0.8; bs.inputs["Roughness"].default_value = 0.35
+    grip_m = bpy.data.materials.get("Coach_Crutch_Grip") or bpy.data.materials.new("Coach_Crutch_Grip")
+    grip_m.diffuse_color = (0.08, 0.08, 0.09, 1)
+    if grip_m.use_nodes and grip_m.node_tree.nodes.get("Principled BSDF"):
+        gb = grip_m.node_tree.nodes["Principled BSDF"]; gb.inputs["Base Color"].default_value = (0.06, 0.06, 0.07, 1); gb.inputs["Roughness"].default_value = 0.7
     for S in ("L", "R"):
         sock = rig.data.bones.get("Socket_Crutch_" + S)
         if not sock: continue
@@ -1379,12 +1473,26 @@ def add_crutches(rig):
         fa = rig.data.bones[BONES_RAW[f"forearm_{S}"]]
         d = (fa.tail_local - fa.head_local).normalized()
         hand = sock.head_local
-        vs, fs_ = _tube(hand - d * 0.16, hand + d * CRUTCH_LEN, 0.013)
-        grip_v, grip_f = _tube(hand - FRAME["roll"] * 0.0 , hand + FRAME["forward"] * 0.11, 0.014)
-        n0 = len(vs); vs += grip_v; fs_ += [tuple(i + n0 for i in f_) for f_ in grip_f]
-        cuff_v, cuff_f = _tube(hand - d * 0.18, hand - d * 0.13, 0.042, 14)
-        n0 = len(vs); vs += cuff_v; fs_ += [tuple(i + n0 for i in f_) for f_ in cuff_f]
-        me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in vs], [], fs_); me.materials.append(mat)
+        tip = hand + d * CRUTCH_LEN                                   # the crutch IK's tip — unchanged
+        fit = _fit_hand(rig, S, GRIP_CURL)
+        parts = []                                                    # (verts, faces, material index)
+        if fit:
+            hc, ac = fit["fist"], fit["across"]
+            h0, h1 = hc - ac * 0.065, hc + ac * 0.05                   # the handle: out of the fist at the back (pinky) and the front (index)
+            joint = h0 - ac * 0.012
+            cuff_back = fit["cuff"] - ac * fit["cuff_r"]                 # the cuff's spine: behind the forearm (the pinky / back side)
+            parts += [(*_tube(joint, tip, 0.0125), 0), (*_tube(joint, cuff_back, 0.0115), 0),
+                      (*_tube(h0, h1, 0.016, 12), 1), (*_arc(fit["cuff"], fit["dir"], fit["cuff_r"], 0.0065, ac), 0),
+                      (*_sphere(tip - (tip - joint).normalized() * 0.019, 0.019, 10, 6), 1)]   # the rubber cap ends AT the tip (the IK's floor point)
+            print(f"  crutch {S}: the handle through the fist, the cuff r {fit['cuff_r'] * 100:.1f} cm at 7 cm below the elbow")
+        else:
+            vs, fs_ = _tube(hand - d * 0.16, hand + d * CRUTCH_LEN, 0.013); parts.append((vs, fs_, 0))
+            parts.append((*_tube(hand, hand + FRAME["forward"] * 0.11, 0.014), 1)); parts.append((*_tube(hand - d * 0.18, hand - d * 0.13, 0.042, 14), 0))
+        vs, fs_, mi = [], [], []
+        for pv, pf, m in parts:
+            n0 = len(vs); vs += pv; fs_ += [tuple(i + n0 for i in f_) for f_ in pf]; mi += [m] * len(pf)
+        me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in vs], [], fs_); me.materials.append(mat); me.materials.append(grip_m)
+        for p_, m in zip(me.polygons, mi): p_.material_index = m; p_.use_smooth = True
         o = bpy.data.objects.new(name, me); rig.users_collection[0].objects.link(o)
         reset_pose(rig); bpy.context.view_layer.update()
         o.parent = rig; o.parent_type = "BONE"; o.parent_bone = sock.name
