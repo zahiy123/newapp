@@ -1,0 +1,64 @@
+<title>המאמן — מראה חדש</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+/* layout: a photo-studio proof sheet — the turning coach large, the fixed angles and close-ups beside it */
+:root {
+  --bg: #e9ebed; --card: #f6f7f8; --ink: #1a2230; --muted: #5f6877; --line: #d3d7dc; --accent: #1f4f8a;
+  --font: "Heebo", "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #13171d; --card: #1b2028; --ink: #e7ebf1; --muted: #9aa3b2; --line: #2b323d; --accent: #8db3ea; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #13171d; --card: #1b2028; --ink: #e7ebf1; --muted: #9aa3b2; --line: #2b323d; --accent: #8db3ea; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--font); direction: rtl;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 40px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 6px; }
+h1 { margin: 0; font-weight: 800; font-size: clamp(24px, 4vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 68ch; }
+.top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .top { grid-template-columns: 1fr; } }
+figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; min-width: 0; }
+figure img, figure video { width: 100%; max-width: 100%; display: block; background: #c4c8cc; }
+figcaption { padding: 9px 12px 11px; font-size: 13px; color: var(--muted); }
+figcaption b { color: var(--ink); font-weight: 700; margin-inline-end: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.close { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.list { margin: 0; padding-inline-start: 18px; color: var(--muted); display: grid; gap: 4px; max-width: 72ch; }
+.list b { color: var(--ink); }
+section { display: grid; gap: 10px; }
+</style>
+<div class="wrap">
+  <header>
+    <h1>המאמן — מראה חדש לפי התמונה</h1>
+    <p class="lead">בנוי מחדש ב-MPFB לפי תמונת הייחוס: מבנה אתלטי, חולצת ספורט צמודה בכחול כהה, מכנסיים קצרים שחורים, נעלי ריצה אפורות כהות ושיער חום קצר. רינדור Cycles על רקע סטודיו אפור.</p>
+  </header>
+  <div class="top">
+    <figure>
+      <video src="turn.mp4" autoplay muted loop playsinline preload="auto" aria-label="המאמן מסתובב 360 מעלות"></video>
+      <figcaption><b>סיבוב 360°</b>עמידה ניטרלית, 4 שניות לסיבוב.</figcaption>
+    </figure>
+    <section>
+      <div class="grid">
+        <figure><img src="photo.jpg" alt="המאמן מלפנים, ידיים פתוחות" loading="lazy"><figcaption><b>חזית</b>ידיים פתוחות</figcaption></figure>
+        <figure><img src="34.jpg" alt="המאמן בזווית שלושת-רבעי" loading="lazy"><figcaption><b>¾</b>עמידה</figcaption></figure>
+        <figure><img src="side.jpg" alt="המאמן מהצד" loading="lazy"><figcaption><b>צד</b>עמידה</figcaption></figure>
+        <figure><img src="back.jpg" alt="המאמן מאחור" loading="lazy"><figcaption><b>גב</b>עמידה</figcaption></figure>
+      </div>
+      <div class="close">
+        <figure><img src="face.jpg" alt="קלוז-אפ פנים" loading="lazy"><figcaption><b>פנים</b>קלוז-אפ</figcaption></figure>
+        <figure><img src="hand.jpg" alt="קלוז-אפ כף יד" loading="lazy"><figcaption><b>כף יד</b>קלוז-אפ</figcaption></figure>
+      </div>
+    </section>
+  </div>
+  <section>
+    <h2>מה עוד שונה מהתמונה</h2>
+    <ul class="list">
+      <li><b>גרביים:</b> בנעליים של הספרייה יש גרב גבוהה; בתמונה גרב נמוכה.</li>
+      <li><b>ידיים מורמות:</b> בתמונה הידיים מעל הכתפיים. בחולצה הזו הרמה גבוהה מקפלת את חלק השרוול העליון פנימה, ולכן ההצגה כאן עם ידיים פתוחות כלפי מטה. זה יטופל בשלב התנועות.</li>
+      <li><b>פנים ועיניים:</b> הפנים עדיין גנריות של MakeHuman, והעיניים יצאו אפורות במקום חומות.</li>
+      <li><b>לוגו:</b> במקום לוגו המותג שבתמונה — לוגו האפליקציה.</li>
+    </ul>
+  </section>
+</div>

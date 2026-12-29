@@ -15,6 +15,7 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[argv.index("--export") + 1] if "--export" in argv else None
 SAVE = "--save" in argv
+SAVE_AS = argv[argv.index("--save-as") + 1] if "--save-as" in argv else None
 rig = bpy.data.objects["Trainer_Rig"]
 body = next(o for o in bpy.data.objects if o.type == "MESH" and "male_generic" in o.name)
 FINGER_K, PALM_K = 0.80, 0.93
@@ -65,7 +66,7 @@ print(f"hands: {moved} vertices, the fingers ×{FINGER_K} + the palm ×{PALM_K} 
 
 # ---- 2. the shoe: the shin weights → the foot (the stump scales the foot to nothing → no shoe remnant)
 shoes = next((o for o in bpy.data.objects if o.type == "MESH" and "shoes" in o.name), None)
-if shoes:
+if shoes and "--hands-only" not in argv:   # 12-29: on a healthy leg this leaves the shoe collar rigid — the v3 coach skips it
     n = 0
     for S in ("L", "R"):
         gs, gf = shoes.vertex_groups.get(f"Shin_{S}"), shoes.vertex_groups.get(f"Foot_{S}") or shoes.vertex_groups.new(name=f"Foot_{S}")
@@ -84,6 +85,8 @@ if OUT:
     g["EVENTS_JSON"] = False
     g["IMAGE_QUALITY"] = 82          # the face / the fabric read cleaner, still inside the mobile budget
     g["export_glb"](rig, OUT, {})
-if SAVE:
+if SAVE_AS:
+    bpy.ops.wm.save_as_mainfile(filepath=SAVE_AS); print("saved", SAVE_AS)
+elif SAVE:
     bpy.ops.wm.save_mainfile()
     print("saved", bpy.data.filepath)
