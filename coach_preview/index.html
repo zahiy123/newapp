@@ -101,6 +101,16 @@ canvas { display: block; width: 100% !important; height: 100% !important; touch-
   </div>
 
   <div class="panel">
+    <div class="card" id="showcase">
+      <h2>תצוגת המראה <small>שלב 1 · עמידה ניטרלית</small></h2>
+      <div class="chips">
+        <button class="chip" data-show="spin" aria-pressed="false">סיבוב 360°</button>
+        <button class="chip" data-show="face" aria-pressed="false">פנים</button>
+        <button class="chip" data-show="hand" aria-pressed="false">כף יד ואצבעות</button>
+        <button class="chip" data-show="stump" aria-pressed="false">גדם</button>
+        <button class="chip" data-show="pros" aria-pressed="false">תותבת</button>
+      </div>
+    </div>
     <div class="card">
       <h2>מי מתאמן <small id="fitCount"></small></h2>
       <div class="chips" id="who"></div>
@@ -256,7 +266,8 @@ scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1a2333, 0.55));
 const sun = new THREE.DirectionalLight(0xfff4e8, 1.5); sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xcfe0ff, 0.45); fill.position.set(-3, 2.2, -2.5); scene.add(fill);
+const fill = new THREE.DirectionalLight(0xd6e4ff, 0.5); fill.position.set(-3, 2.5, 2.5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.85); rim.position.set(0, 3, -4); scene.add(rim);   // the silhouette against the background
 const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshStandardMaterial({ color: 0x1a2740, roughness: 1 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.2, 96), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: .25 }));
@@ -313,13 +324,13 @@ function prosthesis(side) {   // the leg is already a stump; the pylon goes from
 let prosAnkle = new THREE.Vector3();
 // the grip: in a crutch clip the fingers wrap the handle (MPFB finger bones; curled about their own X axis), thumb across
 const FINGER_CURL = { '01': 58, '02': 72, '03': 52 }, THUMB_CURL = { '01': 18, '02': 32, '03': 30 };
+const RELAX_CURL = { '01': 16, '02': 22, '03': 16 }, RELAX_THUMB = { '01': 8, '02': 12, '03': 10 };   // a relaxed hand at rest
 let fingerNames = null;
 function grip(on) {
   if (!fingerNames) fingerNames = Object.keys(bones).filter(n => /^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(n));
   for (const n of fingerNames) {
     const b = bones[n]; b.quaternion.copy(rest[n].q);
-    if (!on) continue;
-    const seg = n.split('_')[1], deg = (n.startsWith('thumb') ? THUMB_CURL : FINGER_CURL)[seg] * GRIP_SIGN;
+    const seg = n.split('_')[1], deg = (on ? (n.startsWith('thumb') ? THUMB_CURL : FINGER_CURL) : (n.startsWith('thumb') ? RELAX_THUMB : RELAX_CURL))[seg] * GRIP_SIGN;
     b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(deg)));
   }
 }
@@ -535,6 +546,25 @@ const onModel = (g) => {
   // the crutch meshes are separate objects in the glb (their mesh may be a child) — find them by name
   model.traverse(o => { if (/^Coach_Crutch_[LR]$/.test(o.name)) meshes[o.name] = o; });
   model.traverse(o => { if (/^Coach_HipBall_/.test(o.name)) o.visible = false; });   // the shorts read fuller without them
+  // the look (stage 1): skin, cloth, eyes and hair as physical materials — soft, not plastic (the textures are MakeHuman's own)
+  function upgradeMaterials(root) {
+    root.traverse(o => {
+      if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial || /Crutch/.test(o.name)) return;
+      const m = o.material, n = o.name;
+      if (/male_generic|body/i.test(n)) {          // skin: a warm sheen + a soft specular (light scattering, roughly)
+        o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, roughness: 0.6, metalness: 0,
+          sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color(0.95, 0.55, 0.45), specularIntensity: 0.35,
+          clearcoat: 0.05, clearcoatRoughness: 0.55, envMapIntensity: 0.55 });
+      } else if (/suit/i.test(n)) {                // cotton + denim: matte, the folds stronger, a fabric sheen
+        o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, normalScale: new THREE.Vector2(1.4, 1.4),
+          roughness: 0.9, metalness: 0, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0.85, 0.88, 0.95), envMapIntensity: 0.45 });
+      } else if (/low-poly|eye/i.test(n)) { m.roughness = 0.12; m.envMapIntensity = 0.9; }   // wet eyes
+      else if (/short0|hair|eyebrow/i.test(n)) { m.roughness = 0.65; m.envMapIntensity = 0.35; }
+      else if (/shoes/i.test(n)) { m.roughness = 0.5; }
+      o.material.needsUpdate = true;
+    });
+  }
+  upgradeMaterials(model);
   model.updateMatrixWorld(true);
   for (const [n, b] of Object.entries(bones)) rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), worldQ: b.getWorldQuaternion(new THREE.Quaternion()) };
   for (const s of ['L', 'R']) for (const [limb, child] of [['Shin_', 'Foot_'], ['Forearm_', 'Socket_Crutch_']]) {
@@ -742,4 +772,21 @@ function checkClip() {
   return out;
 }
 window.__coach = { zoomAt: (bone, dist = 0.6) => { const h = bones[bone].getWorldPosition(new THREE.Vector3()); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.fwd, dist).addScaledVector(A.left, dist * 0.5).addScaledVector(A.up, dist * 0.2); controls.update(); }, gripSign: (v) => { GRIP_SIGN = v; }, zoomHand: (sd, dist = 0.45) => { const h = handOf(sd); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.left, sd === 'L' ? dist : -dist).addScaledVector(A.fwd, dist * 0.6).addScaledVector(A.up, dist * 0.3); controls.update(); }, hands: () => { chair.updateMatrixWorld(true); return ["L", "R"].map(sd => chair.worldToLocal(handOf(sd)).toArray().map(v => +v.toFixed(3))); }, seek: (u) => { const d = clips[clipName].duration; action.paused = true; action.time = d * u; mixer.update(0); adaptBody(); updateBall(); }, check: checkClip, fits: () => Object.keys(D.exercises).filter(k => !whyNot(k)), S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
+// ---------- the look showcase (stage 1) ----------
+document.getElementById('showcase').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-show]'); if (!b) return;
+  for (const x of document.querySelectorAll('#showcase [data-show]')) x.setAttribute('aria-pressed', String(x === b));
+  const k = b.dataset.show;
+  const who = k === 'stump' ? 'crutches' : k === 'pros' ? 'prosthesis' : 'regular';
+  if (S.who !== who) { S.who = who; renderLists(); }
+  S.ex = 'idle'; play();
+  controls.autoRotate = k === 'spin'; controls.autoRotateSpeed = 2.0;
+  setTimeout(() => {
+    if (k === 'spin') { S.view = '34'; frameView(true); return; }
+    if (k === 'face') window.__coach.zoomAt('Head', 0.55);
+    if (k === 'hand') window.__coach.zoomHand('R', 0.32);
+    if (k === 'stump' || k === 'pros') window.__coach.zoomAt('Shin_' + sfx(S.side), 0.75);
+  }, 60);
+});
+renderer.domElement.addEventListener('pointerdown', () => { controls.autoRotate = false; });
 </script>

@@ -47,6 +47,7 @@ ONLY = None                      # e.g. ["idle", "squat"] — None = everything
 PUSH_TO_NLA = False              # one NLA track per action (for export mode NLA_TRACKS)
 EXPORT_GLB = False               # export after building
 GLB_PATH = "//trainer_exercises.glb"
+IMAGE_QUALITY = 80             # WebP quality of the exported textures
 EXPORT_MODE = "ACTIONS"          # "ACTIONS" (every action → a glTF animation) or "NLA_TRACKS"
 EVENTS_JSON = True               # writes <glb>.events.json next to the glb (markers do NOT survive glTF)
 BUILD_VARIANTS = False           # also bake the catalog variations (VARIANTS below)
@@ -1614,7 +1615,7 @@ def export_glb(rig, path, meta):
                 export_force_sampling=True, export_frame_step=1, export_anim_slide_to_zero=True,
                 export_optimize_animation_size=True, export_reset_pose_bones=True, export_def_bones=False,
                 export_extras=True, export_skins=True, export_yup=True, use_selection=False, export_apply=True,
-                export_image_format="WEBP", export_image_quality=80,   # PNG textures were 90% of the file; WebP keeps the alpha (hair / brows)
+                export_image_format="WEBP", export_image_quality=IMAGE_QUALITY,   # PNG textures were 90% of the file; WebP keeps the alpha (hair / brows)
                 export_anim_single_armature=True, export_bake_animation=False)
     args = {k: v for k, v in want.items() if k in props}
     dropped = sorted(set(want) - set(args))

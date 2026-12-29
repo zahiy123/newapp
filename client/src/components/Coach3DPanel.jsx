@@ -36,7 +36,9 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
         const scene = new THREE.Scene();
         scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
         scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1a2333, 0.6));
-        const sun = new THREE.DirectionalLight(0xfff4e8, 1.5); sun.position.set(2.5, 5, 3.5); scene.add(sun);
+        const sun = new THREE.DirectionalLight(0xfff1e2, 1.45); sun.position.set(2.5, 5, 3.5); scene.add(sun);
+        const fillL = new THREE.DirectionalLight(0xd6e4ff, 0.45); fillL.position.set(-3, 2.5, 2); scene.add(fillL);
+        const rimL = new THREE.DirectionalLight(0xffffff, 0.8); rimL.position.set(0, 3, -4); scene.add(rimL);
         const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
         if (!modelPromise) modelPromise = new Promise((res, rej) => new GLTFLoader().load(MODEL_URL, res, undefined, rej));
         const g = await modelPromise;
@@ -55,6 +57,25 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
         }
         });
         model.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh || /^Coach_Crutch_[LR]$/.test(o.name)) meshes[o.name] = o; if (/^Coach_HipBall_/.test(o.name)) o.visible = false; });
+        // the look (stage 1): skin, cloth, eyes and hair as physical materials — soft, not plastic (the textures are MakeHuman's own)
+        function upgradeMaterials(root) {
+          root.traverse(o => {
+            if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial || /Crutch/.test(o.name)) return;
+            const m = o.material, n = o.name;
+            if (/male_generic|body/i.test(n)) {          // skin: a warm sheen + a soft specular (light scattering, roughly)
+              o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, roughness: 0.6, metalness: 0,
+                sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color(0.95, 0.55, 0.45), specularIntensity: 0.35,
+                clearcoat: 0.05, clearcoatRoughness: 0.55, envMapIntensity: 0.55 });
+            } else if (/suit/i.test(n)) {                // cotton + denim: matte, the folds stronger, a fabric sheen
+              o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, normalScale: new THREE.Vector2(1.4, 1.4),
+                roughness: 0.9, metalness: 0, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0.85, 0.88, 0.95), envMapIntensity: 0.45 });
+            } else if (/low-poly|eye/i.test(n)) { m.roughness = 0.12; m.envMapIntensity = 0.9; }   // wet eyes
+            else if (/short0|hair|eyebrow/i.test(n)) { m.roughness = 0.65; m.envMapIntensity = 0.35; }
+            else if (/shoes/i.test(n)) { m.roughness = 0.5; }
+            o.material.needsUpdate = true;
+          });
+        }
+        upgradeMaterials(model);
         model.updateMatrixWorld(true);
         for (const [n, b] of Object.entries(bones)) rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), worldQ: b.getWorldQuaternion(new THREE.Quaternion()) };
         for (const s of ['L', 'R']) for (const [limb, child] of [['Shin_', 'Foot_'], ['Forearm_', 'Socket_Crutch_']]) {
@@ -89,13 +110,13 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
         let prosAnkle = new THREE.Vector3();
         // the grip: in a crutch clip the fingers wrap the handle (MPFB finger bones; curled about their own X axis), thumb across
         const FINGER_CURL = { '01': 58, '02': 72, '03': 52 }, THUMB_CURL = { '01': 18, '02': 32, '03': 30 };
+        const RELAX_CURL = { '01': 16, '02': 22, '03': 16 }, RELAX_THUMB = { '01': 8, '02': 12, '03': 10 };   // a relaxed hand at rest
         let fingerNames = null;
         function grip(on) {
           if (!fingerNames) fingerNames = Object.keys(bones).filter(n => /^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(n));
           for (const n of fingerNames) {
             const b = bones[n]; b.quaternion.copy(rest[n].q);
-            if (!on) continue;
-            const seg = n.split('_')[1], deg = (n.startsWith('thumb') ? THUMB_CURL : FINGER_CURL)[seg] * GRIP_SIGN;
+            const seg = n.split('_')[1], deg = (on ? (n.startsWith('thumb') ? THUMB_CURL : FINGER_CURL) : (n.startsWith('thumb') ? RELAX_THUMB : RELAX_CURL))[seg] * GRIP_SIGN;
             b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(deg)));
           }
         }
