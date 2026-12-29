@@ -590,7 +590,7 @@ const onModel = (g) => {
         sk.userData.skin = true; detail(sk, pores, 34, 0.32); o.material = sk;
       } else if (/suit/i.test(n)) {                   // cotton / denim: the folds deeper, a knit weave, a fabric sheen, matte
         const cl = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, normalScale: new THREE.Vector2(1.6, 1.6),
-          roughness: 0.88, metalness: 0, sheen: 0.65, sheenRoughness: 0.75, sheenColor: new THREE.Color(0.86, 0.9, 1), envMapIntensity: 0.45 });
+          roughness: 0.88, metalness: 0, sheen: 0.18, sheenRoughness: 0.8, sheenColor: new THREE.Color(0.45, 0.5, 0.6), envMapIntensity: 0.35 });
         detail(cl, knit, 150, 0.34); o.material = cl;
       } else if (/low-poly|eye/i.test(n) && !/brow/i.test(n)) {           // eyes: a wet clear coat (the catch light below gives the sparkle)
         const ey = new THREE.MeshPhysicalMaterial({ map: m.map, roughness: 0.35, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.8 });
