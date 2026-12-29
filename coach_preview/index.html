@@ -21,7 +21,7 @@ h1 { font-size: 22px; font-weight: 800; margin: 0; text-wrap: balance; }
 header { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 12px; }
 .tag { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 
-.stage { position: relative; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 90% at 50% 10%, #1b2a45, var(--bg2) 70%); border: 1px solid var(--line);
+.stage { position: relative; border-radius: 22px; overflow: hidden; background: radial-gradient(85% 70% at 50% 38%, #3a4860, #182131 62%, #0f1622); border: 1px solid var(--line);
   aspect-ratio: 4 / 5; max-height: 72vh; width: 100%; }
 @media (min-width: 900px) { .stage { aspect-ratio: 1 / 1; } }
 canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
@@ -106,6 +106,8 @@ canvas { display: block; width: 100% !important; height: 100% !important; touch-
       <div class="chips">
         <button class="chip" data-show="spin" aria-pressed="false">סיבוב 360°</button>
         <button class="chip" data-show="face" aria-pressed="false">פנים</button>
+        <button class="chip" data-show="eyes" aria-pressed="false">עיניים</button>
+        <button class="chip" data-show="shirt" aria-pressed="false">חולצה</button>
         <button class="chip" data-show="hand" aria-pressed="false">כף יד ואצבעות</button>
         <button class="chip" data-show="stump" aria-pressed="false">גדם</button>
         <button class="chip" data-show="pros" aria-pressed="false">תותבת</button>
@@ -260,15 +262,17 @@ stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.minDistance = 1.6; controls.maxDistance = 10; controls.maxPolarAngle = Math.PI * 0.495;
+controls.enableDamping = true; controls.minDistance = 0.2; controls.maxDistance = 10; controls.maxPolarAngle = Math.PI * 0.495;
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;   // soft studio reflections
-scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1a2333, 0.55));
-const sun = new THREE.DirectionalLight(0xfff4e8, 1.5); sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(new THREE.HemisphereLight(0xe6eeff, 0x1c2433, 0.38));
+const LOOK = { head: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, 1), up: new THREE.Vector3(0, 1, 0) };   // the face zones (skin shader)
+const sun = new THREE.DirectionalLight(0xfff0dc, 1.7); sun.position.set(2.6, 4.2, 3.4); sun.castShadow = true;   // the key: warm, 45° to the side
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 7; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xd6e4ff, 0.5); fill.position.set(-3, 2.5, 2.5); scene.add(fill);
-const rim = new THREE.DirectionalLight(0xffffff, 0.85); rim.position.set(0, 3, -4); scene.add(rim);   // the silhouette against the background
-const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshStandardMaterial({ color: 0x1a2740, roughness: 1 }));
+const fill = new THREE.DirectionalLight(0xcfdcff, 0.55); fill.position.set(-3.2, 2.2, 2.6); scene.add(fill);   // the fill: cool, the other side
+const rim = new THREE.DirectionalLight(0xfff8f0, 1.05); rim.position.set(-1.2, 3.4, -4); scene.add(rim);   // the rim: the silhouette off the background
+const catchLight = new THREE.PointLight(0xffffff, 0.25, 4); camera.add(catchLight); catchLight.position.set(0.15, 0.1, 0); scene.add(camera);   // the eyes' sparkle
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshStandardMaterial({ color: 0x252f40, roughness: 1 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.2, 96), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: .25 }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; scene.add(ring);
@@ -548,19 +552,76 @@ const onModel = (g) => {
   model.traverse(o => { if (/^Coach_HipBall_/.test(o.name)) o.visible = false; });   // the shorts read fuller without them
   // the look (stage 1): skin, cloth, eyes and hair as physical materials — soft, not plastic (the textures are MakeHuman's own)
   function upgradeMaterials(root) {
+    // stage 1 (the look, the preview only): procedural detail textures + shader touches on MakeHuman's own textures
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const noiseNormal = (size, cell, amp, knit) => {       // a tiling normal map: skin pores, or a cotton knit
+      const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const img = g.createImageData(size, size);
+      const h = new Float32Array(size * size);
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        let v = 0;
+        if (knit) v = Math.sin((x / cell) * Math.PI * 2) * 0.5 + Math.sin(((y + (Math.floor(x / cell) % 2) * cell / 2) / cell) * Math.PI * 2) * 0.5;
+        else { const r = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; v = (r - Math.floor(r)) * 2 - 1; }
+        h[y * size + x] = v;
+      }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const dx = (h[y * size + (x + 1) % size] - h[y * size + (x - 1 + size) % size]) * amp;
+        const dy = (h[((y + 1) % size) * size + x] - h[((y - 1 + size) % size) * size + x]) * amp;
+        const n = new THREE.Vector3(-dx, -dy, 1).normalize(), k = (y * size + x) * 4;
+        img.data[k] = (n.x * 0.5 + 0.5) * 255; img.data[k + 1] = (n.y * 0.5 + 0.5) * 255; img.data[k + 2] = (n.z * 0.5 + 0.5) * 255; img.data[k + 3] = 255;
+      }
+      g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso; return t;
+    };
+    const pores = noiseNormal(256, 1, 0.35, false), knit = noiseNormal(128, 4, 0.5, true);
+    const detail = (mat, tex, scale, strength) => {         // a fine detail normal on top of the main one (pores / the weave)
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uDetail = { value: tex };
+        sh.uniforms.uHead = { value: LOOK.head }; sh.uniforms.uFwd = { value: LOOK.fwd }; sh.uniforms.uUp = { value: LOOK.up };
+        sh.vertexShader = 'varying vec3 vCoachPos;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vCoachPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = 'uniform sampler2D uDetail; uniform vec3 uHead; uniform vec3 uFwd; uniform vec3 uUp; varying vec3 vCoachPos;\n' + sh.fragmentShader
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  #ifdef USE_MAP
+    vec3 dn = texture2D(uDetail, vMapUv * ${scale.toFixed(1)}).xyz * 2.0 - 1.0;
+    normal = normalize(normal + vec3(dn.xy * ${strength.toFixed(2)}, 0.0));
+  #endif`)
+          .replace('#include <roughnessmap_fragment>', mat.userData.skin ? `#include <roughnessmap_fragment>
+  {   // the T-zone (forehead, nose) and the lips glossier, the cheeks matte — a living face, not a plastic one
+    vec3 dh = vCoachPos - uHead; float onFace = smoothstep(0.17, 0.07, length(dh)) * smoothstep(0.0, 0.45, dot(normalize(dh), uFwd));
+    float up = dot(dh, uUp), side = length(dh - uUp * up - uFwd * dot(dh, uFwd));
+    float tzone = onFace * max(smoothstep(0.03, 0.09, up), smoothstep(0.035, 0.0, side));
+    float lips = clamp((diffuseColor.r - diffuseColor.g) * 3.2 - 0.5, 0.0, 1.0) * onFace;
+    roughnessFactor = clamp(roughnessFactor - 0.2 * tzone - 0.28 * lips + 0.04 * (1.0 - onFace), 0.22, 1.0);
+  }` : '#include <roughnessmap_fragment>');
+      };
+      mat.customProgramCacheKey = () => 'coach-detail-' + scale + (mat.userData.skin ? 's' : 'c');
+    };
     root.traverse(o => {
       if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial || /Crutch/.test(o.name)) return;
       const m = o.material, n = o.name;
-      if (/male_generic|body/i.test(n)) {          // skin: a warm sheen + a soft specular (light scattering, roughly)
-        o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, roughness: 0.6, metalness: 0,
-          sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color(0.95, 0.55, 0.45), specularIntensity: 0.35,
-          clearcoat: 0.05, clearcoatRoughness: 0.55, envMapIntensity: 0.55 });
-      } else if (/suit/i.test(n)) {                // cotton + denim: matte, the folds stronger, a fabric sheen
-        o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, normalScale: new THREE.Vector2(1.4, 1.4),
-          roughness: 0.9, metalness: 0, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0.85, 0.88, 0.95), envMapIntensity: 0.45 });
-      } else if (/low-poly|eye/i.test(n)) { m.roughness = 0.12; m.envMapIntensity = 0.9; }   // wet eyes
-      else if (/short0|hair|eyebrow/i.test(n)) { m.roughness = 0.65; m.envMapIntensity = 0.35; }
-      else if (/shoes/i.test(n)) { m.roughness = 0.5; }
+      for (const k of ['map', 'normalMap']) if (m[k]) m[k].anisotropy = maxAniso;    // sharp at an angle — no smeared fabric
+      if (/male_generic|body/i.test(n)) {             // skin: depth (pores), a warm sheen, a soft varied specular
+        const sk = new THREE.MeshPhysicalMaterial({ map: m.map, roughness: 0.58, metalness: 0, sheen: 0.45, sheenRoughness: 0.5,
+          sheenColor: new THREE.Color(0.95, 0.52, 0.42), specularIntensity: 0.42, specularColor: new THREE.Color(1, 0.94, 0.9),
+          clearcoat: 0.06, clearcoatRoughness: 0.5, envMapIntensity: 0.6 });
+        sk.userData.skin = true; detail(sk, pores, 34, 0.32); o.material = sk;
+      } else if (/suit/i.test(n)) {                   // cotton / denim: the folds deeper, a knit weave, a fabric sheen, matte
+        const cl = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap || null, normalScale: new THREE.Vector2(1.6, 1.6),
+          roughness: 0.88, metalness: 0, sheen: 0.65, sheenRoughness: 0.75, sheenColor: new THREE.Color(0.86, 0.9, 1), envMapIntensity: 0.45 });
+        detail(cl, knit, 150, 0.34); o.material = cl;
+      } else if (/low-poly|eye/i.test(n) && !/brow/i.test(n)) {           // eyes: a wet clear coat (the catch light below gives the sparkle)
+        const ey = new THREE.MeshPhysicalMaterial({ map: m.map, roughness: 0.35, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.8 });
+        ey.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  {   // the texture's iris is red: recolor only the saturated red pixels to a natural brown-hazel, the whites stay white
+    vec3 c = diffuseColor.rgb; float red = smoothstep(0.18, 0.45, (c.r - max(c.g, c.b)) / max(c.r, 0.02)); float l = dot(c, vec3(0.3, 0.55, 0.15));
+    diffuseColor.rgb = mix(c, vec3(l * 1.25, l * 0.95, l * 0.62) * 1.15, red) * mix(0.96, 1.0, red);
+  }`); };
+        ey.customProgramCacheKey = () => 'coach-eye'; o.material = ey;
+      } else if (/short0|hair/i.test(n)) {            // hair: strands with a sheen, not one block
+        o.material = new THREE.MeshPhysicalMaterial({ map: m.map, alphaTest: 0.5, transparent: false, roughness: 0.5,
+          sheen: 0.8, sheenRoughness: 0.35, sheenColor: new THREE.Color(0.55, 0.42, 0.3), specularIntensity: 0.5, envMapIntensity: 0.4 });
+      } else if (/eyebrow/i.test(n)) {                 // the brows: soft strands (dithered alpha), matte — not a painted strip
+        o.material = new THREE.MeshStandardMaterial({ map: m.map, color: new THREE.Color(0.62, 0.5, 0.42), alphaHash: true, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
+      }
+      else if (/shoes/i.test(n)) { m.roughness = 0.45; }
       o.material.needsUpdate = true;
     });
   }
@@ -680,6 +741,7 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (mixer) {
     mixer.update(dt); adaptBody(); updateBall();
+    if (bones.Head) { bones.Head.getWorldPosition(LOOK.head).addScaledVector(A.up, 0.09); LOOK.fwd.copy(A.fwd).applyQuaternion(bones.Head.getWorldQuaternion(new THREE.Quaternion()).multiply(rest.Head.worldQ.clone().invert())); LOOK.up.copy(A.up); }
     if (clipInfo) {
       const f = (action.time * FPS) + 1, ev = Object.fromEntries(clipInfo.events.map(e => [e.name, e.frame]));
       let ph = '', hit = false;
@@ -771,7 +833,7 @@ function checkClip() {
   if (out.below) out.below = [...out.below].join("/");
   return out;
 }
-window.__coach = { zoomAt: (bone, dist = 0.6) => { const h = bones[bone].getWorldPosition(new THREE.Vector3()); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.fwd, dist).addScaledVector(A.left, dist * 0.5).addScaledVector(A.up, dist * 0.2); controls.update(); }, gripSign: (v) => { GRIP_SIGN = v; }, zoomHand: (sd, dist = 0.45) => { const h = handOf(sd); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.left, sd === 'L' ? dist : -dist).addScaledVector(A.fwd, dist * 0.6).addScaledVector(A.up, dist * 0.3); controls.update(); }, hands: () => { chair.updateMatrixWorld(true); return ["L", "R"].map(sd => chair.worldToLocal(handOf(sd)).toArray().map(v => +v.toFixed(3))); }, seek: (u) => { const d = clips[clipName].duration; action.paused = true; action.time = d * u; mixer.update(0); adaptBody(); updateBall(); }, check: checkClip, fits: () => Object.keys(D.exercises).filter(k => !whyNot(k)), S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
+window.__coach = { zoomFace: (dist, upOff = 0.12) => { const h = bones.Head.getWorldPosition(new THREE.Vector3()).addScaledVector(A.up, upOff).addScaledVector(A.fwd, 0.05); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.fwd, dist).addScaledVector(A.left, dist * 0.35).addScaledVector(A.up, dist * 0.08); controls.update(); }, zoomAt: (bone, dist = 0.6) => { const h = bones[bone].getWorldPosition(new THREE.Vector3()); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.fwd, dist).addScaledVector(A.left, dist * 0.5).addScaledVector(A.up, dist * 0.2); controls.update(); }, gripSign: (v) => { GRIP_SIGN = v; }, zoomHand: (sd, dist = 0.45) => { const h = handOf(sd); camGoal = null; controls.target.copy(h); camera.position.copy(h).addScaledVector(A.left, sd === 'L' ? dist : -dist).addScaledVector(A.fwd, dist * 0.6).addScaledVector(A.up, dist * 0.3); controls.update(); }, hands: () => { chair.updateMatrixWorld(true); return ["L", "R"].map(sd => chair.worldToLocal(handOf(sd)).toArray().map(v => +v.toFixed(3))); }, seek: (u) => { const d = clips[clipName].duration; action.paused = true; action.time = d * u; mixer.update(0); adaptBody(); updateBall(); }, check: checkClip, fits: () => Object.keys(D.exercises).filter(k => !whyNot(k)), S, get clip() { return clipName; }, get reps() { return reps; }, bones, meshes, pick: (k) => { S.ex = k; renderLists(); play(); } };
 // ---------- the look showcase (stage 1) ----------
 document.getElementById('showcase').addEventListener('click', (e) => {
   const b = e.target.closest('[data-show]'); if (!b) return;
@@ -783,7 +845,9 @@ document.getElementById('showcase').addEventListener('click', (e) => {
   controls.autoRotate = k === 'spin'; controls.autoRotateSpeed = 2.0;
   setTimeout(() => {
     if (k === 'spin') { S.view = '34'; frameView(true); return; }
-    if (k === 'face') window.__coach.zoomAt('Head', 0.55);
+    if (k === 'face') window.__coach.zoomFace(0.5);
+    if (k === 'eyes') window.__coach.zoomFace(0.2, 0.165);
+    if (k === 'shirt') window.__coach.zoomAt('Torso', 0.7);
     if (k === 'hand') window.__coach.zoomHand('R', 0.32);
     if (k === 'stump' || k === 'pros') window.__coach.zoomAt('Shin_' + sfx(S.side), 0.75);
   }, 60);
