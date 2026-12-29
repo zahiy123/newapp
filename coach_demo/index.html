@@ -1,0 +1,66 @@
+<title>הדגמות המאמן</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+/* layout: a studio contact sheet — three portrait demo loops side by side, each with what to look at */
+:root {
+  --bg: #eceef1; --card: #f7f8fa; --ink: #18202c; --muted: #5d6777; --line: #d5d9e0; --accent: #2f6fd6;
+  --font: "Heebo", "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #12161d; --card: #1a2029; --ink: #e8ecf2; --muted: #9aa4b4; --line: #2a323e; --accent: #7aa7f0; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #12161d; --card: #1a2029; --ink: #e8ecf2; --muted: #9aa4b4; --line: #2a323e; --accent: #7aa7f0; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--font); direction: rtl;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 40px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 6px; }
+h1 { margin: 0; font-weight: 800; font-size: clamp(24px, 4vw, 34px); letter-spacing: -0.01em; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 68ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: grid; min-width: 0; }
+video { width: 100%; max-width: 100%; aspect-ratio: 4 / 5; display: block; background: #e6e9ee; object-fit: cover; }
+figcaption { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.name { font-weight: 700; font-size: 18px; }
+.who { font-size: 13px; color: var(--accent); font-weight: 500; letter-spacing: 0.02em; }
+.check { margin: 0; color: var(--muted); font-size: 14px; }
+.ctrl { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: 500 14px var(--font); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+<div class="wrap">
+  <header>
+    <h1>הדגמות המאמן — רינדור מראש</h1>
+    <p class="lead">אותו מאמן ואותם קליפים, ברינדור איכותי מזווית הדגמה קבועה על רקע נקי. כל סרטון חוזר בלולאה. זו בדיקת כיוון מחוץ לאפליקציה.</p>
+    <div class="ctrl">
+      <button id="speed" type="button" aria-pressed="false">הילוך איטי ×0.5</button>
+      <button id="pause" type="button" aria-pressed="false">עצירה</button>
+    </div>
+  </header>
+  <div class="grid">
+    <figure>
+      <video src="squat.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption><span class="who">רגיל · עמידה</span><span class="name">סקוואט</span>
+        <p class="check">לבדוק: עומק הירידה, ברכיים מעל כפות הרגליים, גב ישר, מראה העור והבגדים.</p></figcaption>
+    </figure>
+    <figure>
+      <video src="crutch_kick.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption><span class="who">קטיעה מתחת לברך שמאל · קביים</span><span class="name">בעיטה בקביים</span>
+        <p class="check">לבדוק: אחיזה סגורה בידיות, קצות הקביים על הרצפה, הגדם, רגע המגע בכדור.</p></figcaption>
+    </figure>
+    <figure>
+      <video src="wc_push.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption><span class="who">כיסא גלגלים</span><span class="name">דחיפת כיסא — ספרינט</span>
+        <p class="check">לבדוק: הידיים על חישוקי הגלגלים, תנוחת הגב, הישיבה בכיסא.</p></figcaption>
+    </figure>
+  </div>
+  <p class="note">Blender · Cycles · 720×900 · 30 פריימים לשנייה. המודל: MPFB 2 / MakeHuman (CC0).</p>
+</div>
+<script>
+const vids = [...document.querySelectorAll('video')];
+const sp = document.getElementById('speed'), pa = document.getElementById('pause');
+sp.addEventListener('click', () => { const on = sp.getAttribute('aria-pressed') !== 'true'; sp.setAttribute('aria-pressed', String(on)); vids.forEach(v => v.playbackRate = on ? 0.5 : 1); });
+pa.addEventListener('click', () => { const on = pa.getAttribute('aria-pressed') !== 'true'; pa.setAttribute('aria-pressed', String(on)); pa.textContent = on ? 'המשך' : 'עצירה'; vids.forEach(v => on ? v.pause() : v.play().catch(() => {})); });
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { vids.forEach(v => { v.autoplay = false; v.pause(); }); pa.setAttribute('aria-pressed', 'true'); pa.textContent = 'המשך'; }
+</script>
