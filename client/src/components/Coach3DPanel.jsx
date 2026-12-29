@@ -133,6 +133,9 @@ export default function Coach3DPanel({ pick, isHe, placement = 'middle', label =
           if (S.who === 'arm') { const b = sfx(S.side); bones['Forearm_' + b].scale.setComponent(rest['Forearm_' + b].axis, 0.45); if (bones['Hand_' + b]) bones['Hand_' + b].scale.setScalar(0.001); }
           model.updateMatrixWorld(true);
           prosthesis(S.who === 'prosthesis' ? S.side : null);
+          { // v3 coach: one shoe per side — the stump side's shoe hides whole (no remnant at the stump)
+            const stumpB = (S.who === 'crutches' || S.who === 'prosthesis') ? sfx(S.side) : null;
+            model.traverse(o => { const m = o.isMesh && /shoes\d*_([LR])$/.exec(o.name); if (m) o.visible = m[1] !== stumpB; }); }
           grip(S.who === 'crutches' && !!(clipInfo && clipInfo.crutch)); model.updateMatrixWorld(true);
           if (chair.visible) {
             const r = bones.Root, p = r.getWorldPosition(new THREE.Vector3());

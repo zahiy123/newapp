@@ -59,7 +59,10 @@ if D["stump"]:
 # that leaves the shoe's collar rigid, poking out of the jeans when the ankle bends. The v1 weights come back on every
 # leg but the stump (the same mesh: the shoes' decimate is a modifier, the vertices are the same).
 V1 = os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop", "מאמן", "coach_mpfb_v1.blend")
-shoes = next((o for o in bpy.data.objects if o.type == "MESH" and "shoes" in o.name and o.parent == rig), None)
+split = {S: next((o for o in bpy.data.objects if o.type == "MESH" and "shoes" in o.name and o.name.endswith("_" + S)), None) for S in ("L", "R")}
+if all(split.values()):   # the v3 coach: one shoe per side — the stump's shoe hides whole, the healthy one keeps its own weights
+    for S, o in split.items(): o.hide_render = (S == D["stump"])
+shoes = None if all(split.values()) else next((o for o in bpy.data.objects if o.type == "MESH" and "shoes" in o.name and o.parent == rig), None)
 if shoes and os.path.exists(V1):
     with bpy.data.libraries.load(V1, link=False) as (src, dst):
         dst.meshes = [n for n in src.meshes if "shoes" in n]

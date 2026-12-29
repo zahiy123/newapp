@@ -255,6 +255,56 @@ bpy.ops.object.modifier_move_to_index(modifier=sw.name, index=0); bpy.ops.object
 suit.vertex_groups.remove(suit.vertex_groups['shirt_fit'])
 for m in masks: m.show_viewport = True
 print(f'outfit weights from the body: {len(suit.vertex_groups)} bone groups; the shirt fitted')
+
+# ---- 4e (motion check fix 3). the sleeve top: the vertices ABOVE the upper-arm axis near the shoulder fold into the torso when the
+#      arm rises (linear skinning around the shoulder joint) → part of their upper-arm weight goes to the collarbone
+FIX3 = 0
+UP3 = Vector((0, 0, 1))
+shirt_ids = {i for p in suit.data.polygons if p.material_index == 0 for i in p.vertices}
+for S in ('L', 'R'):
+    ga, gs3 = suit.vertex_groups.get('UpperArm_' + S), suit.vertex_groups.get('Shoulder_' + S)
+    if not ga or not gs3: continue
+    h, t = rig.data.bones['UpperArm_' + S].head_local, rig.data.bones['UpperArm_' + S].tail_local; d = t - h
+    for v in suit.data.vertices:
+        if v.index not in shirt_ids: continue
+        w = next((g.weight for g in v.groups if g.group == ga.index), 0.0)
+        if w <= 0: continue
+        k = (v.co - h).dot(d) / d.length_squared
+        above = (v.co - (h + d * k)).dot(UP3)
+        if above <= 0 or k > 0.6: continue
+        f = min(1.0, above / 0.06) * (1 - max(0.0, k) / 0.6) * 0.5
+        mv = w * f; ws = next((g.weight for g in v.groups if g.group == gs3.index), 0.0)
+        ga.add([v.index], w - mv, 'REPLACE'); gs3.add([v.index], ws + mv, 'REPLACE'); FIX3 += 1
+print(f'fix 3: the sleeve top — {FIX3} vertices share their upper-arm weight with the collarbone')
+
+# ---- 4f (motion check fix 1). the skin truly under the cloth goes: a ray along the skin's normal meets the shirt / the shorts
+#      within 6 cm; the skin within 3 cm of that piece's hem stays (the openings: the collar, the sleeves, the shorts' legs)
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+bm = bmesh.new(); bm.from_mesh(suit.data); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+vs = [v.co.copy() for v in bm.verts]
+pieces = {mi: BVHTree.FromPolygons(vs, [[v.index for v in f.verts] for f in bm.faces if f.material_index == mi]) for mi in (0, 1)}
+hem = {0: [], 1: []}
+for e in bm.edges:
+    if len(e.link_faces) == 1: hem[e.link_faces[0].material_index] += [e.verts[0].co.copy(), e.verts[1].co.copy()]
+bm.free()
+kd = {}
+for mi in (0, 1):
+    kd[mi] = KDTree(max(1, len(hem[mi])))
+    for i, c in enumerate(hem[mi]): kd[mi].insert(c, i)
+    kd[mi].balance()
+gi1 = {vg.index: vg.name for vg in body.vertex_groups}
+kill1 = []
+for v in body.data.vertices:
+    n = dominant(v, gi1)
+    if n in ('Head', 'Neck') or n.startswith(('Hand_', 'index', 'middle', 'ring', 'pinky', 'thumb', 'Forearm_')): continue
+    cov = [mi for mi in (0, 1) if pieces[mi].ray_cast(v.co + v.normal * 0.001, v.normal, 0.06)[0] is not None]
+    if not cov: continue
+    margin = 0.06 if n.startswith('UpperArm_') else 0.03   # one looks into the sleeve: more arm stays at its opening
+    if any((kd[mi].find(v.co)[2] or 1.0) > margin for mi in cov): kill1.append(v.index)
+bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+bmesh.ops.delete(bm, geom=[bm.verts[i] for i in kill1], context='VERTS'); bm.to_mesh(body.data); bm.free(); body.data.update()
+print(f'fix 1: {len(kill1)} more skin vertices removed under the cloth (3 cm kept at every hem)')
 # the shorts get their own material (same texture recolored black), the shirt navy
 def recolor(img, target=None, gray=None, lo=0.55, hi=1.35):
     px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
@@ -283,6 +333,21 @@ for img in bpy.data.images:   # the hair: dark brown (the photo)
 for img in (t_shirt.image, t_shorts.image): img.pack()
 for img in bpy.data.images:
     if 'shoes02' in img.name.lower(): img.pack()
+
+# ---- 4g (motion check fix 2). one shoe per side: the app / the renders hide the stump side's shoe whole (no remnant at the stump,
+#      and the healthy leg keeps the shoe's own weights — no rigid collar)
+sh = next(o for o in bpy.data.objects if o.type == 'MESH' and 'shoes02' in o.name)
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = sh; sh.select_set(True)
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
+for v in sh.data.vertices: v.select = v.co.x < 0          # −X = the coach's right
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
+right = next(o for o in bpy.data.objects if o.type == 'MESH' and 'shoes02' in o.name and o != sh)
+sh.name, right.name = 'Coach.shoes02_L', 'Coach.shoes02_R'
+print('fix 2: shoes split →', sh.name, len(sh.data.vertices), '/', right.name, len(right.data.vertices), 'vertices')
+
+# ---- (motion check fix 4). every texture inside the .blend (the file opens right from anywhere)
+bpy.ops.file.pack_all()
+print('fix 4: packed', sum(1 for i in bpy.data.images if i.packed_file), 'of', sum(1 for i in bpy.data.images if i.size[0]), 'images')
 
 # ---- 5. the report: triangles per mesh (visible ones = what is exported)
 tot = 0

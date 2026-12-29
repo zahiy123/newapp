@@ -26,7 +26,9 @@ base = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "Coach
 for m in base.modifiers:
     if m.type == "MASK": m.show_viewport = False; m.show_render = False
 suit = next(o for o in bpy.data.objects if "casualsuit04" in o.name)
-shoes = next(o for o in bpy.data.objects if "shoes02" in o.name)
+shoes_all = [o for o in bpy.data.objects if o.type == "MESH" and "shoes02" in o.name]
+shoe_of = {S: next((o for o in shoes_all if o.name.endswith("_" + S)), None) for S in ("L", "R")}   # v3 fix 2: one shoe per side
+body = next(o for o in bpy.data.objects if o.type == "MESH" and "male_generic" in o.name)
 if not bpy.data.objects.get("Coach_Crutch_L"):   # v3 is built without the crutches: the same crutch objects from the source, on the same sockets
     with bpy.data.libraries.load(SRC, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("Coach_Crutch_")]
@@ -68,6 +70,8 @@ def setup(clip):
         rig.pose.bones[f"Shin_{stump}"].scale = (1, 0.45, 1); rig.pose.bones[f"Foot_{stump}"].scale = (0.001,) * 3
     for s, o in crutch.items():
         if o: o.hide_render = not on_crutch; o.hide_viewport = not on_crutch
+    for S, o in shoe_of.items():
+        if o: o.hide_render = o.hide_viewport = (S == stump)
     f0, f1 = (int(x) for x in act.frame_range)
     return act, f0, f1, on_crutch, stump
 
@@ -77,6 +81,25 @@ def ang(a, b): return math.degrees(a.angle(b)) if a.length > 1e-6 and b.length >
 def evaluated(o):
     dg = bpy.context.evaluated_depsgraph_get(); ev = o.evaluated_get(dg); me = ev.to_mesh()
     pts = [o.matrix_world @ v.co for v in me.vertices]; ev.to_mesh_clear(); return pts
+
+def poke_count():
+    """VISIBLE poke-through: a skin vertex in front of the cloth (a ray from it, into the body, meets the cloth within 3 cm)."""
+    dg = bpy.context.evaluated_depsgraph_get(); cloth = BVHTree.FromObject(suit, dg)
+    ev = body.evaluated_get(dg); me = ev.to_mesh(); n = 0
+    bg0 = {vg.index: vg.name for vg in body.vertex_groups}
+    HANDS = ("Hand_", "index", "middle", "ring", "pinky", "thumb")
+    for v in me.vertices:
+        ov = body.data.vertices[v.index] if v.index < len(body.data.vertices) else None   # the hands are not skin under cloth (a hand on the thigh / a crutch handle beside the shorts)
+        if ov and any(bg0.get(g.group, "").startswith(HANDS) and g.weight > 0.3 for g in ov.groups): continue
+        p = body.matrix_world @ v.co; nr = (body.matrix_world.to_3x3() @ v.normal).normalized()
+        if cloth.ray_cast(p - nr * 0.0005, -nr, 0.03)[0] is not None:
+            n += 1
+            if "--why" in argv:
+                bg_ = {vg.index: vg.name for vg in body.vertex_groups}; ov = body.data.vertices[v.index] if v.index < len(body.data.vertices) else None
+                gs = [g for g in (ov.groups if ov else []) if bg_.get(g.group, '') in rig.data.bones]
+                k = bg_[max(gs, key=lambda g: g.weight).group] if gs else '?'; WHY[k] = WHY.get(k, 0) + 1
+    ev.to_mesh_clear(); return n
+WHY = {}
 
 report = {}
 for clip in CLIPS:
@@ -95,7 +118,7 @@ for clip in CLIPS:
         for S in ("L", "R"):
             r[f"arm_elev_{S}"] = round(ang(Vector((0, 0, -1)), WT(f"UpperArm_{S}") - W(f"UpperArm_{S}")))
         # the feet: the sole (the shoe's lowest vertices per side) vs. the floor, the heel slide
-        sp = evaluated(shoes)
+        sp = [p for o in shoes_all if not o.hide_viewport for p in evaluated(o)]
         for S in ("L", "R"):
             if S == stump: continue
             side = [p for p in sp if (p.x > 0) == (S == "L")]
@@ -109,6 +132,7 @@ for clip in CLIPS:
             if loc is not None and (p - loc).dot(nrm) < -0.004:
                 k = suit_mat.get(i, "?") + ":" + suit_region[i]; inside[k] = inside.get(k, 0) + 1
         r["inside"] = inside
+        r["poke"] = poke_count()
         if on_crutch:
             tips = {}
             for S, o in crutch.items():
@@ -145,6 +169,8 @@ for clip in CLIPS:
         for k, v in x["inside"].items(): agg[k] = max(agg.get(k, 0), v)
     print("  clothes inside the body (max vertices / frame):", dict(sorted(agg.items(), key=lambda kv: -kv[1])))
     worst = max(rows, key=lambda x: sum(x["inside"].values())); print("  worst frame", worst["f"], worst["inside"])
+    print(f"  VISIBLE skin through the cloth: max {max(x['poke'] for x in rows)} vertices / frame, mean {sum(x['poke'] for x in rows) / len(rows):.1f}")
+    if "--why" in argv: print("  WHY (the skin's bone, summed over frames)", dict(sorted(WHY.items(), key=lambda kv: -kv[1])[:8])); WHY.clear()
     if on_crutch:
         print(f"  tips L {mn('tip_L')}..{mx('tip_L')} cm  R {mn('tip_R')}..{mx('tip_R')} cm | hand→handle L max {mx('hand_gap_L')} R max {mx('hand_gap_R')} cm"
               f" | shaft inside body L max {mx('shaft_in_L')} R max {mx('shaft_in_R')} | pelvis in support {sum(x['pelvis_in_support'] for x in rows)}/{len(rows)}"
@@ -176,4 +202,44 @@ if RENDER:
             d = {"front": Vector((0, -1, 0.12)), "side": Vector((-1, 0, 0.12)), "34": Vector((-0.7, -0.7, 0.15))}[v].normalized()
             cam.location = tgt + d * 3.6; cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
             sc.render.filepath = os.path.join(OUT, f"{clip}_{f:03d}_{v}.png"); bpy.ops.render.render(write_still=True)
+# ---- the raised arm (the sleeve fold): the clip off, both upper arms raised sideways to 0 / 60 / 90 / 120° from down
+if "--raise" in argv:
+    rig.animation_data.action = None
+    modes = {pb.name: pb.rotation_mode for pb in rig.pose.bones}
+    for pb in rig.pose.bones:
+        pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1); pb.location = (0, 0, 0)
+    for o in crutch.values():
+        if o: o.hide_viewport = o.hide_render = True
+    for o in shoes_all: o.hide_viewport = o.hide_render = False
+    rest_pose = {pb.name: pb.matrix.copy() for pb in rig.pose.bones}
+    report["raise"] = {}
+    for e in (0, 60, 90, 120):
+        for pb in rig.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
+        vl.update()
+        for S, sx in (("L", 1), ("R", -1)):
+            pb = rig.pose.bones[f"UpperArm_{S}"]; M = pb.matrix.copy(); cur = (M.to_3x3() @ Vector((0, 1, 0))).normalized()
+            want = Vector((sx * math.sin(math.radians(e)), 0, -math.cos(math.radians(e))))
+            R = cur.rotation_difference(want).to_matrix().to_4x4()
+            pb.matrix = Matrix.Translation(M.translation) @ R @ Matrix.Translation(-M.translation) @ M; vl.update()
+        dg = bpy.context.evaluated_depsgraph_get(); bvh = BVHTree.FromObject(base, dg)
+        inside = {}
+        for i, p in enumerate(evaluated(suit)):
+            loc, nrm, _, dist = bvh.find_nearest(p)
+            if loc is not None and (p - loc).dot(nrm) < -0.004:
+                k = suit_mat.get(i, "?") + ":" + suit_region[i]; inside[k] = inside.get(k, 0) + 1
+        sl = [i for i, rg in enumerate(suit_region) if rg in ("sleeve", "shoulder") and suit_mat.get(i) == "shirt"]
+        pts = evaluated(suit); sh_axis = {S: (W(f"UpperArm_{S}"), WT(f"UpperArm_{S}")) for S in ("L", "R")}
+        def gap(p):   # the sleeve's distance from its own arm's axis (a fold pulls it in, under the skin)
+            S = "L" if p.x > 0 else "R"; h, t = sh_axis[S]; d = t - h; k = max(0, min(1, (p - h).dot(d) / d.length_squared)); return (p - (h + d * k)).length
+        thin = sum(1 for i in sl if gap(pts[i]) < 0.035)
+        report["raise"][e] = {"inside": inside, "poke": poke_count(), "sleeve_collapsed": thin}
+        print(f"  RAISE {e:>3}°: sleeve / shoulder vertices collapsed onto the arm axis {thin}, visible skin through the cloth {report['raise'][e]['poke']}, cloth inside the body", dict(sorted(inside.items(), key=lambda kv: -kv[1])))
+        if RENDER and e in (90, 120):
+            sc.render.engine = "CYCLES"; sc.cycles.samples = 24; sc.cycles.device = "GPU"; sc.render.resolution_x, sc.render.resolution_y = 600, 600
+            sc.render.film_transparent = False
+            if not sc.camera:
+                cd = bpy.data.cameras.new("C"); cd.lens = 50; cam = bpy.data.objects.new("C", cd); sc.collection.objects.link(cam); sc.camera = cam
+            cam = sc.camera; tgt = Vector((0, 0, 1.35)); cam.location = tgt + Vector((0, -2.2, 0.15)); cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
+            sc.render.filepath = os.path.join(OUT, f"raise_{e}.png"); bpy.ops.render.render(write_still=True)
+    json.dump(report, open(os.path.join(OUT, "motion_check.json"), "w"), indent=1)
 print("MOTION CHECK DONE")
