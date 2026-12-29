@@ -1387,6 +1387,20 @@ def _fit_hand(rig, S, curl):
     s = S.lower(); fingers = [f"{f}_0{i}_{s}" for f in ("index", "middle", "ring", "pinky") for i in (1, 2)]
     if not body or any(n not in rig.pose.bones for n in fingers + [f"thumb_01_{s}"]): return None
     reset_pose(rig)
+    masks0 = [m for m in body.modifiers if m.type == "MASK" and m.show_viewport]
+    for m in masks0: m.show_viewport = False
+    bpy.context.view_layer.update()
+    dg0 = bpy.context.evaluated_depsgraph_get(); ev0 = body.evaluated_get(dg0); me0 = ev0.to_mesh()
+    nm0 = {vg.index: vg.name for vg in body.vertex_groups}; bones0 = set(rig.data.bones.keys())
+    def dom0(v):
+        gs = [g for g in v.groups if nm0.get(g.group, "") in bones0]
+        return nm0[max(gs, key=lambda g: g.weight).group] if gs else ""
+    inv0 = rig.matrix_world.inverted()
+    prox0 = [inv0 @ (body.matrix_world @ me0.vertices[v.index].co) for v in body.data.vertices if dom0(v) in [f"{f}_01_{s}" for f in ("index", "middle", "ring", "pinky")]]
+    hand0 = [inv0 @ (body.matrix_world @ me0.vertices[v.index].co) for v in body.data.vertices if dom0(v) == f"Hand_{S}"]
+    wrist_skin = sum(hand0, Vector()) / max(1, len(hand0))
+    ev0.to_mesh_clear()
+    for m in masks0: m.show_viewport = True
     for pb in rig.pose.bones:
         pr = pb.name.split("_")
         if pr[0] in ("index", "middle", "ring", "pinky", "thumb") and pb.name.endswith("_" + s) and len(pr) >= 3:
@@ -1427,13 +1441,18 @@ def _fit_hand(rig, S, curl):
     bpy.context.view_layer.update()
     if len(fist) < 20 or len(arm) < 8:
         print(f"  crutch {S}: the fist / forearm not found on the skin ({len(fist)} / {len(arm)} vertices) — the straight crutch"); return None
-    palm = (tipc - across * tipc.dot(across)).normalized()
-    # the hole of the fist: the centre of the curled fingers' arcs (on the bones), moved by the skin's own offset from its bones
-    c = hole_bone + (sum(fist, Vector()) / len(fist) - fist_bone)
+    along = (pb[f"middle_01_{s}"].head - pb[f"Hand_{S}"].head).normalized() if f"Hand_{S}" in pb else d.normalized()
+    along = (along - across * along.dot(across)).normalized()
+    palm = tipc - across * tipc.dot(across); palm = (palm - along * palm.dot(along)).normalized()   # out of the palm (⊥ the finger, ⊥ the knuckles)
+    # the handle: across the palm at the fingers' base — the proximal phalanges' skin (the fingers STRAIGHT), 1 cm toward the wrist,
+    # out on the palm side by the handle's radius + half a finger
+    # the knuckle row on the skin: the most proximal fifth of the proximal phalanges (the MCP joints); the handle lies across the
+    # palm there, under it on the palm side (half the palm's thickness + the handle's radius) — the fingers then wrap from the knuckles
+    c = hole_bone + (sum(fist, Vector()) / len(fist) - fist_bone)   # the first guess: the fist's hole (solve_grip refines it)
     ac = sum(arm, Vector()) / len(arm); dn = d.normalized()
     rad = max(((p - ac) - dn * (p - ac).dot(dn)).length for p in arm)
     palm = (tipc - across * tipc.dot(across)).normalized()
-    return dict(fist=c, across=across, palm=palm, cuff=ac, cuff_r=rad + 0.006, dir=dn)
+    return dict(fist=c, across=across, palm=palm, cuff=ac, cuff_r=rad + 0.006, dir=dn, hole_bone=hole_bone, skin_off=c - hole_bone)
 
 def _arc(center, axis, r, tube, open_dir, span=250, segs=24, ring=8):
     """A C-shaped cuff: a torus arc around `axis`, open toward `open_dir`."""
@@ -1452,6 +1471,82 @@ def _arc(center, axis, r, tube, open_dir, span=250, segs=24, ring=8):
     return vs, fs_
 
 GRIP_CURL = ({"01": 58, "02": 72, "03": 52}, {"01": 18, "02": 32, "03": 30})   # the preview's crutch grip (finger, thumb)
+HANDLE_R = 0.016           # the handle's radius
+FINGER_HALF = 0.0085       # half a finger's thickness (the skin around the finger bone)
+GRIP_LIMIT = {"01": 80, "02": 85, "03": 65}   # the finger joints' bend this hand mesh holds without crumpling (MakeHuman proxy)
+def solve_grip(rig, S, p0, ax):
+    """The grip, on the SKIN, for the natural fist (GRIP_CURL): the handle's centre (in the plane across it, ±2.5 cm around p0) and
+    radius (1.3–1.7 cm) that put no finger skin inside it and every finger on it; then a finger that still does not touch bends a
+    little more (02 / 03, up to GRIP_LIMIT). Returns (the curl {bone: (x°, z°)}, the centre, the radius, the gaps mm, the skin inside)."""
+    body = next((o for o in rig.children if o.type == "MESH" and "male_generic" in o.name), None)
+    s = S.lower(); ax = ax.normalized(); u = ax.orthogonal().normalized(); w = ax.cross(u)
+    masks = [m for m in body.modifiers if m.type == "MASK" and m.show_viewport]
+    for m in masks: m.show_viewport = False
+    names = {vg.index: vg.name for vg in body.vertex_groups}; bones = set(rig.data.bones.keys())
+    def dom(v):
+        gs = [g for g in v.groups if names.get(g.group, "") in bones]
+        return names[max(gs, key=lambda g: g.weight).group] if gs else ""
+    FN = ("index", "middle", "ring", "pinky", "thumb")
+    ids = {f: [v.index for v in body.data.vertices if dom(v) in (f"{f}_01_{s}", f"{f}_02_{s}", f"{f}_03_{s}")] for f in FN}
+    palm_ids = [v.index for v in body.data.vertices if dom(v) == f"Hand_{S}"]
+    curl = {}
+    for f in FN:
+        for seg in ("01", "02", "03"):
+            curl[f"{f}_{seg}_{s}"] = [(GRIP_CURL[1] if f == "thumb" else GRIP_CURL[0])[seg], 0]
+    inv = rig.matrix_world.inverted()
+    def pose_and_pts():
+        reset_pose(rig)
+        for n, (x, z) in curl.items():
+            pb = rig.pose.bones.get(n)
+            if pb: pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = (Matrix.Rotation(math.radians(-x), 4, "X") @ Matrix.Rotation(math.radians(z), 4, "Z")).to_quaternion()
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
+        P = {f: [inv @ (body.matrix_world @ me.vertices[i].co) for i in ids[f]] for f in FN}; P["palm"] = [inv @ (body.matrix_world @ me.vertices[i].co) for i in palm_ids]
+        ev.to_mesh_clear(); return P
+    def measure(P, c, r):
+        inside, gaps = 0, {}
+        for f, pts in P.items():
+            for q in pts:
+                d = q - c; k = d.dot(ax)
+                if abs(k) > 0.06: continue
+                rr = (d - ax * k).length
+                if rr < r - 0.001: inside += 1
+                if f != "palm": gaps[f] = min(gaps.get(f, 1.0), rr - r)
+        return inside, gaps
+    def best_handle(P):
+        best = None
+        for a in [i * 0.0025 for i in range(-10, 11)]:
+            for b in [i * 0.0025 for i in range(-10, 11)]:
+                c = p0 + u * a + w * b
+                for r in (0.013, 0.015, 0.017):
+                    ins, gp = measure(P, c, r)
+                    miss = sum(max(0.0, gp.get(f, 1.0) - 0.002) for f in ("index", "middle", "ring", "pinky"))
+                    sc_ = ins * 2.0 + miss * 1000 + max(0.0, gp.get("thumb", 1.0) - 0.004) * 150 - r * 50
+                    if best is None or sc_ < best[0]: best = (sc_, c, r, ins, gp)
+        return best
+    P = pose_and_pts(); sc_, c, r, ins, gp = best_handle(P)
+    for it in range(6):   # the fingers that still miss bend a little more (within what the mesh holds), the handle re-fitted
+        moved = False
+        for f in ("index", "middle", "ring", "pinky", "thumb"):
+            if gp.get(f, 1.0) > 0.003:
+                for seg in ("02", "03"):
+                    n = f"{f}_{seg}_{s}"; lim = GRIP_LIMIT[seg] if f != "thumb" else 70
+                    if curl[n][0] < lim: curl[n][0] = min(lim, curl[n][0] + 6); moved = True
+        if not moved: break
+        P = pose_and_pts(); sc_, c, r, ins, gp = best_handle(P)
+    # the thumb closes over the handle from the other side: its base searched (bend × turn toward the palm), the handle fixed
+    tb = f"thumb_01_{s}"
+    if gp.get("thumb", 1.0) > 0.003 and tb in curl:
+        keep = list(curl[tb]); bestt = (gp["thumb"], keep, ins)
+        for x in (18, 30, 42, 54):
+            for z in (-45, -30, -15, 15, 30, 45):
+                curl[tb] = [x, z]; Pt = pose_and_pts(); ins_t, gp_t = measure(Pt, c, r)
+                if ins_t <= ins and gp_t.get("thumb", 1.0) < bestt[0] and gp_t.get("thumb", 1.0) > -0.001: bestt = (gp_t["thumb"], [x, z], ins_t)
+        curl[tb] = bestt[1]; P = pose_and_pts(); ins, gp = measure(P, c, r)
+    reset_pose(rig)
+    for m in masks: m.show_viewport = True
+    bpy.context.view_layer.update()
+    return {n: tuple(v) for n, v in curl.items()}, c, r, {f: round(v * 1000, 1) for f, v in gp.items()}, ins
+
 def add_crutches(rig):
     """Forearm crutches as part of the coach, bone-parented to Socket_Crutch_* (the preview shows them only for a trainee on crutches).
     12-29: fitted to the body — the handle runs through the fist (measured on the skin in the grip pose), the shaft at the handle's
@@ -1477,12 +1572,16 @@ def add_crutches(rig):
         fit = _fit_hand(rig, S, GRIP_CURL)
         parts = []                                                    # (verts, faces, material index)
         if fit:
-            hc, ac = fit["fist"], fit["across"]
+            ac = fit["across"]
+            g_, hc, hr, gaps_, ins_ = solve_grip(rig, S, fit["fist"], ac)   # the handle fitted INTO the natural fist (on the skin)
+            rig[f"grip_{S}"] = json.dumps(g_)
+            print(f"  grip {S}: the handle r {hr * 100:.1f} cm | skin → handle (mm) {gaps_} | skin inside the handle {ins_} | curl",
+                  {k.split('_')[0][:2] + k.split('_')[1]: v[0] for k, v in g_.items()})
             h0, h1 = hc - ac * 0.065, hc + ac * 0.05                   # the handle: out of the fist at the back (pinky) and the front (index)
             joint = h0 - ac * 0.012
             cuff_back = fit["cuff"] - ac * fit["cuff_r"]                 # the cuff's spine: behind the forearm (the pinky / back side)
             parts += [(*_tube(joint, tip, 0.0125), 0), (*_tube(joint, cuff_back, 0.0115), 0),
-                      (*_tube(h0, h1, 0.016, 12), 1), (*_arc(fit["cuff"], fit["dir"], fit["cuff_r"], 0.0065, ac), 0),
+                      (*_tube(h0, h1, hr, 16), 1), (*_arc(fit["cuff"], fit["dir"], fit["cuff_r"], 0.0065, ac), 0),
                       (*_sphere(tip - (tip - joint).normalized() * 0.019, 0.019, 10, 6), 1)]   # the rubber cap ends AT the tip (the IK's floor point)
             print(f"  crutch {S}: the handle through the fist, the cuff r {fit['cuff_r'] * 100:.1f} cm at 7 cm below the elbow")
         else:
@@ -1494,6 +1593,7 @@ def add_crutches(rig):
         me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in vs], [], fs_); me.materials.append(mat); me.materials.append(grip_m)
         for p_, m in zip(me.polygons, mi): p_.material_index = m; p_.use_smooth = True
         o = bpy.data.objects.new(name, me); rig.users_collection[0].objects.link(o)
+        if fit: o["handle_p0"], o["handle_p1"], o["handle_r"] = list(h0), list(h1), hr   # the handle's axis (the checks)
         reset_pose(rig); bpy.context.view_layer.update()
         o.parent = rig; o.parent_type = "BONE"; o.parent_bone = sock.name
         bpy.context.view_layer.update(); o.matrix_world = o.matrix_world.copy().__class__.Identity(4)

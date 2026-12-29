@@ -50,11 +50,15 @@ for fc in list(cb.fcurves):
     if fc.data_path.startswith('pose.bones["'):
         bn = fc.data_path.split('"')[1]
         if bn.split("_")[0] in FING or (bn in (f"Shin_{STUMP}", f"Foot_{STUMP}") and fc.data_path.endswith("scale")): cb.fcurves.remove(fc)
+SOLVED = {S: json.loads(rig[f"grip_{S}"]) for S in ("L", "R") if f"grip_{S}" in rig}   # add_crutches' wrap around the handle
 for pb in rig.pose.bones:
     pr = pb.name.split("_")
     if pr[0] in FING and len(pr) >= 3:
-        deg = ({"01": 18, "02": 32, "03": 30} if pr[0] == "thumb" else {"01": 58, "02": 72, "03": 52}).get(pr[1], 0)
-        pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = Matrix.Rotation(math.radians(-deg), 4, "X").to_quaternion()
+        side = "L" if pb.name.endswith("_l") else "R"
+        v_ = SOLVED[side].get(pb.name) if side in SOLVED and pb.name in SOLVED[side] else (({"01": 18, "02": 32, "03": 30} if pr[0] == "thumb" else {"01": 58, "02": 72, "03": 52}).get(pr[1], 0), 0)
+        x_, z_ = (v_, 0) if isinstance(v_, (int, float)) else v_
+        pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = (Matrix.Rotation(math.radians(-x_), 4, "X") @ Matrix.Rotation(math.radians(z_), 4, "Z")).to_quaternion()
+print("grip:", "solved wrap" if SOLVED else "the fixed curl")
 rig.pose.bones[f"Shin_{STUMP}"].scale = (1, 0.45, 1); rig.pose.bones[f"Foot_{STUMP}"].scale = (0.001,) * 3
 shoes = {S: next((o for o in bpy.data.objects if o.type == "MESH" and "shoes" in o.name and o.name.endswith("_" + S)), None) for S in ("L", "R")}
 for S, o in shoes.items():
@@ -84,6 +88,8 @@ def dom(v, names):
 sleeve_ids = [v.index for v in suit.data.vertices if dom(v, sg).startswith(("UpperArm", "Shoulder"))]
 stump_ids = [v.index for v in body.data.vertices if dom(v, bgn) in (f"Shin_{STUMP}", f"Foot_{STUMP}")]
 hand_ids = {v.index for v in body.data.vertices if dom(v, bgn).startswith(("Hand_",) + FING)}
+grip_ids = {S: [v.index for v in body.data.vertices if dom(v, bgn).split("_")[0] in FING and dom(v, bgn).endswith("_" + S.lower())] for S in ("L", "R")}
+grip_of = {v.index: dom(v, bgn).split("_")[0] for v in body.data.vertices if dom(v, bgn).split("_")[0] in FING}
 fist_ids = {S: [v.index for v in body.data.vertices if dom(v, bgn) in [f"{f}_0{i}_{S.lower()}" for f in ("index", "middle", "ring", "pinky") for i in (1, 2)]] for S in ("L", "R")}
 
 W = lambda n: rig.matrix_world @ rig.pose.bones[n].head
@@ -174,6 +180,19 @@ for f in range(f0, f1):
         r[f"elbow_{S}"] = round(math.degrees((WT(f"UpperArm_{S}") - W(f"UpperArm_{S}")).angle(WT(f"Forearm_{S}") - W(f"Forearm_{S}"))))
         fc = sum((bp[i] for i in fist_ids[S] if i < len(bp)), Vector()) / max(1, len(fist_ids[S]))
         loc = cb_[S].find_nearest(fc)[0]; r[f"fist_to_handle_{S}_cm"] = round((loc - fc).length * 100, 1) if loc is not None else None
+        o = crutch[S]
+        if o and "handle_p0" in o:
+            a0, a1 = o.matrix_world @ Vector(o["handle_p0"]), o.matrix_world @ Vector(o["handle_p1"]); axd = (a1 - a0).normalized()
+            def rr(q):
+                d_ = q - a0; k_ = d_.dot(axd); return ((d_ - axd * k_).length, k_)
+            inside_n, gaps = 0, {}
+            for i in grip_ids[S]:
+                if i >= len(bp): continue
+                dd, kk = rr(bp[i])
+                if -0.005 < kk < (a1 - a0).length + 0.005:
+                    if dd < o["handle_r"] - 0.001: inside_n += 1
+                    f_ = grip_of[i]; gaps[f_] = min(gaps.get(f_, 1), dd - o["handle_r"])
+            r[f"grip_in_handle_{S}"] = inside_n; r[f"grip_gap_{S}_mm"] = {k: round(v * 1000) for k, v in gaps.items()}
     r["knee_kick"] = round(math.degrees((WT(f"Thigh_{KICK}") - W(f"Thigh_{KICK}")).angle(WT(f"Shin_{KICK}") - W(f"Shin_{KICK}"))))
     rows.append(r)
 
@@ -188,7 +207,7 @@ for k, f in KEYS.items():
     r = by_f.get(f) or min(rows, key=lambda x: abs(x["f"] - f))
     print(f"  {k:<16} f{r['f']:>3}  tips L {r['tip_L_cm']:>5} R {r['tip_R_cm']:>5} cm | sole {r['sole_cm']:>5} cm | stump shoe {r['stump_shoe_remnant']} | "
           f"ball∩foot {r['ball_in_foot']} ∩crutch {r['ball_in_crutch']} ∩stump {r['ball_in_stump']} | stump∩crutch {r['stump_in_crutch']} | "
-          f"support {r['support']} pelvis off {r['support_off_cm']} cm | elbow {r['elbow_L']}/{r['elbow_R']}° fist→handle {r['fist_to_handle_L_cm']}/{r['fist_to_handle_R_cm']} cm | sleeve in body {r['sleeve_in_body']} skin through {r['skin_through_cloth']} | arm {r['arm_raise_L']}/{r['arm_raise_R']}° knee {r['knee_kick']}°")
+          f"grip in handle {r.get('grip_in_handle_L')}/{r.get('grip_in_handle_R')} gaps R {r.get('grip_gap_R_mm')} mm | support {r['support']} pelvis off {r['support_off_cm']} cm | elbow {r['elbow_L']}/{r['elbow_R']}° fist→handle {r['fist_to_handle_L_cm']}/{r['fist_to_handle_R_cm']} cm | sleeve in body {r['sleeve_in_body']} skin through {r['skin_through_cloth']} | arm {r['arm_raise_L']}/{r['arm_raise_R']}° knee {r['knee_kick']}°")
 mx = lambda k: max((r[k] for r in rows if r.get(k) is not None), default=0)
 mn = lambda k: min((r[k] for r in rows if r.get(k) is not None), default=0)
 print("  whole clip: tips %s..%s / %s..%s cm, tip slide max %s / %s cm, sole %s..%s cm | stump shoe max %s | ball∩foot max %s ∩crutch max %s ∩stump max %s | "
@@ -219,6 +238,9 @@ if RENDER:
     cam.location = tgt + v * 3.9; cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
     for k, f in KEYS.items():
         sc.frame_set(f); sc.render.filepath = os.path.join(OUT, f"{k}_f{f:03d}.png"); bpy.ops.render.render(write_still=True)
+    if "--smooth" in argv:      # the render's own smoothing (as the demo renders): the hand / the body's mesh subdivided once
+        for o_ in (body, suit):
+            m_ = o_.modifiers.new("render_smooth", "SUBSURF"); m_.levels = 0; m_.render_levels = 1
     if "--pose-shots" in argv:   # one stance pose (the plant frame): the front, the side, the hand close up
         sc.frame_set(f0); vl.update()
         P0 = W("Pelvis"); tg = Vector((P0.x, P0.y, 0.9))
