@@ -202,4 +202,8 @@ if RENDER:
     cam.location = tgt + v * 3.9; cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
     for k, f in KEYS.items():
         sc.frame_set(f); sc.render.filepath = os.path.join(OUT, f"{k}_f{f:03d}.png"); bpy.ops.render.render(write_still=True)
+    if "--video" in argv:   # the whole clip, every frame (a loop): frames → <out>/video/f_####.png
+        sc.render.resolution_percentage = 75; sc.cycles.samples = max(16, SAMPLES // 2)
+        sc.frame_start, sc.frame_end = f0, f1 - 1
+        sc.render.filepath = os.path.join(OUT, "video", "f_"); bpy.ops.render.render(animation=True)
 print("KICK CHECK DONE")

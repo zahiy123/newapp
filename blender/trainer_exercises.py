@@ -519,6 +519,8 @@ STRIKE = {   # backswing / contact / follow hip flex, backswing / contact / foll
     "chip":    dict(bh=-22, ch=20, fh=85, bk=85,  ck=15, fk=5,  ank=15,  tw=10,  abd=0,   trunk=-8, plant=26),   # under the ball, leaning back, high finish
     "low":     dict(bh=-28, ch=8,  fh=35, bk=100, ck=30, fk=25, ank=-35, tw=0,   abd=0,   trunk=20, plant=32),   # the knee over the ball, a short finish
 }
+CRUTCH_KICK_TIP = 0.20     # the crutch tips, forward of the pelvis, in a crutch kick / pass (was 0.35)
+CRUTCH_KICK_SWING = 0.16   # how far the pelvis swings forward between the crutches into the contact
 def strike_pose(t, style, on_crutches=False, amount=1.0):
     S = STRIKE[style]
     back = ramp(t, 0.18, 0.42) * (1 - ramp(t, 0.42, 0.5))
@@ -532,7 +534,12 @@ def strike_pose(t, style, on_crutches=False, amount=1.0):
          "neck_flex": 24 * ramp(t, 0.2, 0.42) * (1 - ramp(t, 0.6, 0.85))}    # eyes on the ball through the contact, then up to the target
     trunk = S["trunk"] * ramp(t, 0.25, 0.5) * (1 - ramp(t, 0.85, 1.0))
     if on_crutches:      # the body swings through between the planted crutches, the working leg strikes
-        d.update(crutch(t_tip=(0.35, 0.05, 0.0), _support=None, _ground="hold", trunk_lean=12 + trunk * 0.5 - 8 * fol))
+        # 12-29 (the kick check): the tips were 35 cm ahead and the body frozen ("hold") — the pelvis hung 33 cm behind the tip line.
+        # Now the tips are planted closer and the pelvis swings forward toward the tip line into the contact, then back
+        # (the tips stay put: _crutch_anchor), with a little more forward lean during the swing
+        swing = ramp(t, 0.12, 0.45) * (1 - ramp(t, 0.72, 0.98))
+        d.update(crutch(t_tip=(CRUTCH_KICK_TIP, 0.05, 0.0), _support=None, _ground="none", _crutch_anchor=True,
+                        root_y=CRUTCH_KICK_SWING * swing * amount, trunk_lean=12 + 5 * swing + trunk * 0.5 - 8 * fol))
         d["hip_flex_R"] = d["trunk_lean"] + hipR
     else:
         sk = S["plant"] * ramp(t, 0.15, 0.45) * (1 - ramp(t, 0.75, 0.95)) + 8
