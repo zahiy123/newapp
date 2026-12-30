@@ -52,6 +52,18 @@ for S in ("L", "R"):
 reset()
 if found["L"] != found["R"]: print("  ⚠ the two hands curl about different axes / signs — the grip uses each side's own")
 g["GRIP_AXIS"] = dict(found)          # each hand its own curl axis / sign
+g["GRIP_LIMIT"] = {"01": 85, "02": 100, "03": 80}   # this hand mesh holds a deeper bend than the MakeHuman proxy (checked in the close-ups)
+# the palm's normal, in each hand bone's own space (rest): where the middle fingertip goes when the finger curls, ⊥ the finger and the knuckles
+reset()
+PALM_LOCAL = {}
+for S_ in ("L", "R"):
+    s_ = S_.lower(); pb_h = rig.pose.bones[f"Hand_{S_}"]
+    tip0 = WT(f"middle_03_{s_}").copy(); ac_ = (W(f"index_01_{s_}") - W(f"pinky_01_{s_}")).normalized(); al_ = (W(f"middle_01_{s_}") - W(f"Hand_{S_}")).normalized()
+    for i in (1, 2, 3):
+        b_ = rig.pose.bones[f"middle_0{i}_{s_}"]; b_.rotation_mode = "QUATERNION"; b_.rotation_quaternion = Matrix.Rotation(math.radians(found[S_][1] * 45), 4, found[S_][0]).to_quaternion()
+    vl.update(); dv = WT(f"middle_03_{s_}") - tip0; dv = dv - ac_ * dv.dot(ac_); dv = (dv - al_ * dv.dot(al_)).normalized()
+    PALM_LOCAL[S_] = (rig.matrix_world @ pb_h.matrix).to_3x3().inverted() @ dv
+    reset()
 def set_axis(S): pass
 
 # ---- the aids: crutches (fitted to the fist), the racket (fitted the same way), the chair, a ball
@@ -68,10 +80,12 @@ def tube(p0, p1, r, segs=10): return g["_tube"](p0, p1, r, segs)
 set_axis("R"); fitR = g["_fit_hand"](rig, "R", g["GRIP_CURL"])
 racket = None
 if fitR:
-    curlR, hc, hr, gapsR, insR = g["solve_grip"](rig, "R", fitR["fist"], fitR["across"])
+    pb_ = rig.pose.bones; ac0 = fitR["across"].normalized()
+    along = (pb_["middle_01_r"].head - pb_["Hand_R"].head); along = (along - ac0 * along.dot(ac0)).normalized()
+    ac = (ac0 + along).normalized()                       # the racket's axis: 45° from the knuckle line toward the fingers (a shake-hands grip)
+    curlR, hc, hr, gapsR, insR = g["solve_grip"](rig, "R", fitR["fist"], ac)
     grips["R_racket"] = curlR
-    ac = fitR["across"].normalized(); pb_ = rig.pose.bones
-    along = (pb_["middle_01_r"].head - pb_["Hand_R"].head); along = (along - ac * along.dot(ac)).normalized()
+    along = (ac0 - along); along = (along - ac * along.dot(ac)).normalized()   # in the palm's plane, ⊥ the racket: the face spans (ac, along)
     h0, h1 = hc - ac * 0.06, hc + ac * 0.13; head_c = h1 + ac * 0.17
     vs, fs, mi = [], [], []
     def add(part, m):
@@ -185,13 +199,22 @@ for test in TESTS:
         for f in range(f0, f1 + 1):
             t = max(0.0, (f - hit) / g["FPS"]); p = p0 + dv * sp * t + Vector((0, 0, -4.9 * t * t)) if f > hit else p0.copy(); p.z = max(p.z, 0.11)
             ball.location = p; ball.keyframe_insert("location", frame=f)
-    if test["ball"] == "shot":
-        rel = f0 + round(0.55 * (f1 - f0)); sc.frame_set(rel); vl.update(); pr_ = (W("Hand_L") + W("Hand_R")) / 2 + FWD * 0.06 + UP * 0.08
+    if test["ball"] == "shot":   # on the right palm (the shooting hand) until the release, then along the hand's own motion
+        rel = f0 + round(0.55 * (f1 - f0))
+        def on_palm():
+            vl.update(); pb_h = rig.pose.bones["Hand_R"]; n_ = ((rig.matrix_world @ pb_h.matrix).to_3x3() @ PALM_LOCAL["R"]).normalized()
+            c_ = (W("Hand_R") + W("middle_01_r")) / 2
+            return c_ + n_ * (0.11 + 0.016)
+        track = {}
+        for f in range(f0, min(f1, rel + 1) + 1): sc.frame_set(f); track[f] = on_palm()
+        v_ = (track[rel] - track[rel - 2]) * (g["FPS"] / 2); sp_ = max(6.0, v_.length * 1.3); dv_ = v_.normalized() if v_.length > 1e-3 else (FWD * 0.55 + UP * 0.83).normalized()
         for f in range(f0, f1 + 1):
-            sc.frame_set(f); vl.update()
-            if f <= rel: p = (W("Hand_L") + W("Hand_R")) / 2 + FWD * 0.06 + UP * 0.08
-            else: t = (f - rel) / g["FPS"]; p = pr_ + (FWD * 0.55 + UP * 0.83) * 7.0 * t + Vector((0, 0, -4.9 * t * t))
+            if f <= rel: p = track[f]
+            else: t = (f - rel) / g["FPS"]; p = track[rel] + dv_ * sp_ * t + Vector((0, 0, -4.9 * t * t))
             ball.location = p; ball.keyframe_insert("location", frame=f)
+        sc.frame_set(rel - 3); vl.update()
+        bp_ = ball.location.copy(); pts_h = [W(n) for n in ("Hand_R", "middle_01_r", "index_01_r", "pinky_01_r")]
+        print(f"  the ball on the palm: its surface → the palm (bones) {min((q - bp_).length for q in pts_h) * 100 - 11:.1f} cm")
     # the metrics over the clip
     m = {"frames": f1 - f0}
     soles = []; tips = []; fist_gap = []; seat = []; rk = []
@@ -203,6 +226,19 @@ for test in TESTS:
             for o in crutch.values(): tips.append(min(p.z for p in ev_pts(o)))
         if test["chair"]: seat.append(W("Pelvis").z)
     m["sole_cm"] = (round(min(soles) * 100, 1), round(max(soles) * 100, 1)) if soles else None
+    if test["key"] in ("wheelchairShooting", "shadowStroke"):   # is it the floor, or the measurement?
+        fm = f0 + (f1 - f0) // 2; sc.frame_set(fm); vl.update()
+        for S_, o in shoes.items():
+            pts_ = ev_pts(o); low_ = min(pts_, key=lambda q: q.z); heel_ = W(f"Foot_{S_}"); toe_ = W(f"ball_{S_.lower()}") if f"ball_{S_.lower()}" in rig.pose.bones else WT(f"Foot_{S_}")
+            below = sum(1 for q in pts_ if q.z < -0.003) / len(pts_)
+            print(f"  feet {test['key']} {S_}: the shoe's lowest point {low_.z * 100:.1f} cm, {below * 100:.0f}% of the shoe under the floor | the ankle (bone) {heel_.z * 100:.1f} cm, the toe joint {toe_.z * 100:.1f} cm")
+        if test["chair"]:
+            fp = [c for c in chair.children if abs(c.dimensions.z - 0.03) < 0.005]
+            if fp: print(f"  the footrest's top: {(fp[0].matrix_world.translation.z + 0.015) * 100:.1f} cm (the soles should stand on it)")
+        tg = (W("Foot_L") + W("Foot_R")) / 2; tg.z = 0.04
+        cam.location = tg + (-LEFT * 1.0 + FWD * 0.15 + UP * 0.05).normalized() * 0.9; cam.rotation_euler = (tg - cam.location).to_track_quat("-Z", "Y").to_euler()
+        sc.render.resolution_x, sc.render.resolution_y = 600, 400; cd.lens = 50
+        sc.render.filepath = os.path.join(OUT, f"{test['key']}_feet.png"); bpy.ops.render.render(write_still=True)
     if tips: m["crutch_tip_cm"] = (round(min(tips) * 100, 1), round(max(tips) * 100, 1))
     if seat: m["pelvis_height_cm"] = (round(min(seat) * 100, 1), round(max(seat) * 100, 1))
     report["tests"][test["key"]] = m
