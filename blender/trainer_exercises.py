@@ -760,7 +760,7 @@ def _carried_by(rig, name):
     return None
 
 def calibrate(rig):
-    global CRUTCH_LEN
+    global CRUTCH_LEN, SEAT_H
     """Measure the body's axes from the rest pose (no assumptions about the export axes)."""
     B = rig.data.bones
     BONES.clear(); BONES.update(BONES_RAW)
@@ -816,6 +816,54 @@ def calibrate(rig):
             print(f"  neutral: {b.name} rests {ang:.0f}° away from hanging → pre-rotated")
     floor = min((B[BONES[r]].tail_local.z, B[BONES[r]].head_local.z) for r in ("foot_L", "foot_R") if BONES.get(r) in B)
     FRAME["floor"] = min(floor)
+    # 12-30: the floor and the contact pads measured on the MESH (every rig has its own sole below its foot joints): the floor = the
+    # lowest point of the body / shoes at rest, the ankle's pad = its height above the sole (the toe point _toe() sits on the sole);
+    # the seat: the hip joints above the seat by the thigh's own thickness, the footrest under the soles (the shin + the ankle)
+    meshes = [o for o in rig.children if o.type == "MESH" and not o.name.startswith("Coach_")]
+    if meshes:
+        keep_pp = rig.data.pose_position; rig.data.pose_position = "REST"   # the rest shape itself (a file can carry a leftover pose)
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); low = None; thigh_r = []
+        thb = B.get(BONES.get("thigh_L", ""))
+        for o in meshes:
+            ev = o.evaluated_get(dg); me = ev.to_mesh()
+            z = min(((o.matrix_world @ v.co).z for v in me.vertices), default=None)
+            if z is not None: low = z if low is None else min(low, z)
+            if thb and len(me.vertices) == len(o.data.vertices):
+                nm = {vg.index: vg.name for vg in o.vertex_groups}; h_, t_ = thb.head_local, thb.tail_local; d_ = t_ - h_
+                for v in o.data.vertices:
+                    gs = [g_ for g_ in v.groups if nm.get(g_.group, "") in B]
+                    if gs and nm[max(gs, key=lambda g_: g_.weight).group] == thb.name:
+                        q = o.matrix_world @ me.vertices[v.index].co; k = (q - h_).dot(d_) / d_.length_squared
+                        if 0.15 < k < 0.45: thigh_r.append(((q - h_) - d_ * k).length)
+            ev.to_mesh_clear()
+        rig.data.pose_position = keep_pp; bpy.context.view_layer.update()
+        FOOT_VERTS.clear()
+        for S in ("L", "R"):
+            fb = B.get(BONES.get(f"foot_{S}", ""))
+            if not fb: continue
+            kin = {fb.name} | {c.name for c in fb.children_recursive}
+            for o in meshes:
+                nm = {vg.index: vg.name for vg in o.vertex_groups}
+                ids = []
+                for v in o.data.vertices:
+                    gs = [g_ for g_ in v.groups if nm.get(g_.group, "") in B]
+                    if gs and nm[max(gs, key=lambda g_: g_.weight).group] in kin: ids.append(v.index)
+                if ids: FOOT_VERTS.setdefault(S, []).append((o.name, ids))
+            # only the outer layer touches the floor: the mesh(es) whose foot vertices are lowest at rest (the shoe, not the skin inside it)
+            if FOOT_VERTS.get(S):
+                mins = {name: min((bpy.data.objects[name].matrix_world @ bpy.data.objects[name].data.vertices[i].co).z for i in ids) for name, ids in FOOT_VERTS[S]}
+                m0 = min(mins.values()); FOOT_VERTS[S] = [(n, i) for n, i in FOOT_VERTS[S] if mins[n] <= m0 + 0.005]
+        print("  the soles: " + ", ".join(f"{S_} {[n for n, _ in v]}" for S_, v in FOOT_VERTS.items()))
+        if low is not None and abs(low - FRAME["floor"]) < 0.15:
+            ank = min(B[BONES[r]].head_local.z for r in ("foot_L", "foot_R") if BONES.get(r) in B)
+            FRAME["floor"] = low; PAD["sole"] = round(ank - low, 4); PAD["toe"] = 0.0
+            print(f"  floor: the mesh's lowest point {low * 100:.1f} cm; the ankle {PAD['sole'] * 100:.1f} cm above the sole (the ground pads)")
+        sh = B.get(BONES.get("shin_L", ""))
+        if thigh_r and sh:
+            thigh_r.sort(); tr = thigh_r[len(thigh_r) // 2]
+            SEAT_H = round(SEAT_TOP + tr, 3)
+            FRAME["footrest_top"] = round(SEAT_H - sh.length - PAD["sole"], 3)
+            print(f"  seat: the hips {SEAT_H * 100:.1f} cm (the seat {SEAT_TOP * 100:.1f} + the thigh {tr * 100:.1f}); the footrest's top {FRAME['footrest_top'] * 100:.1f} cm (the shin {sh.length * 100:.1f} + the ankle)")
     FRAME["unit"] = (B[BONES["thigh_L"]].length / 0.9) if BONES.get("thigh_L") in B else 0.456   # app body unit
     ua, fa = B.get(BONES.get("upperarm_L", "")), B.get(BONES.get("forearm_L", ""))
     if ua and fa:
@@ -941,17 +989,58 @@ def no_sink(rig, keep_floor=True):
     """The final safety pass: no body point under the floor (the whole body lifts to it)."""
     bpy.context.view_layer.update()
     zs = []
+    feet_kin = set()
+    if FOOT_VERTS:   # the real soles decide for the feet: the foot / toe bones' points sit at the sole and dip under it as the foot rolls
+        for s_ in ("L", "R"):
+            fb = rig.data.bones.get(BONES.get(f"foot_{s_}", ""))
+            if fb: feet_kin |= {fb.name} | {c.name for c in fb.children_recursive}
     for pb in rig.pose.bones:
-        if pb.name == BONES.get("root") or pb.name.startswith("Socket_"): continue
+        if pb.name == BONES.get("root") or pb.name.startswith("Socket_") or pb.name in feet_kin: continue
+        if not pb.bone.use_deform and pb.bone.children: continue
+        if not pb.bone.use_deform and not pb.bone.children: continue   # a rig's end markers (Mixamo *_End) move no skin: they never lift the body
         zs += [pb.head.z, pb.tail.z]
-    for s in ("L", "R"):
-        pb = pbone(rig, f"foot_{s}")
-        if pb: zs.append(_toe(rig, pb).z)
+    mesh_low = _feet_low(rig, ("L", "R")) if FOOT_VERTS else None
+    if mesh_low is not None: zs.append(mesh_low)          # 12-30: the real soles (a rig's own) instead of the synthetic toe point
+    else:
+        for s in ("L", "R"):
+            pb = pbone(rig, f"foot_{s}")
+            if pb: zs.append(_toe(rig, pb).z)
     if not zs: return
     dz = FRAME["floor"] - 0.005 - min(zs)
     if dz > 0:
         root = pbone(rig, "root"); R = rig.data.bones[root.name].matrix_local.to_3x3().transposed()
         root.location = Vector(root.location) + R @ (FRAME["yaw"] * dz)
+
+FOOT_VERTS = {}   # side → [(mesh name, vertex indices)] — the feet's own skin / shoes (calibrate)
+def _feet_low(rig, sides):
+    """The lowest point of these feet's real mesh (the soles / the shoes), or None."""
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); low = None
+    for S in sides:
+        for name, ids in FOOT_VERTS.get(S, []):
+            o = bpy.data.objects.get(name)
+            if not o or o.hide_viewport: continue
+            ev = o.evaluated_get(dg); me = ev.to_mesh()
+            if len(me.vertices) == len(o.data.vertices):
+                mw = o.matrix_world; z = min((mw @ me.vertices[i].co).z for i in ids); low = z if low is None else min(low, z)
+            ev.to_mesh_clear()
+    return low
+
+def _ground_mesh(rig, sides, lift=0.0):
+    """The last word on the floor: the lowest point of these feet's real mesh (the sole, not a bone) onto the floor (+ lift)."""
+    if not FOOT_VERTS or not sides: return
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); low = None
+    for S in sides:
+        for name, ids in FOOT_VERTS.get(S, []):
+            o = bpy.data.objects.get(name)
+            if not o or o.hide_viewport: continue
+            ev = o.evaluated_get(dg); me = ev.to_mesh()
+            if len(me.vertices) == len(o.data.vertices):
+                mw = o.matrix_world
+                z = min((mw @ me.vertices[i].co).z for i in ids); low = z if low is None else min(low, z)
+            ev.to_mesh_clear()
+    if low is None: return
+    root = pbone(rig, "root"); R = rig.data.bones[root.name].matrix_local.to_3x3().transposed()
+    root.location = Vector(root.location) + R @ (FRAME["yaw"] * (FRAME["floor"] - low + lift))
 
 def _ground(rig, points, lift=0.0):
     """Move the root up/down so the lowest contact point sits on the floor (+ flight `lift`)."""
@@ -1033,6 +1122,7 @@ def solve_pose(rig, ex_key, ex, d, prev):
     else:
         feet = [(f"foot_{s}", e, PAD["sole"] if e == "head" else PAD["toe"]) for s in ("L", "R") for e in ("head", "toe")]
     _ground(rig, feet, lift)
+    _ground_mesh(rig, sorted({f[0].split('_')[1] for f in feet}), lift)   # 12-30: the sole itself on the floor (rig-specific soles)
     if lift <= 0:
         no_sink(rig)
 
@@ -1042,7 +1132,8 @@ def solve_pose(rig, ex_key, ex, d, prev):
 #     tips land where the motion says), quadruped / side-lying levelling, per-foot floor heights.
 # ---------------------------------------------------------------------------------------------
 DEBUG_IK = False
-SEAT_H = 0.50            # hip-joint height when seated (wheelchair / chair)
+SEAT_H = 0.50            # hip-joint height when seated (wheelchair / chair) — calibrate() measures it per body (the seat + the thigh)
+SEAT_TOP = 0.495         # the chair's seat surface (the preview / check chair: a 5 cm seat centred at 0.47)
 CRUTCH_LEN = 0.78        # hand (wrist) → crutch tip, along the forearm line (forearm crutches)
 CRUTCH_SPREAD = 0.30     # crutch tips: sideways from the hip centre (+ the motion's "out")
 CRUTCH_STANCE_LEAN = 12  # the trunk's forward lean in the crutch stance / kick (the shoulder comes forward + down)
@@ -1184,6 +1275,7 @@ def solve_extra(rig, ex_key, d, prev, lift):
         if lvl:
             pts = [(lvl[0][0], lvl[0][1], 0.03), (lvl[1][0], lvl[1][1], 0.03)]
         _ground(rig, pts, lift)
+        if not lvl: _ground_mesh(rig, sides, lift)   # 12-30: the sole itself on the floor (rig-specific soles)
     if ground != "none" and (not seated or lift < 0):
         no_sink(rig)
     prev["_root_keep"] = _root_loc(rig)

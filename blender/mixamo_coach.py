@@ -22,6 +22,8 @@ print("mixamo prefix:", pre, "| meshes:", [o.name for o in meshes])
 # ---- 1. metres, Z up: the meshes unparented (world kept) and applied, the armature applied, the meshes parented back
 if arm.animation_data: arm.animation_data.action = None
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
+for pb in arm.pose.bones:   # no leftover pose from Mixamo's clip (its last frame stays on the bones)
+    pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0); pb.scale = (1, 1, 1)
 for o in bpy.data.objects: o.select_set(False)
 for o in meshes:
     mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw

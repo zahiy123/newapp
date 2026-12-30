@@ -114,7 +114,9 @@ def ctorus(R, r, loc, m):
     bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=64, minor_segments=12)
     o = bpy.context.object; o.rotation_euler = (0, math.pi / 2, 0); o.location = loc; bpy.ops.object.shade_smooth(); o.parent = chair; o.data.materials.append(m); return o
 cbox((0.46, 0.44, 0.05), (0, -0.05, 0.47), dark); bk = cbox((0.44, 0.025, 0.36), (0, 0.19, 0.7), dark); bk.rotation_euler = (math.radians(-8), 0, 0)
-cbox((0.34, 0.14, 0.03), (0, -0.4, 0.06), dark)
+FR_top = FR.get("footrest_top", 0.075)   # the footrest under THIS body's soles (calibrate: the seat − the shin − the ankle)
+cbox((0.34, 0.16, 0.03), (0, -0.4, FR_top - 0.015), dark)
+bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=max(0.02, FR_top), location=(0, -0.33, FR_top / 2)); _st = bpy.context.object; _st.parent = chair; _st.data.materials.append(dark)
 for x in (-0.29, 0.29): ctorus(0.28, 0.025, (x, 0.02, 0.3), metal); ctorus(0.06, 0.018, (x * 0.8, -0.36, 0.07), dark)
 chair_yaw0 = math.atan2(FR["forward"].x, -FR["forward"].y)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=0.11, segments=40, ring_count=20); ball = bpy.context.object; ball.name = "Coach_Ball"
@@ -226,6 +228,12 @@ for test in TESTS:
             for o in crutch.values(): tips.append(min(p.z for p in ev_pts(o)))
         if test["chair"]: seat.append(W("Pelvis").z)
     m["sole_cm"] = (round(min(soles) * 100, 1), round(max(soles) * 100, 1)) if soles else None
+    if test["chair"] and soles:   # the footrest where THIS pose's soles land (the estimate from the shin + the ankle kept for the report)
+        fr_fit = sum(soles) / len(soles); fr_est = FR_top
+        for c_ in chair.children:
+            if c_.type == "MESH" and abs(c_.dimensions.z - 0.03) < 0.005 and abs(c_.dimensions.y - 0.16) < 0.005: c_.location.z = fr_fit - 0.015
+        print(f"  the footrest: the estimate (seat − shin − ankle) {fr_est * 100:.1f} cm, the soles land at {fr_fit * 100:.1f} cm → set there (the gap {abs(fr_est - fr_fit) * 100:.1f} cm)")
+        m["footrest_est_cm"], m["footrest_fit_cm"] = round(fr_est * 100, 1), round(fr_fit * 100, 1)
     if test["key"] in ("wheelchairShooting", "shadowStroke"):   # is it the floor, or the measurement?
         fm = f0 + (f1 - f0) // 2; sc.frame_set(fm); vl.update()
         for S_, o in shoes.items():
@@ -233,8 +241,7 @@ for test in TESTS:
             below = sum(1 for q in pts_ if q.z < -0.003) / len(pts_)
             print(f"  feet {test['key']} {S_}: the shoe's lowest point {low_.z * 100:.1f} cm, {below * 100:.0f}% of the shoe under the floor | the ankle (bone) {heel_.z * 100:.1f} cm, the toe joint {toe_.z * 100:.1f} cm")
         if test["chair"]:
-            fp = [c for c in chair.children if abs(c.dimensions.z - 0.03) < 0.005]
-            if fp: print(f"  the footrest's top: {(fp[0].matrix_world.translation.z + 0.015) * 100:.1f} cm (the soles should stand on it)")
+            print(f"  the footrest's top: {FR_top * 100:.1f} cm (the soles should stand on it)")
         tg = (W("Foot_L") + W("Foot_R")) / 2; tg.z = 0.04
         cam.location = tg + (-LEFT * 1.0 + FWD * 0.15 + UP * 0.05).normalized() * 0.9; cam.rotation_euler = (tg - cam.location).to_track_quat("-Z", "Y").to_euler()
         sc.render.resolution_x, sc.render.resolution_y = 600, 400; cd.lens = 50
