@@ -1380,10 +1380,18 @@ def _tube(p0, p1, r, segs=10):
     fs_.append(tuple(range(segs))[::-1]); fs_.append(tuple(range(segs, 2 * segs)))
     return vs, fs_
 
+GRIP_AXIS = ("X", -1)       # the finger curl: about the bone's local axis, the sign (MPFB: X, −1; a Mixamo rig is measured by its check)
+def _curl_q(deg, side_deg=0.0, S=None):
+    ax, sg = GRIP_AXIS[S] if isinstance(GRIP_AXIS, dict) else GRIP_AXIS; other = "Z" if ax == "X" else "X"   # per side when the hands are mirrored
+    return (Matrix.Rotation(math.radians(sg * deg), 4, ax) @ Matrix.Rotation(math.radians(side_deg), 4, other)).to_quaternion()
+def _body_mesh(rig):
+    """The skin: the MPFB proxy, else the rig's child mesh with the most vertex groups (a Mixamo *_Body)."""
+    ms = [o for o in rig.children if o.type == "MESH"]
+    return next((o for o in ms if "male_generic" in o.name), None) or (max(ms, key=lambda o: len(o.vertex_groups)) if ms else None)
 def _fit_hand(rig, S, curl):
     """The fist and the forearm, measured on the SKIN in the grip pose (the skin can sit a few cm off its bones): the fist's
     centre, the handle's axis (across the knuckles, pinky → index), the palm side; the forearm's section ~7 cm below the elbow."""
-    body = next((o for o in rig.children if o.type == "MESH" and "male_generic" in o.name), None)
+    body = _body_mesh(rig)
     s = S.lower(); fingers = [f"{f}_0{i}_{s}" for f in ("index", "middle", "ring", "pinky") for i in (1, 2)]
     if not body or any(n not in rig.pose.bones for n in fingers + [f"thumb_01_{s}"]): return None
     reset_pose(rig)
@@ -1405,7 +1413,7 @@ def _fit_hand(rig, S, curl):
         pr = pb.name.split("_")
         if pr[0] in ("index", "middle", "ring", "pinky", "thumb") and pb.name.endswith("_" + s) and len(pr) >= 3:
             deg = (curl[1] if pr[0] == "thumb" else curl[0]).get(pr[1], 0)
-            pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = Matrix.Rotation(math.radians(-deg), 4, "X").to_quaternion()
+            pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = _curl_q(deg, 0.0, S)
     masks = [m for m in body.modifiers if m.type == "MASK" and m.show_viewport]
     for m in masks: m.show_viewport = False                      # the evaluated vertices keep the mesh's own indices
     bpy.context.view_layer.update()
@@ -1422,6 +1430,18 @@ def _fit_hand(rig, S, curl):
     # their elbow end along the forearm's direction, the ring 7 cm from it
     dn_ = d.normalized()
     fore = [P[v.index] for v in body.data.vertices if v.index in P and dom(v) == fa.name]
+    span = (max(p.dot(d.normalized()) for p in fore) - min(p.dot(d.normalized()) for p in fore)) if fore else 0.0
+    if span < 0.6 * d.length:   # the skin does not cover the forearm (Mixamo: only the hand + the wrist; the arm is the sleeve) → the clothes too
+        for o in rig.children:
+            if o.type != "MESH" or o == body or o.name.startswith("Coach_"): continue
+            nm = {vg.index: vg.name for vg in o.vertex_groups}
+            if fa.name not in nm.values(): continue
+            dg2 = bpy.context.evaluated_depsgraph_get(); e2 = o.evaluated_get(dg2); m2 = e2.to_mesh()
+            if len(m2.vertices) == len(o.data.vertices):
+                for v in o.data.vertices:
+                    gs = [g_ for g_ in v.groups if nm.get(g_.group, "") in bones]
+                    if gs and nm[max(gs, key=lambda g_: g_.weight).group] == fa.name: fore.append(rig.matrix_world.inverted() @ (o.matrix_world @ m2.vertices[v.index].co))
+            e2.to_mesh_clear()
     if fore:
         k0 = min(p.dot(dn_) for p in fore); kc = k0 + 0.07
         arm = [p for p in fore if abs(p.dot(dn_) - kc) < 0.012]
@@ -1478,7 +1498,7 @@ def solve_grip(rig, S, p0, ax):
     """The grip, on the SKIN, for the natural fist (GRIP_CURL): the handle's centre (in the plane across it, ±2.5 cm around p0) and
     radius (1.3–1.7 cm) that put no finger skin inside it and every finger on it; then a finger that still does not touch bends a
     little more (02 / 03, up to GRIP_LIMIT). Returns (the curl {bone: (x°, z°)}, the centre, the radius, the gaps mm, the skin inside)."""
-    body = next((o for o in rig.children if o.type == "MESH" and "male_generic" in o.name), None)
+    body = _body_mesh(rig)
     s = S.lower(); ax = ax.normalized(); u = ax.orthogonal().normalized(); w = ax.cross(u)
     masks = [m for m in body.modifiers if m.type == "MASK" and m.show_viewport]
     for m in masks: m.show_viewport = False
@@ -1498,7 +1518,7 @@ def solve_grip(rig, S, p0, ax):
         reset_pose(rig)
         for n, (x, z) in curl.items():
             pb = rig.pose.bones.get(n)
-            if pb: pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = (Matrix.Rotation(math.radians(-x), 4, "X") @ Matrix.Rotation(math.radians(z), 4, "Z")).to_quaternion()
+            if pb: pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = _curl_q(x, z, S)
         bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
         P = {f: [inv @ (body.matrix_world @ me.vertices[i].co) for i in ids[f]] for f in FN}; P["palm"] = [inv @ (body.matrix_world @ me.vertices[i].co) for i in palm_ids]
         ev.to_mesh_clear(); return P
